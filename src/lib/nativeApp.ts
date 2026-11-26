@@ -28,15 +28,30 @@ export function nativeLinkTarget(href: string, currentOrigin: string): string | 
 export async function initNativeApp(): Promise<void> {
   if (!Capacitor.isNativePlatform()) return
   document.documentElement.classList.add('native-app')
+  // Website pages and outside links open in the system browser, not inside the app window. Registered
+  // first and outside the plugin setup, so a plugin that fails there cannot leave links navigating the
+  // app away.
+  document.addEventListener('click', (e) => {
+    if (e.defaultPrevented) return
+    const a = (e.target as HTMLElement | null)?.closest?.('a[href]') as HTMLAnchorElement | null
+    if (!a) return
+    const target = nativeLinkTarget(a.getAttribute('href') ?? '', window.location.origin)
+    if (!target) return
+    e.preventDefault()
+    void import('@capacitor/browser').then(({ Browser }) => Browser.open({ url: target }))
+  })
+  // Cosmetic, and on its own: its failure must not skip the listeners below.
   try {
-    const [{ StatusBar, Style }, { App }] = await Promise.all([
-      import('@capacitor/status-bar'),
-      import('@capacitor/app'),
-    ])
+    const { StatusBar, Style } = await import('@capacitor/status-bar')
     if (Capacitor.getPlatform() === 'android') {
       await StatusBar.setBackgroundColor({ color: '#7c3aed' })
     }
     await StatusBar.setStyle({ style: Style.Dark })
+  } catch (e) {
+    console.warn('status bar setup failed', e)
+  }
+  try {
+    const { App } = await import('@capacitor/app')
     // Deep links / universal links: route https://capstonebible.com/... and capstonebible:// into the SPA.
     App.addListener('appUrlOpen', ({ url }) => {
       try {
@@ -47,16 +62,6 @@ export async function initNativeApp(): Promise<void> {
           window.dispatchEvent(new PopStateEvent('popstate'))
         }
       } catch { /* ignore malformed URL */ }
-    })
-    // Website pages and outside links open in the system browser, not inside the app window.
-    document.addEventListener('click', (e) => {
-      if (e.defaultPrevented) return
-      const a = (e.target as HTMLElement | null)?.closest?.('a[href]') as HTMLAnchorElement | null
-      if (!a) return
-      const target = nativeLinkTarget(a.getAttribute('href') ?? '', window.location.origin)
-      if (!target) return
-      e.preventDefault()
-      void import('@capacitor/browser').then(({ Browser }) => Browser.open({ url: target }))
     })
     // Android back: step back in history, exit only at the root.
     App.addListener('backButton', ({ canGoBack }) => {
