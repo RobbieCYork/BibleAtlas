@@ -60,7 +60,12 @@ export interface ChapterRead {
 }
 
 export const HIGHLIGHT_COLORS = ["yellow", "green", "blue", "pink"] as const;
-export type HighlightColor = (typeof HIGHLIGHT_COLORS)[number];
+export type NamedHighlightColor = (typeof HIGHLIGHT_COLORS)[number];
+/** A reader-picked colour, stored in the same `highlights.color` text column as the four names:
+ * `#rrggbb@NN` (lowercase hex, NN = opacity percent 1-100), e.g. `#3a7bd5@60`. The column has no
+ * CHECK/enum, so no migration. Parse and validate ONLY through lib/highlightColor.ts. */
+export type CustomHighlightColor = `#${string}@${number}`;
+export type HighlightColor = NamedHighlightColor | CustomHighlightColor;
 
 /** start_verse === end_verse for a highlight entirely within one verse; a span across verses has
  * start_offset relative to start_verse's text and end_offset relative to end_verse's text — verses
@@ -346,6 +351,10 @@ export async function searchPeopleByName(query: string, viewerId: string): Promi
   if (error) return [];
   return ((data as PersonMatch[] | null) ?? []).filter((r) => r.id !== viewerId);
 }
+
+/** Fired on `window` after the "Reset read marks" setting is saved. Settings draws over My Profile
+ * without unmounting it, so a mounted reading-progress grid has to be told to reload. */
+export const CHAPTER_READ_RESET_EVENT = "chapter-read-reset-changed";
 
 /** ISO timestamp before which a chapter_reads row no longer counts as "read", per an account's
  * chapter_read_reset setting — null means no cutoff (marks never expire). Purely a query-time filter;

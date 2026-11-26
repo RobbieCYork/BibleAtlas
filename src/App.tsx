@@ -3,9 +3,7 @@ import type maplibregl from "maplibre-gl";
 import type { Session } from "@supabase/supabase-js";
 import MapView from "./components/MapView";
 import LayerControls from "./components/LayerControls";
-import SearchBar from "./components/SearchBar";
 import HeaderTextSearch from "./components/HeaderTextSearch";
-import { completionTail, suggestReference } from "./lib/bibleReference";
 import TimelineSearchBar from "./components/TimelineSearchBar";
 import LocationPanel from "./components/LocationPanel";
 import PoiPanel from "./components/PoiPanel";
@@ -28,8 +26,10 @@ import ResizeHandle from "./components/ResizeHandle";
 import AuthButton from "./components/AuthButton";
 import SocialLinks from "./components/SocialLinks";
 import MyProfileView from "./components/MyProfileView";
+import SettingsView from "./components/SettingsView";
 import FriendProfileView from "./components/FriendProfileView";
 import PeopleSearchBar from "./components/PeopleSearchBar";
+import UnifiedSearchBar from "./components/UnifiedSearchBar";
 import NotificationToasts from "./components/NotificationToasts";
 import GameView from "./components/GameView";
 import BackButton from "./components/BackButton";
@@ -54,7 +54,6 @@ import { topics } from "./data/topics";
 import { timelineEvents } from "./data/timelineEvents";
 import { formatWalkStopReference, getActiveSeasonalWalk, getWalkDismissKey } from "./data/seasonalWalks";
 import SeasonalWalkPanel from "./components/SeasonalWalkPanel";
-import Icon from "./components/Icon";
 import { TestViewStrip } from "./components/FeatureRelease";
 import { useFeature } from "./lib/features";
 import OfflineBanner from "./components/OfflineBanner";
@@ -116,18 +115,7 @@ function App() {
   // for why Bible needs a nonce: it hits an external API on Enter, not on every keystroke).
   const [bibleSearchQuery, setBibleSearchQuery] = useState("");
   const [bibleSearchNonce, setBibleSearchNonce] = useState(0);
-  // The reference the Bible box appears to be heading for, and the unwritten tail of it drawn in
-  // grey after the cursor. Derived, never stored — it is a function of the query and nothing else,
-  // so there is no second copy of the truth to keep in step. BiblePanel resolves the same query
-  // independently when the search is actually submitted; this exists only to show it coming.
-  const bibleSuggestion = suggestReference(bibleSearchQuery);
-  const bibleCompletion = completionTail(bibleSearchQuery, bibleSuggestion);
   const [notesSearchQuery, setNotesSearchQuery] = useState("");
-  // Explicit scope for the header's shared search box, for the one case where it's genuinely
-  // ambiguous: desktop with both the Bible and Map panels open at once. Always starts on
-  // "scripture" on a fresh load/app start (never persisted) — see the searchMode/toggle logic
-  // below for how this is kept in sync with the mobile tab bar instead of shown as a control there.
-  const [searchScope, setSearchScope] = useState<"scripture" | "places">("scripture");
   const [isMobile, setIsMobile] = useState(() => window.matchMedia(MOBILE_QUERY).matches);
   // On mobile, exactly one panel is shown at a time (driven by the bottom tab bar) — default to
   // Bible. Desktop shows Bible+Map together by default.
@@ -557,12 +545,13 @@ function App() {
   // same reasoning as openProfileNonce above.
   const [openReadingPlansNonce, setOpenReadingPlansNonce] = useState<number | undefined>(undefined);
   const openReadingPlans = () => {
+    setShowSettings(false);
     if (isMobile) setMobileActivePanel("bible");
     setOpenReadingPlansNonce((n) => (n ?? 0) + 1);
   };
-  // Lets the Archaeology entry in both menus send the Articles panel to its Archaeology section —
-  // same one-shot-request shape as openReadingPlansNonce above, and undefined until first used so a
-  // mounted panel never expands a section nobody asked for. See openArchaeology below.
+  // Lets the Archaeology entry in both menus send the Articles panel to its Archaeology page —
+  // same one-shot-request shape as openReadingPlansNonce above, and undefined whenever no request is
+  // waiting, so the panel never opens a page nobody asked for. See openArchaeology below.
   const [openArchaeologyNonce, setOpenArchaeologyNonce] = useState<number | undefined>(undefined);
   // Lets the Timeline's Books-of-the-Bible band jump straight to a book's Introduction (instead of
   // its chapter 1) — same one-shot-request shape as journalRequest, carrying which book since that
@@ -582,14 +571,25 @@ function App() {
   // the reader's own profile. Kept here rather than inside MyProfileView because the search that
   // sets it lives in the app header, which MyProfileView doesn't own.
   const [viewedPersonId, setViewedPersonId] = useState<string | null>(null);
+  // Full-screen Settings (SettingsView), opened from the account menu. Unlike the takeovers it does not
+  // close what is under it, so its Back lands where the reader was. Any navigation elsewhere closes it,
+  // which is why closeMyProfile (called by every such route) and openMyProfile both clear it.
+  const [showSettings, setShowSettings] = useState(false);
+  const openSettings = () => setShowSettings(true);
+  const closeSettings = () => setShowSettings(false);
   const openMyProfile = () => {
     track("panel.open", { panel: "profile" });
+    closeSettings();
     setViewedPersonId(null);
     setShowMyProfile(true);
   };
-  const closeMyProfile = () => {
+  const leaveMyProfile = () => {
     setViewedPersonId(null);
     setShowMyProfile(false);
+  };
+  const closeMyProfile = () => {
+    closeSettings();
+    leaveMyProfile();
   };
   // Bumped whenever MyProfileView saves a display-name change, so AuthButton's own fetch (which only
   // otherwise re-runs on a session change) knows to refresh the label it shows.
@@ -607,7 +607,8 @@ function App() {
   const [gameCenterNonce, setGameCenterNonce] = useState(0);
   const openGame = () => {
     // See the matching comment in openTimeline below — same same-z-index takeover, same fix.
-    const wasAlreadyShowing = showGame;
+    // Games hidden under Settings is not "already showing": coming back to it should resume the game.
+    const wasAlreadyShowing = showGame && !showSettings;
     closeTimeline();
     closeMyProfile();
     if (!wasAlreadyShowing) track("panel.open", { panel: "games" });
@@ -1191,9 +1192,10 @@ function App() {
     if (visibleTabs[currentMobileTab] !== false) return;
     // The tab under the reader just disappeared. Leave every takeover and land on Bible — the one
     // tab that can never be hidden, so this is always a real destination and never a blank panel.
+    // Settings stays open: its Navigation Bar switches are what usually trigger this.
     closeTimeline();
     closeGame();
-    closeMyProfile();
+    leaveMyProfile();
     setMobileActivePanel("bible");
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [visibleTabs, isMobile]);
@@ -1247,37 +1249,30 @@ function App() {
   // A password-recovery session is never anonymous, so it never trips this — ResetPasswordGate
   // below handles it on its own.
   const showAuthGate = authResolved && !exchangingRecoveryCode && (!session || session.user.is_anonymous);
-  const searchMode: "map" | "bible" | "notes" | "timeline" | "people" | null = showGame
+  const searchMode: "all" | "notes" | "timeline" | "people" | null = showGame || showSettings
     ? null
     : myProfileMode
     ? (SOCIAL_CONNECTIONS_ENABLED ? "people" : null)
     : showTimeline
     ? "timeline"
     : isMobile
-      ? activeMobilePanel === "map" || activeMobilePanel === "bible" || activeMobilePanel === "notes"
-        ? activeMobilePanel
-        : null
-      : panels.map && panels.bible
-        ? (searchScope === "places" ? "map" : "bible")
-        : panels.map
-          ? "map"
-          : panels.bible
-            ? "bible"
-            : panels.notes
-              ? "notes"
-              : null;
+      ? activeMobilePanel === "map" || activeMobilePanel === "bible"
+        ? "all"
+        : activeMobilePanel === "notes"
+          ? "notes"
+          : null
+      : panels.map || panels.bible
+        ? "all"
+        : panels.notes
+          ? "notes"
+          : null;
 
-  // Mobile shows exactly one panel at a time via the bottom tab bar, so there's no ambiguity to
-  // surface a toggle for there — instead, keep `searchScope` auto-aligned with whichever tab is
-  // active so it never silently disagrees with what's on screen (e.g. re-opening the app to the
-  // Map tab, or switching to it, should make Places the active scope, not leave Scripture stuck
-  // from a fresh load). Desktop never runs this, so `searchScope`'s initial "scripture" default —
-  // and any manual choice made once both panels are open — is left alone.
-  useEffect(() => {
-    if (!isMobile) return;
-    if (activeMobilePanel === "bible") setSearchScope("scripture");
-    else if (activeMobilePanel === "map") setSearchScope("places");
-  }, [isMobile, activeMobilePanel]);
+  // The unified search can be used from the Map tab/panel, so a Scripture result has to bring the
+  // Bible panel forward before it asks it to navigate.
+  const showBiblePanel = () => {
+    if (isMobile) setMobileActivePanel("bible");
+    else if (!panels.bible) openPanel("bible");
+  };
 
   const goHome = () => {
     if (isMobile) setMobileActivePanel("bible");
@@ -1319,7 +1314,7 @@ function App() {
    * destination, one route, no chance of the platforms drifting apart.
    *
    * Archaeology is a shelf inside the Articles panel rather than a takeover of its own, so this
-   * opens Articles and hands it a one-shot request to expand and scroll to that shelf. The three
+   * opens Articles and hands it a one-shot request to open the Archaeology page. The three
    * lines that matter and are easy to miss:
    *
    *  - The takeovers have to be left first, exactly as goToTakeover leaves them — they sit at the
@@ -1396,6 +1391,8 @@ function App() {
       return null;
     };
 
+    if (showSettings) return { route: "settings", title: "Settings", target: null };
+
     if (showGame) return { route: "games", title: "Games", target: null };
 
     if (myProfileMode) {
@@ -1468,6 +1465,7 @@ function App() {
         return { route: "articles", title: "Articles", target: null };
     }
   }, [
+    showSettings,
     showGame,
     myProfileMode,
     viewedPersonId,
@@ -1532,7 +1530,7 @@ function App() {
           onToggle={toggleMenuPanel}
           lastAutoClosed={lastAutoClosed}
           friendsBadgeCount={pendingFriendRequests + unreadMessages + groupsBadgeCount}
-          activeDestination={showTimeline ? "timeline" : showGame ? "games" : null}
+          activeDestination={showSettings ? null : showTimeline ? "timeline" : showGame ? "games" : null}
           onNavigate={goToTakeover}
           onLeaveDestination={leaveTakeover}
           onGoToArchaeology={openArchaeology}
@@ -1549,74 +1547,35 @@ function App() {
           <h1>Capstone Bible</h1>
           <p className="brand-tagline">God&rsquo;s Word. Every day.</p>
         </div>
-        {(searchMode === "map" || searchMode === "bible") && (
+        {searchMode === "all" && (
           <div className="header-search-group">
-            {searchMode === "map" && (
-              <SearchBar
-                locations={locations}
-                onSelect={(id) => {
-                  track("search.run", { scope: "places" });
-                  focusLocationOnMap(id);
-                }}
-                selectedLocationName={selectedLocation?.name ?? null}
-              />
-            )}
-            {searchMode === "bible" && (
-              <HeaderTextSearch
-                placeholder="Search Scripture…"
-                icon="bible"
-                value={bibleSearchQuery}
-                onChange={setBibleSearchQuery}
-                completion={bibleCompletion}
-                // Accepting writes the whole reference into the box and submits it in the same
-                // commit. BiblePanel's effect keys off the nonce and reads the query from that same
-                // render, so it sees "Matthew 1" and not the "Matt" that was there a moment ago.
-                onAcceptCompletion={
-                  bibleCompletion
-                    ? () => {
-                        setBibleSearchQuery(bibleSuggestion!.text);
-                        track("search.run", { scope: "scripture" });
-                        setBibleSearchNonce((n) => n + 1);
-                      }
-                    : undefined
-                }
-                onSubmit={() => {
-                  // The scope, never the query. What someone searches Scripture for is
-                  // exactly the kind of thing this app has no business logging.
-                  track("search.run", { scope: "scripture" });
-                  setBibleSearchNonce((n) => n + 1);
-                }}
-              />
-            )}
-            {/* Only genuinely ambiguous when both panels are open at once (desktop) — that's the
-                only time the explicit scope toggle is worth the header space. Otherwise the active
-                panel already makes the scope obvious, exactly as before this toggle existed. Placed
-                after the search bar (rather than before it) so it reads as "search bar, then its
-                scope" left to right. */}
-            {panels.map && panels.bible && (
-              <div className="search-scope-toggle" role="group" aria-label="Search scope">
-                <button
-                  type="button"
-                  className={searchScope === "scripture" ? "active" : ""}
-                  aria-pressed={searchScope === "scripture"}
-                  title="Search Scripture"
-                  aria-label="Search Scripture"
-                  onClick={() => setSearchScope("scripture")}
-                >
-                  <Icon name="bible" />
-                </button>
-                <button
-                  type="button"
-                  className={searchScope === "places" ? "active" : ""}
-                  aria-pressed={searchScope === "places"}
-                  title="Search Places"
-                  aria-label="Search Places"
-                  onClick={() => setSearchScope("places")}
-                >
-                  <Icon name="map" />
-                </button>
-              </div>
-            )}
+            <UnifiedSearchBar
+              locations={locations}
+              pois={pois}
+              people={people}
+              topics={topics}
+              timelineEvents={timelineEvents}
+              onOpenRecord={(kind, id) => {
+                track("search.run", { scope: "all" });
+                if (kind === "location") handleSelectFromMap(id);
+                else if (kind === "poi") handleSelectPoiFromMap(id);
+                else if (kind === "person") handleSelectPersonFromBible(id);
+                else if (kind === "topic") handleSelectTopicFromBible(id);
+                else handleSelectTimelineEventFromArticles(id);
+              }}
+              onOpenScripture={(ref) => {
+                track("search.run", { scope: "scripture" });
+                showBiblePanel();
+                setBibleSearchQuery(ref);
+                setBibleSearchNonce((n) => n + 1);
+              }}
+              onSeeAllScripture={(q) => {
+                track("search.run", { scope: "scripture" });
+                showBiblePanel();
+                setBibleSearchQuery(q);
+                setBibleSearchNonce((n) => n + 1);
+              }}
+            />
           </div>
         )}
         {searchMode === "notes" && (
@@ -1646,6 +1605,8 @@ function App() {
           openProfileNonce={openProfileNonce}
           onOpenReadingPlans={READING_PLANS_ENABLED ? openReadingPlans : undefined}
           onOpenMyProfile={openMyProfile}
+          profileHeaderLink={!isMobile}
+          onOpenSettings={openSettings}
           profileVersion={profileVersion}
           reportSurface={reportSurface}
         />
@@ -1879,6 +1840,7 @@ function App() {
             onSelectTimelineEvent={handleSelectTimelineEventFromArticles}
             openSection="archaeology"
             openSectionNonce={openArchaeologyNonce}
+            onOpenedSection={() => setOpenArchaeologyNonce(undefined)}
             expand={sideExpand}
             style={{ width: articlesWidth }}
             hidden={articlesHiddenOnMobile || showArticle}
@@ -1992,6 +1954,12 @@ function App() {
                 </button>
               </div>
             )}
+          </div>
+        )}
+        {/* Settings — last, so it draws over whichever takeover is up (all share one z-index). */}
+        {showSettings && session && !session.user.is_anonymous && (
+          <div className="myprofile-mode">
+            <SettingsView userId={session.user.id} onClose={closeSettings} />
           </div>
         )}
       </div>

@@ -329,31 +329,6 @@ body.resizing-panels {
   max-width: none;
 }
 
-/* Same segmented-button look as the map's Map/Satellite toggle (.then-now-buttons) — reused here
-   rather than inventing a new control style. Icon-only to stay compact in an already-tight header. */
-.search-scope-toggle {
-  display: flex;
-  flex-shrink: 0;
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  overflow: hidden;
-}
-
-.search-scope-toggle button {
-  border: none;
-  background: var(--surface-sunken);
-  color: var(--text);
-  font-size: calc(14px * var(--tsz, 1));
-  line-height: 1;
-  padding: 8px 10px;
-  cursor: pointer;
-}
-
-.search-scope-toggle button.active {
-  background: var(--accent);
-  color: var(--accent-contrast);
-}
-
 .search-bar {
   position: relative;
   flex: 1;
@@ -535,6 +510,19 @@ body.resizing-panels {
   filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.35));
 }
 
+/* Comfortable tap target: the visible pin is 28x36 / 18x18, but the clickable box is padded out to
+ * at least 44x44 with an invisible pseudo-element (clicks on it count as clicks on the pin). */
+.map-pin::before {
+  content: "";
+  position: absolute;
+  inset: -8px -8px 0 -8px;
+}
+.poi-pin::before {
+  content: "";
+  position: absolute;
+  inset: -13px;
+}
+
 /* The hover/active "pop" scale lives on the inner <svg>, not on .map-pin itself — MapLibre's
  * Marker._update() writes a fresh `translate(...)` transform straight onto .map-pin's inline
  * style on every 'move' event (i.e. every frame while panning/dragging). A `transition: transform`
@@ -674,6 +662,27 @@ body.resizing-panels {
   font-weight: 600;
   white-space: nowrap;
   box-shadow: 0 4px 14px rgba(0, 0, 0, 0.3);
+}
+
+/* The pill is a button that opens the place's article, same as the pin. min 44px tap target. */
+.map-name-popup .maplibregl-popup-content {
+  padding: 0;
+}
+.map-name-pill {
+  display: block;
+  min-height: 44px;
+  padding: 6px 16px;
+  border: 0;
+  border-radius: 100px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.map-name-pill:focus-visible {
+  outline: 2px solid var(--accent-contrast);
+  outline-offset: -4px;
 }
 
 /* --- Layer controls --- */
@@ -959,31 +968,88 @@ body.resizing-panels {
   justify-content: center;
 }
 
-.articles-section-list {
-  margin-top: 4px;
-  max-height: 320px;
-  overflow-y: auto;
-}
-
-/* Archaeology is the one section holding more than one shelf, so its expanded body is a box with
-   two lists stacked inside rather than a single <ul>. It carries .articles-section-list as well, so
-   the 320px cap, the top margin and the scroller are the same ones every other section already has
-   — this rule only adds the stacking the sub-headings need. */
-.articles-section-shelves {
+/* --- One category on its own page (ArticleCategoryPage.tsx) --- header and search stay put and
+   .articles-page-scroll is the only thing that moves. */
+.articles-page {
+  flex: 1;
+  min-height: 0;
   display: flex;
   flex-direction: column;
 }
 
-/* A label for the list beneath it, not another control: no border, no hover, no tab stop, and set
-   in the same muted colour the section counts already use so nothing about it invites a click.
-   Smaller and uppercase so it reads as a shelf label rather than as a second-level section header —
-   the section header above it is the only thing in this column that opens and closes. */
+.articles-page .article-head {
+  flex-shrink: 0;
+}
+
+.articles-page .article-head-title h2 {
+  font-size: calc(24px * var(--tsz, 1));
+  line-height: 1.2;
+}
+
+.articles-page-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+/* The lists sit INSIDE the page's scroller, so they must not open scrollers of their own —
+   .articles-results is written for a panel-height list and carries `flex: 1; overflow-y: auto` for
+   that. Compound selector for the reason the .bible-panel-hidden block at the top of this file
+   spells out: .articles-results is declared further down and would otherwise win on source order
+   alone. */
+.articles-results.articles-page-list {
+  flex: none;
+  overflow: visible;
+}
+
+.articles-page-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 32px 8px;
+  text-align: center;
+  color: var(--text-muted);
+  font-size: calc(14px * var(--tsz, 1));
+  overflow-wrap: anywhere;
+}
+
+.articles-page-empty-clear {
+  min-height: 44px;
+  padding: 8px 18px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface-sunken);
+  color: var(--text);
+  font-size: calc(14px * var(--tsz, 1));
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.articles-section-header:focus-visible,
+.articles-result-row:focus-visible,
+.articles-page-empty-clear:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+/* A heading for the list beneath it, not a control: no border, no hover, no tab stop, and set in
+   the same muted colour the section counts already use so nothing about it invites a click. Smaller
+   and uppercase so it reads as a shelf label rather than as a second page title. It sticks, so a
+   reader deep in a shelf can still see which one they are in. */
 .articles-shelf-label {
   display: flex;
   align-items: center;
   gap: 8px;
-  margin: 8px 0 0;
-  padding: 2px 8px;
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  margin: 0;
+  /* The wider right side keeps the count clear of an overlay scrollbar. */
+  padding: 10px 16px 6px 8px;
+  background: var(--panel-bg);
+  font-family: var(--sans);
   color: var(--text-muted);
   font-size: calc(12px * var(--tsz, 1));
   font-weight: 600;
@@ -1003,16 +1069,6 @@ body.resizing-panels {
 .articles-shelf-label .articles-section-count {
   font-size: calc(12px * var(--tsz, 1));
   letter-spacing: 0;
-}
-
-/* The shelf lists sit INSIDE the section's own scroller, so they must not open scrollers of their
-   own — .articles-results is written for a panel-height list and carries `flex: 1; overflow-y: auto`
-   for that. Compound selector for the reason the .bible-panel-hidden block at the top of this file
-   spells out: .articles-results is declared just below this and would otherwise win on source order
-   alone. Verified in the browser — a single-class version of this rule computed to `auto`. */
-.articles-results.articles-shelf-list {
-  flex: none;
-  overflow: visible;
 }
 
 .articles-results {
@@ -1247,6 +1303,18 @@ body.resizing-panels {
   font-size: calc(13px * var(--tsz, 1));
   color: var(--text-muted);
   margin-top: 2px;
+}
+
+/* A date/lifespan line followed by a certainty pill ("traditional date" etc.). Shared so every
+ * such pair gets the same gap: one row, pill drops to its own line with the same gap when narrow. */
+.date-with-pill {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+}
+.date-with-pill .person-tier-tag {
+  margin-top: 0;
 }
 
 .pronunciation {
@@ -1984,6 +2052,13 @@ body.resizing-panels {
   border-bottom: 1px solid var(--border);
 }
 
+/* A description that belongs to the control right under it: no rule between the two. */
+.auth-benefits-inline {
+  margin-bottom: 0;
+  padding-bottom: 0;
+  border-bottom: none;
+}
+
 .auth-settings-section {
   display: flex;
   align-items: center;
@@ -2058,18 +2133,30 @@ body.resizing-panels {
 
 .reading-progress-book-header {
   display: flex;
+  align-items: center;
   justify-content: space-between;
+  gap: 8px;
   font-size: calc(11px * var(--tsz, 1));
   margin-bottom: 3px;
+}
+
+.reading-progress-book-title {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  min-width: 0;
 }
 
 .reading-progress-book-name {
   font-weight: 600;
   color: var(--text-h);
+  white-space: nowrap;
 }
 
 .reading-progress-book-count {
   color: var(--text-muted);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
 }
 
 .reading-progress-chapters {
@@ -2534,7 +2621,8 @@ a.profile-links-url {
   align-items: center;
   justify-content: center;
   z-index: 1000;
-  padding: 16px;
+  padding: calc(16px + var(--safe-top)) calc(16px + var(--safe-right)) calc(16px + var(--safe-bottom)) calc(16px + var(--safe-left));
+  overflow-y: auto;
 }
 
 .avatar-crop-modal {
@@ -2782,6 +2870,49 @@ a.profile-links-url {
 .auth-identity .auth-current-user,
 .auth-identity .auth-guest-note {
   margin-bottom: 0;
+}
+
+/* Wider than the base dropdown so the header's chevron does not squeeze an email onto two lines. */
+.auth-dropdown-account {
+  width: 272px;
+}
+
+/* The identity block as a button: opens My Profile. Negative side margin lets the hover/focus fill
+   breathe without moving the avatar off the menu's text edge. */
+.auth-identity-link {
+  width: calc(100% + 12px);
+  gap: 8px;
+  min-height: 52px;
+  margin: -4px -6px 8px;
+  padding: 4px 6px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.auth-identity-link:hover {
+  background: var(--accent-bg);
+  border-color: var(--border);
+}
+
+.auth-identity-link:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 0;
+}
+
+.auth-identity-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.auth-identity-link .auth-current-user,
+.auth-identity-link .auth-guest-note {
+  overflow-wrap: anywhere;
 }
 
 .auth-menu-item {
@@ -3359,6 +3490,46 @@ a.profile-links-url {
   color: var(--accent-contrast);
 }
 
+/* Read chapters: a tinted face plus a check badge in the corner. The badge is a drawn glyph, so it is
+   not colour-only; the cell keeps its size and its padding-free centred number. Current stays the
+   solid accent fill, and wears an inverted badge when it is also read. */
+.ref-picker-cell {
+  position: relative;
+}
+
+.ref-picker-cell.is-read:not(.is-current) {
+  background: color-mix(in srgb, var(--accent) 14%, var(--surface-sunken));
+  border-color: color-mix(in srgb, var(--accent) 45%, var(--border));
+}
+
+.ref-picker-check {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  width: 14px;
+  height: 14px;
+  padding: 2px;
+  box-sizing: border-box;
+  border-radius: 50%;
+  background: var(--accent);
+  color: var(--accent-contrast);
+  pointer-events: none;
+}
+
+.ref-picker-cell.is-current .ref-picker-check {
+  background: var(--accent-contrast);
+  color: var(--accent);
+}
+
+.ref-picker-progress {
+  margin: 0 0 8px;
+  min-height: 1.4em;
+  line-height: 1.4;
+  font-size: calc(12px * var(--tsz, 1));
+  color: var(--text-muted);
+  text-align: center;
+}
+
 .ref-picker-cell.is-loading {
   opacity: 0.55;
 }
@@ -3407,66 +3578,145 @@ a.profile-links-url {
 }
 
 .bible-search-results {
-  border: 1px solid var(--border);
-  border-radius: 8px;
+  border: var(--sk-bw, 1.5px) solid var(--border-strong);
+  border-radius: var(--sk-r-lg, 12px);
   margin-bottom: 12px;
   overflow: hidden;
+  background: var(--panel-bg);
+  box-shadow: var(--sk-sh-lg, 0 2px 8px rgba(0, 0, 0, 0.08));
 }
 
 .bible-search-results-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 8px;
   padding: 8px 10px;
-  background: var(--accent-bg);
+  background: var(--surface-sunken);
+  border-bottom: var(--sk-bw, 1.5px) solid var(--border-strong);
   font-size: calc(12px * var(--tsz, 1));
   color: var(--text-muted);
 }
 
-.bible-search-results-clear {
-  border: none;
-  background: none;
-  color: var(--accent);
+/* The count as a pill chip, the same chunky chip shape as the Options pill. */
+.bible-search-results-count {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 12px;
+  border: var(--sk-bw, 1.5px) solid var(--border-strong);
+  border-radius: 999px;
+  background: var(--panel-bg);
+  color: var(--text-h);
+  font-weight: 700;
   font-size: calc(12px * var(--tsz, 1));
-  font-weight: 500;
+}
+
+.bible-search-results-clear {
+  min-height: 32px;
+  border: var(--sk-bw, 1.5px) solid var(--border-strong);
+  border-radius: 999px;
+  background: var(--panel-bg);
+  color: var(--text-h);
+  font-size: calc(12px * var(--tsz, 1));
+  font-weight: 700;
   cursor: pointer;
-  padding: 2px 4px;
+  padding: 2px 14px;
+  box-shadow: var(--sk-sh, none);
+  transition: transform 0.1s, box-shadow 0.1s;
+}
+
+.bible-search-results-clear:hover {
+  background: var(--accent-bg);
+}
+
+.bible-search-results-clear:active {
+  transform: translate(2px, 2px);
+  box-shadow: none;
+}
+
+.bible-search-results-empty {
+  margin: 0;
+  padding: 18px 14px;
+  text-align: center;
+  color: var(--text-muted);
+  font-size: calc(13px * var(--tsz, 1));
 }
 
 .bible-search-results ul {
   list-style: none;
   margin: 0;
-  padding: 0;
-  max-height: 320px;
+  padding: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 360px;
   overflow-y: auto;
 }
 
-.bible-search-results li + li {
-  border-top: 1px solid var(--border);
+.bible-search-results ul:empty {
+  display: none;
 }
 
+/* Each hit is a card: outlined, rounded, and it lifts on hover/focus with the shadow shift the
+   other chunky controls use. No border-top dividers any more. */
 .bible-search-results li button {
   display: block;
   width: 100%;
+  min-height: 44px;
   text-align: left;
-  padding: 9px 10px;
-  border: none;
-  background: none;
+  padding: 9px 12px;
+  border: var(--sk-bw, 1px) solid var(--border-strong);
+  border-radius: var(--sk-r, 10px);
+  background: var(--panel-bg);
   font: inherit;
   color: inherit;
   cursor: pointer;
+  box-shadow: var(--sk-sh, none);
+  transition: transform 0.1s, box-shadow 0.1s, background 0.1s;
 }
 
-.bible-search-results li button:hover {
+.bible-search-results li button:hover,
+.bible-search-results li button:focus-visible {
   background: var(--accent-bg);
+  transform: translate(-1px, -1px);
+}
+
+.bible-search-results li button:active {
+  transform: translate(2px, 2px);
+  box-shadow: none;
 }
 
 .bible-search-result-ref {
-  display: block;
-  font-size: calc(12px * var(--tsz, 1));
-  font-weight: 600;
-  color: var(--accent);
-  margin-bottom: 2px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 10px 2px 8px;
+  margin-bottom: 4px;
+  border: var(--sk-bw, 1px) solid var(--border-strong);
+  border-radius: 999px;
+  background: var(--surface-sunken);
+  color: var(--text-h);
+  font-weight: 700;
+}
+
+.bible-search-result-ref::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--sk-sun, #d9a32b);
+  border: 1px solid var(--border-strong);
+}
+
+.bible-search-result-ref-gospel::before { background: var(--sk-tomato, #d9633b); }
+.bible-search-result-ref-nt::before { background: var(--sk-mint, #2f9e7f); }
+
+.search-hit-mark {
+  background: var(--sk-sun, #ffe9a8);
+  color: #15110e;
+  border-radius: 3px;
+  padding: 0 2px;
+  font-weight: inherit;
 }
 
 .bible-search-result-text {
@@ -4301,7 +4551,7 @@ a.profile-links-url {
   color: var(--accent);
   text-decoration: underline;
   text-decoration-style: dotted;
-  text-underline-offset: 2px;
+  text-underline-offset: 0.15em;
   cursor: pointer;
 }
 
@@ -4428,8 +4678,10 @@ a.profile-links-url {
      4/2 was chosen to be equivalent to the 8/6 it replaced, not merely close: the 2px difference is
      preserved, so (padTop - padBottom)/2 is unchanged and every icon and label sits at exactly the
      pixel it did before. The budget it buys: 56 - 6 - 2 (gap) - 16.5 (label line box) = 31.5px of
-     icon, against a 28px maximum, leaving the same 3.5px of slack the bar had at 20px. */
-  padding: 4px 4px 2px;
+     icon, against a 28px maximum, leaving the same 3.5px of slack the bar had at 20px.
+     The 1px sides are width, not height: with all seven buttons on a 375px screen each tab is
+     53.6px and "My Profile" is 49px, so 4px sides cut it to "My Pro...". */
+  padding: 4px 1px 2px;
   border: none;
   background: none;
   color: var(--text-muted);
@@ -6937,7 +7189,8 @@ a.profile-links-url {
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 20px;
+  padding: calc(20px + var(--safe-top)) calc(20px + var(--safe-right)) calc(20px + var(--safe-bottom)) calc(20px + var(--safe-left));
+  overflow-y: auto;
 }
 
 .display-name-gate-card {
@@ -7445,7 +7698,7 @@ a.profile-links-url {
   /* Viewport units divided by the text scale. `zoom` scales ordinary lengths but does NOT divide
      viewport units, so inside this zoomed root a bare `100vw` renders as 100vw x the scale — at
      180% the panel's own cap would be nearly twice the screen. Same correction, and the same
-     reason, as the height caps in Crossword.css. The px terms are design spacing and do scale. */
+     reason, as the height caps elsewhere. The px terms are design spacing and do scale. */
   max-width: calc(100vw - 32px);
   max-height: calc(100dvh - 120px);
   overflow-y: auto;
@@ -8023,7 +8276,10 @@ a.profile-links-url {
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 20px;
+  /* Fixed to the whole screen, so pay the notch / home-indicator inset here: the modal's header
+     ("Share", close) and sticky Cancel/Share/Save footer then sit clear of the status bar and the
+     home indicator. Insets are 0 on desktop/Android, leaving the original 20px. */
+  padding: calc(20px + var(--safe-top)) calc(20px + var(--safe-right)) calc(20px + var(--safe-bottom)) calc(20px + var(--safe-left));
 }
 
 .share-modal {
@@ -8031,7 +8287,7 @@ a.profile-links-url {
   border-radius: 12px;
   max-width: 900px;
   width: 100%;
-  max-height: 92vh;
+  max-height: min(92vh, 100%);
   overflow-y: auto;
   overflow-x: hidden;
   padding: 18px;
@@ -8058,6 +8314,9 @@ a.profile-links-url {
   color: var(--text-muted);
   cursor: pointer;
   padding: 2px 6px;
+  min-width: 44px;
+  min-height: 44px;
+  margin: -8px -8px -8px 0;
 }
 
 .share-modal-body {
@@ -9066,7 +9325,7 @@ a.profile-links-url {
 
 @media (max-width: 700px) {
   .share-modal-overlay {
-    padding: 10px;
+    padding: calc(10px + var(--safe-top)) calc(10px + var(--safe-right)) calc(10px + var(--safe-bottom)) calc(10px + var(--safe-left));
   }
 
   .share-modal-photo {
@@ -9216,6 +9475,24 @@ a.profile-links-url {
 .auth-tabbar-switch input:focus-visible + .auth-tabbar-track {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
+}
+
+/* Owner only: why a destination in Testing is missing (NavBarTestingNotice). */
+.auth-tabbar-testing {
+  display: flex;
+  flex-direction: column;
+  margin-top: 6px;
+  padding: 8px 10px;
+  border: 1px solid var(--release-test);
+  border-radius: 8px;
+  background: var(--release-test-bg);
+  color: var(--text-h);
+  font-size: calc(12px * var(--tsz, 1));
+  line-height: 1.4;
+}
+
+.auth-tabbar-testing p {
+  margin: 0;
 }
 
 .auth-tabbar-limit {
@@ -9572,6 +9849,67 @@ a.profile-links-url {
 .admin-confirm-actions {
   display: flex;
   gap: 8px;
+}
+
+/* "Add user" on the Users tab (AdminAddUser.tsx). Reuses .admin-confirm for the card itself. */
+.admin-add-user-bar {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.admin-add-user-open {
+  font-size: calc(13px * var(--tsz, 1));
+  padding: 6px 12px;
+}
+
+.admin-add-user-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--text-h);
+}
+
+.admin-add-user-form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+
+.admin-add-user-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  font-size: calc(12px * var(--tsz, 1));
+  color: var(--text-muted);
+}
+
+.admin-add-user-field input,
+.admin-add-user-field textarea {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  /* 16px keeps iOS Safari from zooming the page when the field takes focus. */
+  font-size: max(16px, calc(14px * var(--tsz, 1)));
+}
+
+.admin-add-user-field textarea {
+  resize: vertical;
+  font-family: inherit;
+}
+
+.admin-add-user-optional {
+  font-weight: normal;
+  opacity: 0.85;
+}
+
+.admin-add-user-success {
+  overflow-wrap: anywhere;
+}
+
+.admin-add-user .admin-confirm-actions {
+  flex-wrap: wrap;
 }
 
 .admin-action-status {
@@ -12004,8 +12342,8 @@ img.sn-image,
   align-items: center;
   justify-content: center;
   padding: 16px;
-  padding-bottom: max(16px, env(safe-area-inset-bottom));
-  padding-top: max(16px, env(safe-area-inset-top));
+  padding-bottom: max(16px, var(--safe-bottom));
+  padding-top: max(16px, var(--safe-top));
   background: rgba(0, 0, 0, 0.55);
 }
 
@@ -12837,7 +13175,7 @@ img.sn-image,
   font-size: calc(16px * var(--tsz, 1));
 }
 
-/* --- Account menu tidy (2026-11-15): Reports inside the Admin Console, Settings / My Reports in My Profile --- */
+/* --- Account menu tidy (2026-11-15): Reports inside the Admin Console, My Reports in My Profile --- */
 .report-embedded {
   display: flex;
   flex-direction: column;
@@ -12912,3 +13250,736 @@ img.sn-image,
 .reading-progress-toggle,
 .profile-view-toggle,
 .legend-toggle { padding-top: 0; padding-bottom: 0; }
+
+/* --- Person portrait / artwork figure (PersonPanel) ---
+   Portrait and square images float to the right of the summary so the text wraps around them
+   (no dead strip beside a tall icon); landscape images go full width under the summary. Width
+   is derived from the image's own aspect ratio (--img-ratio) and a height cap, so the box is
+   reserved before the file loads (no layout shift), nothing is upscaled past its real pixels
+   (--img-native), and a very tall picture cannot push the text off a phone. */
+.person-lead {
+  display: flow-root;
+  container-type: inline-size;
+  --fig-max-h: min(300px, 42svh);
+}
+.person-figure {
+  margin: 12px 0 4px;
+}
+.person-figure img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: var(--img-ratio);
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  box-sizing: border-box;
+}
+.person-figure--beside {
+  float: right;
+  clear: right;
+  margin: 12px 0 8px 14px;
+  width: min(clamp(118px, 40cqw, 230px), calc(var(--img-ratio) * var(--fig-max-h)), var(--img-native));
+}
+.person-figure--wide {
+  width: min(100%, calc(var(--img-ratio) * var(--fig-max-h)), var(--img-native));
+}
+.person-figure figcaption {
+  margin-top: 6px;
+  font-size: calc(11.5px * var(--tsz, 1));
+  line-height: 1.4;
+  color: var(--text-muted, var(--text));
+  opacity: 0.85;
+  overflow-wrap: anywhere;
+}
+.person-figure figcaption a {
+  display: inline-block;
+  padding: 6px 0;
+  color: inherit;
+  text-decoration: underline;
+}
+
+
+/* All three modes' dropdowns share the chunky outline + offset shadow. */
+.search-results {
+  border: var(--sk-bw, 1.5px) solid var(--border-strong);
+  border-radius: var(--sk-r-lg, 12px);
+  box-shadow: var(--sk-sh-lg, 0 8px 24px rgba(0, 0, 0, 0.12));
+}
+.search-results li { min-height: 44px; }
+.search-results li:hover, .search-results li.active { background: var(--surface-sunken); }
+.search-results li.search-results-empty { justify-content: center; text-align: center; }
+.search-result-category {
+  padding: 1px 9px;
+  border: 1px solid var(--border-strong);
+  border-radius: 999px;
+  background: var(--surface-sunken);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+/* --- Unified "Search anything" results --- */
+.unified-results {
+  max-height: min(72vh, 560px);
+  overflow-y: auto;
+  padding: 0 0 8px;
+  background: var(--panel-bg);
+}
+.unified-chips {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 8px;
+  background: var(--surface-sunken);
+  border-bottom: var(--sk-bw, 1.5px) solid var(--border-strong);
+}
+.unified-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 4px 12px;
+  border: var(--sk-bw, 1.5px) solid var(--border-strong);
+  border-radius: 999px;
+  background: var(--panel-bg);
+  color: var(--text-h);
+  font: inherit;
+  font-size: calc(12px * var(--tsz, 1));
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: var(--sk-sh, none);
+  transition: transform 0.1s, box-shadow 0.1s;
+}
+.unified-chip.active { background: var(--sk-sun, #ffe9a8); color: #15110e; }
+.unified-chip:active { transform: translate(2px, 2px); box-shadow: none; }
+.unified-chip-count { font-weight: 600; opacity: 0.8; }
+.unified-section-head { display: flex; align-items: center; gap: 8px; padding: 10px 10px 4px; }
+.unified-section-icon { font-size: calc(15px * var(--tsz, 1)); color: var(--text-muted); display: inline-flex; }
+.unified-section-title {
+  flex: 1;
+  font-family: var(--display, inherit);
+  font-weight: 800;
+  font-size: calc(13px * var(--tsz, 1));
+  letter-spacing: var(--tracking-label, 0.04em);
+  text-transform: uppercase;
+  color: var(--text-h);
+}
+.unified-list { list-style: none; margin: 0; padding: 4px 8px; display: flex; flex-direction: column; gap: 8px; }
+/* A result row is a card, like a Scripture hit: outlined, lifts on hover or keyboard focus. */
+.search-results li.unified-row {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 2px;
+  min-height: 44px;
+  padding: 9px 12px;
+  border: var(--sk-bw, 1px) solid var(--border-strong);
+  border-radius: var(--sk-r, 10px);
+  background: var(--panel-bg);
+  box-shadow: var(--sk-sh, none);
+  transition: transform 0.1s, box-shadow 0.1s, background 0.1s;
+}
+.search-results li.unified-row:hover,
+.search-results li.unified-row.active { background: var(--accent-bg); transform: translate(-1px, -1px); }
+.search-results li.unified-row:active { transform: translate(2px, 2px); box-shadow: none; }
+.search-results li.unified-row .unified-icon { display: none; }
+.unified-text { display: flex; flex-direction: column; min-width: 0; gap: 2px; width: 100%; }
+.unified-text .search-result-category { align-self: flex-start; }
+.unified-snippet, .unified-verse { font-size: calc(12.5px * var(--tsz, 1)); line-height: 1.4; color: var(--text); }
+.search-results li.unified-row .search-result-name { overflow-wrap: anywhere; }
+.search-results li.unified-more {
+  align-items: center;
+  background: var(--surface-sunken);
+  font-weight: 700;
+  font-size: calc(12.5px * var(--tsz, 1));
+  color: var(--text-h);
+}
+.search-results li.unified-goto { background: var(--sk-sun, #ffe9a8); color: #15110e; }
+.search-results li.unified-goto .unified-verse { color: #15110e; font-weight: 700; }
+.unified-goto-list { padding-top: 8px; }
+.unified-status, .unified-empty { margin: 0; padding: 14px 14px 6px; text-align: center; color: var(--text-muted); font-size: calc(13px * var(--tsz, 1)); }
+.unified-empty { padding: 22px 16px; }
+@media (max-width: 768px) {
+  .unified-chip { min-height: 44px; flex: 0 0 auto; }
+  /* One swipeable row, so the sticky chip bar stays a single line tall on a phone. */
+  .unified-chips { flex-wrap: nowrap; overflow-x: auto; -webkit-overflow-scrolling: touch; padding-bottom: 10px; }
+  .bible-search-results-clear { min-height: 44px; }
+}
+
+/* ============================================================================
+ * Verse sheet v2 (2026-11): one-line action row, rainbow "More colors" button, inline note box,
+ * custom highlight colours and the Colors sheet. Appended as a self-contained block that overrides
+ * the .verse-sheet-actions / .verse-popup-* rules above.
+ * ========================================================================== */
+
+/* ONE line, always. nowrap + tighter padding fits swatch, rainbow, Note, Tag, Share at 375px with the
+   close button parked in the corner; if the labelled buttons still do not fit (big text size, a very
+   narrow window) BiblePanel adds .is-compact, which drops the labels and leaves the icons. */
+.verse-sheet-actions {
+  flex-wrap: nowrap;
+  gap: 5px;
+  padding-right: 38px;
+}
+
+.verse-sheet-actions .verse-popup-note-btn,
+.verse-sheet-actions .verse-popup-tag-btn,
+.verse-sheet-actions .verse-popup-share-btn {
+  padding: 5px 8px;
+  display: inline-flex;
+  align-items: center;
+  white-space: pre;
+}
+
+.verse-sheet-actions.is-compact .verse-popup-btn-label {
+  display: none;
+}
+
+.verse-sheet-actions.is-compact .verse-popup-note-btn,
+.verse-sheet-actions.is-compact .verse-popup-tag-btn,
+.verse-sheet-actions.is-compact .verse-popup-share-btn {
+  min-width: 36px;
+  min-height: 32px;
+  justify-content: center;
+  padding: 5px 9px;
+}
+
+.verse-sheet-actions .verse-popup-signin-note {
+  white-space: normal;
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+/* Rainbow "More colors" button: a colour-wheel ring with a centre dot (the dot shows the colour on the
+   range when it is not yellow). Pure CSS — no asset. */
+.verse-popup-color-wheel {
+  --wheel-dot: var(--text-muted);
+  background:
+    radial-gradient(circle at center, var(--wheel-dot) 0 3px, var(--panel-bg) 3.5px 7px, transparent 7.5px),
+    conic-gradient(#ff3b30, #ff9500, #ffcc00, #34c759, #00c7be, #007aff, #af52de, #ff2d55, #ff3b30);
+}
+
+.verse-popup-color-wheel.is-active-wheel {
+  box-shadow: 0 0 0 2px var(--accent);
+}
+
+.verse-popup-color:focus-visible,
+.verse-popup-inline-save:focus-visible,
+.hl-colors-dialog button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* --- Custom highlight colours ------------------------------------------------------------------ */
+/* --hl-bg is rgba(), so the tint sits on whatever surface the active skin/theme paints. The ink is
+   chosen in lib/highlightColor.ts for the light and the dark reading surface; where the browser
+   supports relative colours it is re-derived from the REAL (skin-aware) surface under the tint. */
+.verse-highlight-custom {
+  background: var(--hl-bg);
+  color: var(--hl-ink-dark);
+}
+
+:root[data-theme="light"] .verse-highlight-custom {
+  color: var(--hl-ink-light);
+}
+
+@supports (color: oklch(from red l c h)) {
+  .verse-highlight-custom,
+  :root[data-theme="light"] .verse-highlight-custom {
+    color: oklch(from color-mix(in srgb, var(--hl-hex) var(--hl-pct), var(--reading-bg)) clamp(0.2, calc((0.62 - l) * 1000), 0.97) 0 0);
+  }
+}
+
+.my-notes-highlight-chip-custom button {
+  background: var(--hl-bg);
+  opacity: 1;
+}
+
+/* --- Inline "Add a note..." box ---------------------------------------------------------------- */
+.verse-popup-inline-note {
+  display: flex;
+  align-items: flex-end;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.verse-popup-inline-note textarea {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 38px;
+  max-height: 96px;
+  padding: 8px 10px;
+  border: 1px solid var(--input-border, var(--border));
+  border-radius: 8px;
+  font: inherit;
+  /* 16px floor: below it iOS zooms the page on focus. */
+  font-size: max(16px, calc(14px * var(--tsz, 1)));
+  line-height: 1.3;
+  background: var(--surface-sunken);
+  color: var(--text);
+  resize: none;
+  overflow-y: auto;
+}
+
+.verse-popup-inline-save {
+  flex-shrink: 0;
+  min-height: 38px;
+  padding: 0 14px;
+  border: 1px solid var(--accent);
+  border-radius: 8px;
+  background: var(--accent);
+  color: var(--accent-contrast);
+  font-size: calc(13px * var(--tsz, 1));
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.verse-popup-inline-save:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+/* --- Colors sheet ------------------------------------------------------------------------------ */
+.hl-colors-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  background: rgba(0, 0, 0, 0.45);
+}
+
+.hl-colors-dialog {
+  width: min(440px, 100%);
+  max-height: 96%;
+  overflow-y: auto;
+  overflow-x: hidden;
+  /* Keeps a focused or scrolled-to control clear of the pinned action bar. */
+  scroll-padding-bottom: calc(64px + env(safe-area-inset-bottom, 0px));
+  padding: 10px 16px 0;
+  background: var(--panel-bg);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 16px 16px 0 0;
+  box-shadow: 0 -8px 28px rgba(0, 0, 0, 0.35);
+}
+
+@media (min-width: 600px) {
+  .hl-colors-backdrop {
+    align-items: center;
+  }
+  .hl-colors-dialog {
+    border-radius: 16px;
+  }
+}
+
+.hl-colors-head {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr) 40px;
+  align-items: center;
+  margin-bottom: 8px;
+}
+
+.hl-colors-head h2 {
+  grid-column: 2;
+  margin: 0;
+  text-align: center;
+  font-size: calc(17px * var(--tsz, 1));
+  color: var(--text-h);
+}
+
+.hl-colors-iconbtn {
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  background: var(--surface-sunken);
+  color: var(--text);
+  font-size: calc(20px * var(--tsz, 1));
+  line-height: 1;
+  cursor: pointer;
+}
+
+.hl-colors-close {
+  grid-column: 1;
+  grid-row: 1;
+}
+
+.hl-colors-eyedropper {
+  grid-column: 3;
+  grid-row: 1;
+}
+
+.hl-colors-backdrop.is-picking {
+  background: transparent;
+}
+
+.hl-colors-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 2px;
+  margin-bottom: 8px;
+  padding: 3px;
+  border-radius: 12px;
+  background: var(--surface-sunken);
+}
+
+.hl-colors-tabs button {
+  min-width: 0;
+  min-height: 38px;
+  padding: 2px;
+  overflow: hidden;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--text);
+  /* Capped by the viewport so "Spectrum" still fits its third at the largest text sizes. */
+  font-size: min(calc(14px * var(--tsz, 1)), 5.2vw, 20px);
+  line-height: 1.3;
+  cursor: pointer;
+}
+
+.hl-colors-tabs button[aria-selected="true"] {
+  border-color: var(--border-strong);
+  background: var(--panel-bg);
+  color: var(--text-h);
+  font-weight: 700;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.18);
+}
+
+/* All three tabs are the Grid's height (9 rows of 12 across), so the sheet does not jump. */
+.hl-colors-panel {
+  min-height: calc((min(440px, 100vw) - 34px) * 0.75);
+}
+
+.hl-colors-spectrum {
+  position: relative;
+  height: calc((min(440px, 100vw) - 34px) * 0.75);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background:
+    linear-gradient(to bottom, #ffffff 0%, rgba(255, 255, 255, 0) 50%, rgba(0, 0, 0, 0) 50%, #000000 100%),
+    linear-gradient(to right, #ff0000, #ffff00, #00ff00, #00ffff, #0000ff, #ff00ff, #ff0000);
+  background-origin: border-box;
+  cursor: crosshair;
+  /* A drag picks colours; it must not scroll the sheet. */
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.hl-colors-spectrum:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.hl-colors-spectrum-marker {
+  position: absolute;
+  width: 26px;
+  height: 26px;
+  border: 3px solid #ffffff;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.65), 0 2px 6px rgba(0, 0, 0, 0.4);
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+
+.hl-colors-sliders {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: calc(14px * var(--tsz, 1));
+}
+
+.hl-colors-channel {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+}
+
+.hl-colors-channel output {
+  grid-column: 2;
+  grid-row: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.hl-colors-channel input[type="range"] {
+  grid-column: 1 / -1;
+  width: 100%;
+  min-width: 0;
+  height: 40px;
+  margin: 0;
+  padding: 0;
+  border: none;
+  background: transparent;
+  appearance: none;
+  -webkit-appearance: none;
+  touch-action: none;
+  cursor: pointer;
+}
+
+.hl-colors-channel input[type="range"]::-webkit-slider-runnable-track {
+  height: 22px;
+  border: 1px solid var(--border-strong);
+  border-radius: 11px;
+  background: var(--hl-track);
+}
+
+.hl-colors-channel input[type="range"]::-webkit-slider-thumb {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 30px;
+  height: 30px;
+  margin-top: -5px;
+  border: 3px solid #ffffff;
+  border-radius: 50%;
+  background: transparent;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.65), inset 0 0 0 1px rgba(0, 0, 0, 0.45);
+}
+
+.hl-colors-channel input[type="range"]::-moz-range-track {
+  height: 22px;
+  border: 1px solid var(--border-strong);
+  border-radius: 11px;
+  background: var(--hl-track);
+}
+
+.hl-colors-channel input[type="range"]::-moz-range-thumb {
+  width: 24px;
+  height: 24px;
+  border: 3px solid #ffffff;
+  border-radius: 50%;
+  background: transparent;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.65);
+}
+
+.hl-colors-hex {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px 10px;
+}
+
+.hl-colors-hex input {
+  width: 7.5em;
+  min-height: 40px;
+  padding: 0 10px;
+  border: 1px solid var(--input-border, var(--border));
+  border-radius: 8px;
+  background: var(--surface-sunken);
+  color: var(--text);
+  /* 16px floor: below it iOS zooms the page on focus. */
+  font-size: max(16px, calc(14px * var(--tsz, 1)));
+  font-variant-numeric: tabular-nums;
+  text-transform: uppercase;
+}
+
+.hl-colors-hex input[aria-invalid="true"] {
+  border-color: var(--danger);
+}
+
+.hl-colors-hex-error {
+  width: 100%;
+  margin: 0;
+  text-align: right;
+  color: var(--danger);
+  font-size: calc(12px * var(--tsz, 1));
+}
+
+.hl-colors-saved {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
+}
+
+.hl-colors-saved-swatch,
+.hl-colors-save {
+  flex: 0 0 auto;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 1px solid var(--border-strong);
+  border-radius: 10px;
+  cursor: pointer;
+}
+
+/* The tint over a checkerboard, so a see-through swatch looks see-through. */
+.hl-colors-saved-swatch {
+  background:
+    linear-gradient(var(--hl-saved), var(--hl-saved)),
+    repeating-conic-gradient(#c4c4c4 0% 25%, #ffffff 0% 50%) 0 0 / 12px 12px;
+}
+
+.hl-colors-saved-swatch[aria-pressed="true"] {
+  outline: 3px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.hl-colors-save {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: var(--surface-sunken);
+  color: var(--text);
+  font-size: calc(22px * var(--tsz, 1));
+  line-height: 1;
+}
+
+.hl-colors-save:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.hl-colors-saved-hint {
+  color: var(--text-muted);
+  font-size: calc(12px * var(--tsz, 1));
+}
+
+.hl-colors-grid {
+  display: grid;
+  grid-template-columns: repeat(12, 1fr);
+  gap: 3px;
+  padding: 3px;
+  border-radius: 10px;
+  background: var(--surface-sunken);
+}
+
+.hl-colors-swatch {
+  aspect-ratio: 1;
+  min-width: 0;
+  padding: 0;
+  border: 1px solid rgba(128, 128, 128, 0.35);
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.hl-colors-swatch.is-selected {
+  outline: 3px solid var(--accent);
+  outline-offset: 1px;
+  position: relative;
+  z-index: 1;
+}
+
+.hl-colors-opacity {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 10px;
+  font-size: calc(14px * var(--tsz, 1));
+}
+
+.hl-colors-opacity input[type="range"] {
+  flex: 1;
+  min-width: 0;
+  accent-color: var(--accent);
+}
+
+.hl-colors-opacity-value {
+  min-width: 3.2em;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.hl-colors-preview {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-top: 10px;
+  padding: 7px 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--reading-bg, var(--surface-sunken));
+}
+
+.hl-colors-preview p {
+  display: grid;
+  /* At large text the code drops to its own line rather than squeezing the sample to one word wide. */
+  flex: 1 1 9em;
+  margin: 0;
+  min-width: 0;
+  font-size: calc(14px * var(--tsz, 1));
+  line-height: 1.6;
+}
+
+.hl-colors-preview-chip {
+  flex-shrink: 0;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 1px solid var(--border);
+}
+
+.hl-colors-preview p > * {
+  grid-area: 1 / 1;
+  align-self: center;
+}
+
+.hl-colors-preview-hidden {
+  visibility: hidden;
+}
+
+.hl-colors-preview-empty,
+.hl-colors-preview-hex {
+  color: var(--text-muted);
+  font-size: calc(12px * var(--tsz, 1));
+}
+
+/* Fixed width, so the sample beside it never re-wraps as the code changes. */
+.hl-colors-preview-hex {
+  flex-shrink: 0;
+  margin-left: auto;
+  width: 15ch;
+  text-align: right;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+/* Pinned to the bottom of the sheet: on a short phone the picker scrolls, "Highlight" does not. */
+.hl-colors-actions {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin: 4px -16px 0;
+  padding: 6px 16px calc(12px + env(safe-area-inset-bottom, 0px));
+  background: var(--panel-bg);
+}
+
+.hl-colors-actions button {
+  min-height: 40px;
+  padding: 0 18px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface-sunken);
+  color: var(--text);
+  font-size: calc(14px * var(--tsz, 1));
+  cursor: pointer;
+}
+
+.hl-colors-actions .hl-colors-confirm {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--accent-contrast);
+  font-weight: 600;
+}
+
+.hl-colors-actions .hl-colors-confirm:disabled {
+  opacity: 0.5;
+  cursor: default;
+}

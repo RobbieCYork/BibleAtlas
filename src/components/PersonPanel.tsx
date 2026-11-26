@@ -7,6 +7,7 @@ import ProfileAudioPlayer from "./ProfileAudioPlayer";
 import PronunciationAudioButton from "./PronunciationAudioButton";
 import ArticleHeader from "./ArticleHeader";
 import Icon from "./Icon";
+import { personImages } from "../data/personImages";
 import { personCardSpec, shareFilename } from "../lib/shareCard";
 import { ArticleReadCheck, ArticleReadToggle } from "./ArticleReadToggle";
 
@@ -56,6 +57,35 @@ export default function PersonPanel({
 }: PersonPanelProps) {
   if (!person) return null;
 
+  const personImage = personImages[person.id];
+  // width/height are the real pixel size of the self-hosted file. <= 1.15 reads as portrait/square.
+  const imageBeside = personImage ? personImage.width / personImage.height <= 1.15 : false;
+  const personFigure = personImage ? (
+    <figure
+      className={`person-figure ${imageBeside ? "person-figure--beside" : "person-figure--wide"}`}
+      style={
+        {
+          "--img-ratio": personImage.width / personImage.height,
+          "--img-native": `${personImage.width}px`,
+        } as React.CSSProperties
+      }
+    >
+      <img
+        src={personImage.src}
+        alt={personImage.alt}
+        width={personImage.width}
+        height={personImage.height}
+        loading="lazy"
+        decoding="async"
+      />
+      <figcaption>
+        {personImage.caption}{" "}
+        <a href={personImage.sourceUrl} target="_blank" rel="noopener noreferrer">
+          {personImage.credit}
+        </a>
+      </figcaption>
+    </figure>
+  ) : null;
   const lifespanBadge = person.lifespanCertainty ? LIFESPAN_CERTAINTY_BADGES[person.lifespanCertainty] : null;
   // `kind` is optional and absent means "biblical" — every person carried over from the original
   // Atlas dataset has no `kind` at all. Asking whether the figure IS biblical rather than which
@@ -81,15 +111,23 @@ export default function PersonPanel({
         </p>
       )}
       {person.lifespanLabel && (
-        <p className="alt-names">
-          {person.lifespanLabel}
+        <p className="alt-names date-with-pill">
+          <span>{person.lifespanLabel}</span>
           {lifespanBadge && <span className="person-tier-tag">{lifespanBadge}</span>}
         </p>
       )}
       {person.alternateNames && person.alternateNames.length > 0 && (
         <p className="alt-names">Also called: {person.alternateNames.join(", ")}</p>
       )}
-      <p className="person-summary">{person.summary}</p>
+      {/* The picture sits beside the summary when it is portrait/square (the summary wraps around
+          it, so a tall icon no longer leaves a dead strip) and below the summary when it is
+          landscape (a wide scene would crush the text column). Chosen from the image's own
+          dimensions, never per person. */}
+      <div className="person-lead">
+        {personImage && imageBeside && personFigure}
+        <p className="person-summary">{person.summary}</p>
+        {personImage && !imageBeside && personFigure}
+      </div>
 
       <ProfileAudioPlayer kind="person" id={person.id} />
 
