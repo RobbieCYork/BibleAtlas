@@ -12,6 +12,12 @@ check("native: webOrigin is the public site", m.webOrigin() === "https://capston
 check("native: link share uses the sheet", (await m.nativeShareLink({ url: "https://capstonebible.com/?invite=1" })) === "shared" && calls[0].url.endsWith("invite=1"));
 calls.length = 0;
 check("native: image share writes a file then shares its uri", (await m.nativeShareImage(new Blob(["abc"]), "c.png")) === "shared" && calls[0].wrote === "c.png" && calls[1].files[0] === "file:///cache/c.png");
+calls.length = 0;
+check("native: saving an export goes to the share sheet", (await m.saveFile(new Blob(["{}"]), "backup.json")) === "shared" && calls[0].wrote === "backup.json" && calls[1].files[0] === "file:///cache/backup.json");
+globalThis.__shareThrow = "no sheet";
+let threw = false;
+await m.saveFile(new Blob(["{}"]), "backup.json").catch(() => { threw = true; });
+check("native: a failed export is reported, never silent", threw);
 globalThis.__shareThrow = "Share canceled";
 check("native: dismissed sheet reports cancelled", (await m.nativeShareLink({ url: "u" })) === "cancelled");
 done();

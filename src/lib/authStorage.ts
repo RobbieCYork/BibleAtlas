@@ -56,13 +56,16 @@ const browserStorage: AuthStorage = {
   },
 };
 
-const prefs = () => import("@capacitor/preferences").then((m) => m.Preferences);
+/** Resolves to the plugin MODULE, never to the plugin itself. A Capacitor plugin is a Proxy that
+ * answers to `.then`, so a promise resolved with it never settles: every session read would hang and
+ * the app would stay blank. Callers destructure: `const { Preferences } = await prefs()`. */
+const prefs = () => import("@capacitor/preferences");
 
 const nativeStorage: AuthStorage = {
   async getItem(key) {
     // "Remember me" off: keep it for this app run only, as the browser does.
     if (!getRememberMe()) return window.sessionStorage.getItem(key);
-    const P = await prefs();
+    const { Preferences: P } = await prefs();
     const { value } = await P.get({ key });
     if (value !== null && value !== undefined) return value;
     // One-time migration from the pre-Preferences build. Write first, remove only after the write
@@ -87,11 +90,11 @@ const nativeStorage: AuthStorage = {
   async setItem(key, value) {
     if (!getRememberMe()) {
       window.sessionStorage.setItem(key, value);
-      const P = await prefs();
+      const { Preferences: P } = await prefs();
       await P.remove({ key });
       return;
     }
-    const P = await prefs();
+    const { Preferences: P } = await prefs();
     await P.set({ key, value });
     try {
       window.sessionStorage.removeItem(key);
@@ -101,7 +104,7 @@ const nativeStorage: AuthStorage = {
     }
   },
   async removeItem(key) {
-    const P = await prefs();
+    const { Preferences: P } = await prefs();
     await P.remove({ key });
     try {
       window.localStorage.removeItem(key);

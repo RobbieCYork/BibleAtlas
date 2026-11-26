@@ -13,6 +13,7 @@ import { cacheAllNotes, recallAllNotes } from "../lib/offlineNotes";
 import { isNetworkError } from "../lib/offlineCache";
 import { offlineNotes, refreshPending, useOfflineSyncedTick } from "../lib/offlineSync";
 import { checkContent } from "../lib/contentFilter";
+import { isNativeApp, saveFile } from "../lib/nativeShare";
 
 type NotesTab = "verse" | "sermon" | "prayer";
 
@@ -104,6 +105,7 @@ export default function MyNotesPanel({
   const [bookFilter, setBookFilter] = useState("");
   const [tagFilter, setTagFilter] = useState("");
   const [exportMenuOpen, setExportMenuOpen] = useState(false);
+  const [exportError, setExportError] = useState<string | null>(null);
   const exportMenuRef = useRef<HTMLDivElement | null>(null);
   const [openTagPickerKey, setOpenTagPickerKey] = useState<string | null>(null);
   const [newTagName, setNewTagName] = useState("");
@@ -392,12 +394,8 @@ export default function MyNotesPanel({
       title
     )}</h1>${bodyHtml || "<p>No notes or tagged verses match this filter.</p>"}</body></html>`;
     const blob = new Blob(["﻿", html], { type: "application/msword" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = "my-notes.doc";
-    a.click();
-    URL.revokeObjectURL(url);
+    setExportError(null);
+    saveFile(blob, "my-notes.doc").catch((err) => setExportError(err instanceof Error ? err.message : "Couldn't export. Please try again."));
   };
 
   return (
@@ -475,15 +473,20 @@ export default function MyNotesPanel({
             </button>
             {exportMenuOpen && (
               <div className="my-notes-export-dropdown">
-                <button type="button" onClick={handlePrint}>
-                  <Icon name="printer" inline /> Print / Save as PDF
-                </button>
+                {/* window.print() does nothing in the app's WebView, so the row is web only. */}
+                {!isNativeApp() && (
+                  <button type="button" onClick={handlePrint}>
+                    <Icon name="printer" inline /> Print / Save as PDF
+                  </button>
+                )}
                 <button type="button" onClick={handleExportWord}>
                   <Icon name="doc" inline /> Export to Word
                 </button>
               </div>
             )}
           </div>
+
+          {exportError && <p className="bible-status no-print" role="alert">{exportError}</p>}
 
           {loading && <p className="bible-status no-print">Loading…</p>}
 

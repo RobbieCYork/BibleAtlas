@@ -55,7 +55,32 @@ async function blobToBase64(blob: Blob): Promise<string> {
   return btoa(bin);
 }
 
-/** Shares an image file through the native share sheet. Same return values as nativeShareLink. */
+/** True inside the iOS/Android app. */
+export function isNativeApp(): boolean {
+  return isNative();
+}
+
+/**
+ * Hands a generated file to the person. In a browser it is an ordinary download. The app's WebView
+ * ignores `<a download>`, so there the file goes to the share sheet ("Save to Files", Mail, AirDrop).
+ * Throws if the app could not open the sheet, so the caller can say so rather than fail silently.
+ */
+export async function saveFile(blob: Blob, filename: string): Promise<"saved" | "shared" | "cancelled"> {
+  if (isNative()) {
+    const result = await nativeShareImage(blob, filename);
+    if (result === "unavailable") throw new Error("Couldn't open the share sheet. Please try again.");
+    return result;
+  }
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = filename;
+  a.click();
+  URL.revokeObjectURL(url);
+  return "saved";
+}
+
+/** Shares a file (a share-card image, or any export) through the native share sheet. Same return values as nativeShareLink. */
 export async function nativeShareImage(blob: Blob, filename: string): Promise<"shared" | "cancelled" | "unavailable"> {
   if (!isNative()) return "unavailable";
   try {

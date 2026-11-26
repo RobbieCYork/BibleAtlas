@@ -17,7 +17,8 @@ m.authStorage.setItem(KEY, "S2");
 check("browser: no-remember -> sessionStorage, local cleared", window.sessionStorage.getItem(KEY) === "S2" && window.localStorage.getItem(KEY) === null);
 m.authStorage.removeItem(KEY);
 check("browser: remove clears both", window.sessionStorage.getItem(KEY) === null);
-// Native.
+// Native. A hung storage call must fail the run, not stall it.
+const hang = setTimeout(() => { console.log("FAIL native: a storage call never settled"); process.exit(1); }, 3000);
 m = await fresh(true);
 window.localStorage.setItem(KEY, "OLD");
 check("native: migrates legacy localStorage session", (await m.authStorage.getItem(KEY)) === "OLD" && globalThis.__prefs.get(KEY) === "OLD" && window.localStorage.getItem(KEY) === null);
@@ -29,4 +30,5 @@ check("native: remove clears Preferences", !globalThis.__prefs.has(KEY) && (awai
 m.setRememberMe(false);
 await m.authStorage.setItem(KEY, "TMP");
 check("native: no-remember stays out of Preferences", !globalThis.__prefs.has(KEY) && window.sessionStorage.getItem(KEY) === "TMP");
+clearTimeout(hang);
 done();

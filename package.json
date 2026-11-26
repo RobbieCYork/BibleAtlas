@@ -12,7 +12,7 @@
     "test:linker": "node scripts/name-linker/run.mjs && node scripts/name-linker/modern-names.mjs --check && node scripts/name-linker/self-name.mjs --check",
     "validate:archaeology": "node scripts/archaeology-validate/run.mjs",
     "validate:jokes": "node scripts/joke-validate.mjs",
-    "cap:sync": "npm run build && cap sync",
+    "cap:sync": "node scripts/check-app-env.mjs && npm run build && cap sync",
     "cap:assets": "capacitor-assets generate --iconBackgroundColor '#7c3aed' --splashBackgroundColor '#7c3aed'",
     "verify:signed-in": "node scripts/signed-in-harness/run.mjs",
     "test:store-app": "for f in scripts/store-app-tests/*.test.mjs; do node $f || exit 1; done"

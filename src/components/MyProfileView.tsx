@@ -27,6 +27,7 @@ import ReportIssueSheet from "./ReportIssueSheet";
 import type { ReportSurface } from "../lib/reportContext";
 import { useFeature, SOCIAL_CONNECTIONS_ENABLED } from "../lib/features";
 import { checkContent } from "../lib/contentFilter";
+import { saveFile } from "../lib/nativeShare";
 
 /** A church website is typed without a scheme half the time ("mychurch.org") — treat that as shorthand
  * for https rather than rejecting it or linking to a relative path on this app's own domain. */
@@ -629,12 +630,7 @@ function DataExportControl({ userId }: { userId: string }) {
         backup[table] = res.data;
       });
       const blob = new Blob([JSON.stringify(backup, null, 2)], { type: "application/json" });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = `biblical-atlas-backup-${new Date().toISOString().slice(0, 10)}.json`;
-      a.click();
-      URL.revokeObjectURL(url);
+      await saveFile(blob, `biblical-atlas-backup-${new Date().toISOString().slice(0, 10)}.json`);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Couldn't export — try again.");
     } finally {

@@ -22,8 +22,18 @@
 	<string>$(MARKETING_VERSION)</string>
 	<key>CFBundleVersion</key>
 	<string>$(CURRENT_PROJECT_VERSION)</string>
+	<key>ITSAppUsesNonExemptEncryption</key>
+	<false/>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
+	<key>NSCameraUsageDescription</key>
+	<string>Capstone Bible uses the camera when you take a photo or video to add to your profile, a post or sermon notes, and for video in multiplayer games.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Capstone Bible uses the microphone when you record a video for a post, and for voice in multiplayer games.</string>
+	<key>NSPhotoLibraryAddUsageDescription</key>
+	<string>Capstone Bible saves an image to your photo library when you choose Save Image from the share sheet.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Capstone Bible opens your photo library so you can choose a photo or video for your profile, a post or sermon notes.</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>
