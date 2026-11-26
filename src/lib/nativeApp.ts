@@ -4,7 +4,7 @@ import { Capacitor } from '@capacitor/core'
 import { PUBLIC_ORIGIN } from './nativeShare'
 
 /** Pages that exist only as static HTML on the website (pre-rendered), not as screens inside the app. */
-const WEBSITE_ONLY_PATHS = /^\/(terms|privacy|support|delete-account|library|places|sites|people|topics|events)(\/|$)/
+const WEBSITE_ONLY_PATHS = /^\/(about|terms|privacy|support|delete-account|library|places|sites|people|topics|events|place|site|person|topic|event)(\/|$)/
 
 /** Inside the app, links to the website's own pages and to other sites open in the system browser
  * (an in-app WebView navigation to them would either 404 or strand the reader with no way back). */
