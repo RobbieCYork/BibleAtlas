@@ -4,7 +4,7 @@ import { pois } from "./pois";
 import { timelineEvents } from "./timelineEvents";
 import { topics } from "./topics";
 import { BOOKS } from "./bibleBooks";
-import type { LocationCategory, TimelineDateCertainty, Topic, VerseRef } from "./types";
+import type { LocationCategory, TimelineDateCertainty, TimelineEvent, Topic, VerseRef } from "./types";
 
 export type QuizDifficulty = "easy" | "moderate" | "difficult" | "impossible";
 export type QuizCategory = "people" | "places" | "history" | "theology";
@@ -18,9 +18,13 @@ export interface QuizQuestion {
   id: string;
   category: QuizCategory;
   /** Which testament this question's subject belongs to — "both"/null for cross-testament doctrines
-   * or anything the testament heuristic below couldn't place. Drives the Old/New Testament topic
-   * filters (see TOPIC_PRESETS); a strict filter only matches "old"/"new" exactly. */
+   * and sites, and null for anything outside both (between the testaments, later church history, or a
+   * subject with no verse to place it by). Drives the Old/New Testament topic filters (see
+   * TOPIC_PRESETS); a strict filter only matches "old"/"new" exactly. */
   testament: QuizTestament;
+  /** True for a question about someone who is not in Scripture (Person.kind "church" or "world").
+   * Those stay in "All topics" but are left out of "People of the Bible". */
+  extraBiblical?: boolean;
   difficulty: QuizDifficulty;
   points: 1 | 3 | 5 | 10;
   prompt: string;
@@ -96,6 +100,44 @@ function textGivesAwayName(text: string, name: string): boolean {
   return text.toLowerCase().includes(firstToken.toLowerCase());
 }
 
+// ------------------------------------------------------------------------------------------------
+// One right answer — a question never offers a second choice that could also be defended as correct:
+// no tied or overlapping dates, no broader or near-synonym label, no description that fits two
+// records. Where the content cannot support that, the question is not built at all.
+//
+// A new generator, or a new entry in the content that two choices could describe, has to answer to
+// this rule. The per-record lists below each restate something the record itself says.
+// ------------------------------------------------------------------------------------------------
+
+/** Swaps out, in place, any drawn distractor that could also be right. A draw with nothing wrong with
+ * it is returned untouched, and replacements come from their own seeded stream, so the other choices
+ * and the correct answer keep their positions. Null when there are not enough fit replacements. */
+function replaceUnfit<T>(drawn: T[], pool: T[], isFit: (item: T) => boolean, id: string): T[] | null {
+  const needed = drawn.filter((item) => !isFit(item)).length;
+  if (needed === 0) return drawn;
+  const spares = seededPick(
+    pool.filter((item) => !drawn.includes(item) && isFit(item)),
+    needed,
+    mulberry32(hashSeed(`${id}:swap`))
+  );
+  if (spares.length < needed) return null;
+  let next = 0;
+  return drawn.map((item) => (isFit(item) ? item : spares[next++]));
+}
+
+/** Descriptions carried by more than one record — a "which one does this describe?" question built on
+ * one of them has several right answers, whichever of the records happen to be among its choices. */
+function sharedTexts(texts: (string | undefined)[]): Set<string> {
+  const seen = new Set<string>();
+  const shared = new Set<string>();
+  for (const text of texts) {
+    if (!text) continue;
+    if (seen.has(text)) shared.add(text);
+    seen.add(text);
+  }
+  return shared;
+}
+
 function formatYear(year: number): string {
   return year < 0 ? `${Math.abs(year)} BC` : `AD ${year}`;
 }
@@ -154,6 +196,50 @@ function testamentFromRefStrings(refs: string[] | undefined): QuizTestament {
   return testamentFromReference(refs[0]);
 }
 
+/** Which testament a timeline event actually falls in. An intertestamental event is in neither, and
+ * neither is anything after AD 100, even though such an entry may cite a verse that foreshadows or
+ * explains it (Daniel for Alexander, John 1 for the Council of Nicaea) — a citation is not the event
+ * being narrated there. Otherwise the first reference decides, then the sign of the year. */
+function testamentFromEvent(event: TimelineEvent): QuizTestament {
+  if (event.era === "Intertestamental Period" || event.startYear > 100) return null;
+  return testamentFromRefStrings(event.scriptureRefs) ?? (event.startYear < 0 ? "old" : "new");
+}
+
+/** Points of interest carry no verse list, so their testament is read from each site's own
+ * description in pois.ts: "old" or "new" when the Bible people or passages it names are all from
+ * that testament, "both" when it names both, and neither when it names none (a site known from
+ * Josephus or the Dead Sea Scrolls alone) or belongs to church history after the New Testament.
+ * Anything not listed here is "new" — a newly added Old Testament site must be listed. */
+const POI_TESTAMENT_EXCEPTIONS: Record<string, QuizTestament> = {
+  "beth-shean": "old",
+  bethel: "old",
+  shiloh: "old",
+  hebron: "old",
+  beersheba: "old",
+  "mount-sinai": "old",
+  jericho: "both",
+  megiddo: "both",
+  shechem: "both",
+  "city-of-david": "both",
+  masada: null,
+  qumran: null,
+  sepphoris: null,
+  "herod-winter-palace-jericho": null,
+  "tower-of-david": null,
+  "church-of-mary-ephesus": null,
+  "martyrdom-site-polycarp-smyrna": null,
+  "nicaea-council-site": null,
+  "chalcedon-council-site": null,
+  "catacombs-of-priscilla-rome": null,
+  "catacombs-of-callixtus-rome": null,
+  "megiddo-church": null,
+  "dura-europos-house-church": null,
+};
+
+function isExtraBiblical(person: (typeof people)[number]): boolean {
+  return person.kind !== undefined && person.kind !== "biblical";
+}
+
 function buildKeywords(...parts: (string | undefined)[]): string {
   return parts.filter(Boolean).join(" ").toLowerCase();
 }
@@ -162,6 +248,20 @@ function buildKeywords(...parts: (string | undefined)[]): string {
 // Generators — each returns one QuizQuestion per eligible source entity. "Eligible" mostly means
 // "has the field this question type needs, and there are at least 3 distinct distractors available."
 // ------------------------------------------------------------------------------------------------
+
+/** Roles that are also true of a person whose own role is worded differently. */
+const PERSON_ALSO_ROLES: Record<string, string[]> = {
+  // Catholic tradition counts Peter as the first pope.
+  "simon-peter": ["Pope"],
+};
+
+/** True when `other` only restates `role`, or says it more broadly: "Apostle" for "Apostle who
+ * betrayed Jesus", "King of Judah" for "King of Judah (not to be confused with …)". */
+function isSameOrBroaderRole(other: string, role: string): boolean {
+  const bare = (r: string) => r.replace(/\s*\(.*?\)/g, "").trim().toLowerCase();
+  const [broad, full] = [bare(other), bare(role)];
+  return full === broad || [" ", ",", ";"].some((separator) => full.startsWith(broad + separator));
+}
 
 function personRoleQuestions(): QuizQuestion[] {
   const out: QuizQuestion[] = [];
@@ -172,13 +272,20 @@ function personRoleQuestions(): QuizQuestion[] {
     if (distractorPool.length < 3) continue;
     const id = `person-role-${person.id}`;
     const rand = mulberry32(hashSeed(id));
-    const distractors = seededPick(distractorPool, 3, rand);
+    const distractors = replaceUnfit(
+      seededPick(distractorPool, 3, rand),
+      distractorPool,
+      (role) => !isSameOrBroaderRole(role, person.role) && !PERSON_ALSO_ROLES[person.id]?.includes(role),
+      id
+    );
+    if (!distractors) continue;
     const { choices, correctIndex } = shuffleChoices(person.role, distractors, rand);
     const difficulty: QuizDifficulty = person.tier === "major" ? "easy" : person.tier === "significant" ? "moderate" : "difficult";
     out.push({
       id,
       category: "people",
       testament: testamentFromVerses(person.verses),
+      extraBiblical: isExtraBiblical(person),
       difficulty,
       points: DIFFICULTY_POINTS[difficulty],
       prompt: `What was ${person.name}'s role?`,
@@ -193,8 +300,9 @@ function personRoleQuestions(): QuizQuestion[] {
 
 function personSummaryQuestions(): QuizQuestion[] {
   const out: QuizQuestion[] = [];
+  const shared = sharedTexts(people.map((p) => p.summary));
   for (const person of people) {
-    if (!person.summary || textGivesAwayName(person.summary, person.name)) continue;
+    if (!person.summary || shared.has(person.summary) || textGivesAwayName(person.summary, person.name)) continue;
     const sameTier = people.filter((p) => p.tier === person.tier && p.id !== person.id);
     if (sameTier.length < 3) continue;
     const id = `person-summary-${person.id}`;
@@ -209,6 +317,7 @@ function personSummaryQuestions(): QuizQuestion[] {
       id,
       category: "people",
       testament: testamentFromVerses(person.verses),
+      extraBiblical: isExtraBiblical(person),
       difficulty,
       points: DIFFICULTY_POINTS[difficulty],
       prompt: `Who does this describe: "${person.summary}"?`,
@@ -221,14 +330,47 @@ function personSummaryQuestions(): QuizQuestion[] {
   return out;
 }
 
+/** Region, province and nation overlap (Macedonia, Edom, Egypt), so when one of them is the answer
+ * the others are not offered, and neither is any of the three when the answer is an island. */
+const AREA_CATEGORIES: LocationCategory[] = ["region", "province", "nation"];
+
+/** Other kinds of place a location's own record also gives its name to. */
+const LOCATION_ALSO_CATEGORIES: Record<string, LocationCategory[]> = {
+  babylon: ["nation", "region"], // the city, and the empire named for it
+  dan: ["region"], // the city, and the tribe's territory
+  edom: ["mountain"], // also called Seir, as is its mountain
+  gennesaret: ["sea"], // the plain, and the "lake of Gennesaret" (Luke 5:1)
+  jezreel: ["region"], // the city, and the Jezreel Valley
+  samaria: ["city"], // the region, and its capital
+  sidon: ["region"], // "the region of Tyre and Sidon"
+  succoth: ["region"], // Egyptian Tjeku names a district as well as a town
+  tyre: ["region"],
+};
+
+/** Locations whose category cannot be asked about: Gadara is filed as a region (for "the region of
+ * the Gadarenes") while its record describes a city. */
+const LOCATION_CATEGORY_UNASKABLE = new Set(["gadara"]);
+
+function isAlsoCategory(location: (typeof locations)[number], other: LocationCategory): boolean {
+  const areasOverlap = AREA_CATEGORIES.includes(other) && (AREA_CATEGORIES.includes(location.category) || location.category === "island");
+  return areasOverlap || (LOCATION_ALSO_CATEGORIES[location.id]?.includes(other) ?? false);
+}
+
 function locationCategoryQuestions(): QuizQuestion[] {
   const out: QuizQuestion[] = [];
   for (const location of locations) {
+    if (LOCATION_CATEGORY_UNASKABLE.has(location.id)) continue;
     const otherCategories = [...new Set(locations.filter((l) => l.category !== location.category).map((l) => l.category))];
     if (otherCategories.length < 3) continue;
     const id = `location-category-${location.id}`;
     const rand = mulberry32(hashSeed(id));
-    const distractorCategories = seededPick(otherCategories, 3, rand);
+    const distractorCategories = replaceUnfit(
+      seededPick(otherCategories, 3, rand),
+      otherCategories,
+      (category) => !isAlsoCategory(location, category),
+      id
+    );
+    if (!distractorCategories) continue;
     const { choices, correctIndex } = shuffleChoices(
       LOCATION_CATEGORY_LABELS[location.category],
       distractorCategories.map((c) => LOCATION_CATEGORY_LABELS[c]),
@@ -251,16 +393,24 @@ function locationCategoryQuestions(): QuizQuestion[] {
   return out;
 }
 
+/** Places that a location's first notable fact would also fit — a wider area around it. */
+const LOCATION_FACT_ALSO_FITS: Record<string, string[]> = {
+  gadara: ["decapolis"], // Gadara was one of the Decapolis cities
+};
+
 function locationFactQuestions(): QuizQuestion[] {
   const out: QuizQuestion[] = [];
+  const shared = sharedTexts(locations.map((l) => l.history.notableFacts[0]));
   for (const location of locations) {
     const fact = location.history.notableFacts[0];
-    if (!fact || textGivesAwayName(fact, location.name)) continue;
+    if (!fact || shared.has(fact) || textGivesAwayName(fact, location.name)) continue;
     const otherNames = locations.filter((l) => l.id !== location.id).map((l) => l.name);
     if (otherNames.length < 3) continue;
     const id = `location-fact-${location.id}`;
     const rand = mulberry32(hashSeed(id));
-    const distractors = seededPick(otherNames, 3, rand);
+    const alsoFits = locations.filter((l) => LOCATION_FACT_ALSO_FITS[location.id]?.includes(l.id)).map((l) => l.name);
+    const distractors = replaceUnfit(seededPick(otherNames, 3, rand), otherNames, (name) => !alsoFits.includes(name), id);
+    if (!distractors) continue;
     const { choices, correctIndex } = shuffleChoices(location.name, distractors, rand);
     const difficulty = difficultyFromVerseCount(location.verses.length);
     out.push({
@@ -279,14 +429,130 @@ function locationFactQuestions(): QuizQuestion[] {
   return out;
 }
 
+/** Tags that say how a site is regarded rather than what it is. Nearly any site could carry one, so
+ * they are never offered as a wrong answer (each can still be the right one). */
+const POI_UNFIT_AS_DISTRACTOR = new Set([
+  "Ancient Site",
+  "Archaeological Site",
+  "Historical Site",
+  "Modern Pilgrimage Site",
+  "Monument",
+  "Narrative Site — General Region",
+  "Religious Site",
+  "Traditional Site",
+  "Traditional Site (Location Uncertain)",
+  "UNESCO World Heritage Site",
+]);
+
+/** Tags close enough in meaning that one site can fit several. Two tags from the same family are never
+ * offered in one question as the answer and a wrong answer. */
+const POI_TAG_FAMILIES = {
+  settlement: [
+    "Ancient City",
+    "Ancient Greek/Roman City",
+    "Ancient Port",
+    "Ancient Port City",
+    "Ancient Settlement",
+    "Ancient Town",
+    "Decapolis City",
+    "Fishing Village",
+    "Fortress City",
+    "Patriarchal Site",
+    "Roman City",
+    "Roman Port City",
+  ],
+  stronghold: ["Fortress", "Fortress City", "Palace", "Roman Garrison"],
+  temple: ["Ancient Temple", "Ancient Wonder / Temple Ruins", "Pagan Cult Site"],
+  church: ["Council Basilica", "Earliest Known Christian House-Church", "Early Christian Prayer Hall", "Rock-Cut Chapel"],
+  council: ["Council Basilica", "Ecumenical Council Site"],
+  road: ["Ancient Roman Road / Legendary Site", "Historic Street", "Waypoints on the Appian Way"],
+} satisfies Record<string, string[]>;
+
+type PoiTagFamily = keyof typeof POI_TAG_FAMILIES;
+
+/** What else a site is, going by its own description in pois.ts, beyond what its tag says. Entries are
+ * whole families or single tags. A new church, tomb or town site tagged only "Traditional Site" or
+ * similar belongs here. */
+const POI_ALSO_IS: Record<string, string[]> = (() => {
+  const also: Record<string, string[]> = {
+    "al-maghtas": ["settlement", "church"],
+    antipatris: ["settlement", "stronghold"],
+    "apollonia-macedonia": ["settlement"],
+    "areopagus-athens": ["Sacred Mountain"],
+    assos: ["stronghold"],
+    bethel: ["temple"], // Jeroboam's calf shrine
+    "caesarea-philippi": ["settlement"],
+    "chalcedon-council-site": ["settlement"],
+    "circus-of-nero-rome": ["Ancient Theatre", "Traditional Martyrdom Site"],
+    "ecce-homo-arch": ["road"],
+    "ein-karem": ["settlement"],
+    emmaus: ["settlement"],
+    "forum-of-appius-three-taverns": ["settlement"],
+    "garden-tomb": ["church", "Catacomb"],
+    golgotha: ["church", "Catacomb"],
+    kursi: ["settlement", "church"],
+    "mamertine-prison-rome": ["Traditional Martyrdom Site"],
+    "martyrdom-site-polycarp-smyrna": ["Ancient Theatre", "Traditional Martyrdom Site"],
+    megiddo: ["Sacred Mountain", "church"], // "Mount of Megiddo"; the Megiddo Church lies beside it
+    "mount-of-beatitudes": ["Sacred Mountain"],
+    "mount-precipice": ["Sacred Mountain"],
+    "nicaea-council-site": ["settlement", "council"],
+    shiloh: ["settlement", "temple"],
+    "tomb-of-lazarus-bethany": ["church", "Catacomb"],
+    "tomb-of-timothy-ephesus": ["Catacomb"],
+    "tomb-of-virgin-mary-kidron": ["church", "Catacomb"],
+    "western-wall": ["temple"],
+  };
+  const churchesAndChapels = [
+    "appian-way-quo-vadis-rome",
+    "bab-kisan-damascus",
+    "basilica-of-annunciation-nazareth",
+    "basilica-st-john",
+    "basilica-st-paul-outside-walls-rome",
+    "cave-church-st-peter-antioch",
+    "cave-of-apocalypse-patmos",
+    "chapel-of-ascension",
+    "church-of-pater-noster",
+    "dominus-flevit",
+    "dormition-abbey",
+    "house-of-ananias-damascus",
+    "house-of-virgin-mary-ephesus",
+    "marys-well-nazareth",
+    "milk-grotto-bethlehem",
+    "nazareth-synagogue-church",
+    "st-peter-gallicantu",
+    "tabgha",
+    "upper-room",
+    "wedding-church-cana",
+  ];
+  for (const id of churchesAndChapels) also[id] = ["church"];
+  return also;
+})();
+
+/** Sites whose tag does not describe them: Acrocorinth is tagged a city and is the citadel hill above
+ * Corinth. */
+const POI_TAG_UNASKABLE = new Set(["acrocorinth"]);
+
+function poiTagAlsoFits(poi: (typeof pois)[number], tag: string): boolean {
+  if (POI_UNFIT_AS_DISTRACTOR.has(tag)) return true;
+  const also = POI_ALSO_IS[poi.id] ?? [];
+  if (also.includes(tag)) return true;
+  return (Object.keys(POI_TAG_FAMILIES) as PoiTagFamily[]).some((family) => {
+    const members: string[] = POI_TAG_FAMILIES[family];
+    return members.includes(tag) && (members.includes(poi.tag) || also.includes(family));
+  });
+}
+
 function poiTagQuestions(): QuizQuestion[] {
   const out: QuizQuestion[] = [];
   for (const poi of pois) {
+    if (POI_TAG_UNASKABLE.has(poi.id)) continue;
     const otherTags = [...new Set(pois.filter((p) => p.tag !== poi.tag).map((p) => p.tag))];
     if (otherTags.length < 3) continue;
     const id = `poi-tag-${poi.id}`;
     const rand = mulberry32(hashSeed(id));
-    const distractorTags = seededPick(otherTags, 3, rand);
+    const distractorTags = replaceUnfit(seededPick(otherTags, 3, rand), otherTags, (tag) => !poiTagAlsoFits(poi, tag), id);
+    if (!distractorTags) continue;
     const { choices, correctIndex } = shuffleChoices(poi.tag, distractorTags, rand);
     // POIs are secondary/archaeological sites by design (lighter-weight than a full Location) — they
     // read as harder trivia regardless, split only by how well the site's history is sourced.
@@ -294,9 +560,7 @@ function poiTagQuestions(): QuizQuestion[] {
     out.push({
       id,
       category: "places",
-      // POIs carry no verse list to classify from — most are 1st-century/Roman-era sites tied to the
-      // Gospels or Acts, so "new" is a reasonable default rather than leaving every POI unfilterable.
-      testament: "new",
+      testament: Object.hasOwn(POI_TESTAMENT_EXCEPTIONS, poi.id) ? POI_TESTAMENT_EXCEPTIONS[poi.id] : "new",
       difficulty,
       points: DIFFICULTY_POINTS[difficulty],
       prompt: `What is ${poi.name}?`,
@@ -314,6 +578,39 @@ function poiTagQuestions(): QuizQuestion[] {
 // aren't meant to be quizzed on here.
 const biblicalTimelineEvents = timelineEvents.filter((e) => e.category === "biblical");
 
+/** Competing dates a timeline record states in its own dateLabel or datingNotes, as [earliest,
+ * latest] signed years. A wrong-answer year must not fall on or near one. */
+const EVENT_ALTERNATIVE_YEARS: Record<string, [number, number][]> = {
+  "bib-prim-enoch": [[-3317, -3017]], // the whole of his walk with God
+  "bib-exo-the-exodus": [[-1299, -1200]], // late date
+  "bib-exo-giving-of-the-law": [[-1299, -1200]],
+  "bib-exo-death-of-moses": [[-1299, -1200]],
+  "bib-cj-jordan-crossing": [[-1299, -1200]],
+  "bib-cj-fall-of-jericho": [[-1299, -1200]],
+  "bib-cj-achan-ai": [[-1299, -1200]],
+  "bib-cj-southern-campaign": [[-1299, -1200]],
+  "bib-cj-northern-campaign-hazor": [[-1299, -1200]],
+  "bib-cj-ruth": [[-1199, -1100]], // "c. 1100s BC"
+  "bib-er-ezras-return": [[-398, -398]], // under Artaxerxes II
+  "bib-er-malachis-ministry": [[-460, -440]],
+  "bib-it-septuagint-translation": [[-285, -246]], // reign of Ptolemy II
+  "bib-it-pharisees-sadducees-essenes-rise": [[-300, -201]],
+  "bib-dki-jonah-nineveh": [[-793, -753]], // reign of Jeroboam II
+  "bib-dkj-nahum-nineveh": [[-663, -612]],
+  "bib-dkj-obadiah-edom": [[-586, -586]],
+  "bib-dkj-joel-prophecy": [[-500, -401]], // postexilic date
+};
+/** How far a wrong-answer year has to be from every date the record gives. */
+const YEAR_CLEARANCE = 25;
+
+/** False for the year zero, which does not exist, and for any year inside or close to the event's
+ * span or one of its competing dates. */
+function isWrongYear(event: TimelineEvent, year: number): boolean {
+  if (year === 0) return false;
+  const dates: [number, number][] = [[event.startYear, event.endYear ?? event.startYear], ...(EVENT_ALTERNATIVE_YEARS[event.id] ?? [])];
+  return dates.every(([earliest, latest]) => year <= earliest - YEAR_CLEARANCE || year >= latest + YEAR_CLEARANCE);
+}
+
 function timelineYearQuestions(): QuizQuestion[] {
   const out: QuizQuestion[] = [];
   for (const event of biblicalTimelineEvents) {
@@ -321,22 +618,18 @@ function timelineYearQuestions(): QuizQuestion[] {
     const rand = mulberry32(hashSeed(id));
     const magnitude = Math.max(50, Math.round(Math.abs(event.startYear) * 0.05));
     const deltaCandidates = [magnitude, -magnitude, magnitude * 2, -magnitude * 2, magnitude * 4, -magnitude * 4];
-    const seen = new Set([formatYear(event.startYear)]);
-    const distractors: string[] = [];
-    for (const delta of seededPick(deltaCandidates, deltaCandidates.length, rand)) {
-      if (distractors.length >= 3) break;
-      const label = formatYear(event.startYear + delta);
-      if (seen.has(label)) continue;
-      seen.add(label);
-      distractors.push(label);
-    }
-    if (distractors.length < 3) continue;
+    // The first three in the seeded order, with any that could be defended swapped for a later one.
+    const years = [...new Set(seededPick(deltaCandidates, deltaCandidates.length, rand).map((delta) => event.startYear + delta))];
+    const spares = years.slice(3).filter((year) => isWrongYear(event, year));
+    const distractorYears = years.slice(0, 3).map((year) => (isWrongYear(event, year) ? year : spares.shift()));
+    if (distractorYears.length < 3 || !distractorYears.every((year) => year !== undefined)) continue;
+    const distractors = distractorYears.map(formatYear);
     const { choices, correctIndex } = shuffleChoices(formatYear(event.startYear), distractors, rand);
     const difficulty = CERTAINTY_TO_DIFFICULTY[event.dateCertainty];
     out.push({
       id,
       category: "history",
-      testament: testamentFromRefStrings(event.scriptureRefs) ?? (event.startYear < 0 ? "old" : "new"),
+      testament: testamentFromEvent(event),
       difficulty,
       points: DIFFICULTY_POINTS[difficulty],
       prompt: `About what year did "${event.title}" happen?`,
@@ -363,8 +656,14 @@ function timelineOrderQuestions(): QuizQuestion[] {
     for (let chunk = 0; chunk < chunkCount; chunk++) {
       const id = `history-order-${eraSlug}-${chunk}`;
       const rand = mulberry32(hashSeed(id));
-      const group = seededPick(events, 4, rand);
-      const earliest = group.reduce((min, e) => (e.startYear < min.startYear ? e : min));
+      const drawn = seededPick(events, 4, rand);
+      const earliest = drawn.reduce((min, e) => (e.startYear < min.startYear ? e : min));
+      // "Earliest" has one answer only if it is over before any other choice begins. Events sharing
+      // its year, or starting while it is still going on, are swapped for later ones from the same
+      // era; when the era has too few, there is no question.
+      const earliestEnd = earliest.endYear ?? earliest.startYear;
+      const group = replaceUnfit(drawn, events, (e) => e === earliest || e.startYear > earliestEnd, id);
+      if (!group) continue;
       const distractors = group.filter((e) => e.id !== earliest.id).map((e) => e.title);
       const { choices, correctIndex } = shuffleChoices(earliest.title, distractors, rand);
       const worstCertainty = group.reduce(
@@ -374,7 +673,7 @@ function timelineOrderQuestions(): QuizQuestion[] {
       const difficulty = CERTAINTY_TO_DIFFICULTY[worstCertainty];
       // Only meaningfully "old"/"new" if every event in the group agrees — a group can still straddle
       // both testaments (e.g. an era spanning Malachi into the Gospels).
-      const testaments = new Set(group.map((e) => testamentFromRefStrings(e.scriptureRefs) ?? (e.startYear < 0 ? "old" : "new")));
+      const testaments = new Set(group.map(testamentFromEvent));
       const testament: QuizTestament = testaments.size === 1 ? [...testaments][0] : "both";
       out.push({
         id,
@@ -450,15 +749,25 @@ function theologyRoleQuestions(): QuizQuestion[] {
   return out;
 }
 
+/** Collections that a single item's description would also fit. */
+const TOPIC_PART_OF: Record<string, string> = {
+  "papyrus-66": "bodmer-papyri",
+  "papyrus-72": "bodmer-papyri",
+  "papyrus-75": "bodmer-papyri",
+};
+
 function theologySummaryQuestions(): QuizQuestion[] {
   const out: QuizQuestion[] = [];
+  const shared = sharedTexts(topics.map((t) => t.summary));
   for (const topic of topics) {
-    if (!topic.summary || textGivesAwayName(topic.summary, topic.name)) continue;
+    if (!topic.summary || shared.has(topic.summary) || textGivesAwayName(topic.summary, topic.name)) continue;
     const others = topics.filter((t) => t.id !== topic.id).map((t) => t.name);
     if (others.length < 3) continue;
     const id = `theology-summary-${topic.id}`;
     const rand = mulberry32(hashSeed(id));
-    const distractors = seededPick(others, 3, rand);
+    const collection = topics.find((t) => t.id === TOPIC_PART_OF[topic.id])?.name;
+    const distractors = replaceUnfit(seededPick(others, 3, rand), others, (name) => name !== collection, id);
+    if (!distractors) continue;
     const { choices, correctIndex } = shuffleChoices(topic.name, distractors, rand);
     out.push({
       id,
@@ -1173,33 +1482,60 @@ export function getQuestionById(id: string): QuizQuestion | undefined {
 }
 
 // ------------------------------------------------------------------------------------------------
-// Topic selection — a handful of standard presets (filters over category/testament, both already on
-// every question) plus a free-text "custom" search over the same generated pool (see keywords above).
-// The custom search is a ranked local-keyword match against ~1,000 already-generated questions, NOT a
-// live AI call — genuinely open-ended "write me brand-new questions about X" would need a server-side
-// LLM call (an API key + per-question cost), which nothing in this app currently has; this covers a
-// lot of realistic asks ("Paul's missionary journeys", "kings of Israel", "miracles of Jesus") for free
-// since the underlying content already discusses them, but a very obscure or narrow phrase may come up
-// short — buildQuestionSequence pads any shortfall from the general pool so a game is never too short.
+// Topic and difficulty selection — a handful of standard topic presets (filters over
+// category/testament, both already on every question) plus a free-text "custom" search over the same
+// generated pool (see keywords above), crossed with a difficulty choice (every question carries one).
+// The custom search is a ranked local-keyword match against already-generated questions, NOT a live
+// AI call — genuinely open-ended "write me brand-new questions about X" would need a server-side LLM
+// call (an API key + per-question cost), which nothing in this app currently has.
+//
+// The rule for both choices: a round is only ever drawn from questions that match them. When fewer
+// match than a full game needs, the round is shorter — it is never padded with other topics or other
+// difficulties — and below MIN_ROUND_QUESTIONS the app does not offer to start it at all.
 // ------------------------------------------------------------------------------------------------
 
 export type QuizTopicPreset = "all" | "people" | "places" | "history" | "theology" | "old-testament" | "new-testament";
 
 export const TOPIC_PRESETS: { key: QuizTopicPreset; label: string; description: string }[] = [
-  { key: "all", label: "Mixed", description: "A balanced mix across every topic below." },
+  { key: "all", label: "All topics", description: "A mix drawn from every topic below, plus church history." },
   { key: "people", label: "People of the Bible", description: "Prophets, apostles, kings, and everyone in between." },
   { key: "places", label: "Locations of the Bible", description: "Cities, regions, and archaeological sites." },
-  { key: "history", label: "Biblical History", description: "When things happened, and in what order." },
+  { key: "history", label: "Biblical History", description: "Dates and order of events, plus archaeology and manuscripts." },
   { key: "theology", label: "Theology", description: "Doctrine, the creeds, and the language of the faith." },
   { key: "old-testament", label: "Old Testament", description: "Genesis through Malachi." },
   { key: "new-testament", label: "New Testament", description: "Matthew through Revelation." },
 ];
+
+/** "mixed" draws from all four levels. */
+export type QuizDifficultyChoice = QuizDifficulty | "mixed";
+
+export const DIFFICULTY_CHOICES: { key: QuizDifficultyChoice; label: string }[] = [
+  { key: "mixed", label: "Mixed" },
+  { key: "easy", label: "Easy" },
+  { key: "moderate", label: "Moderate" },
+  { key: "difficult", label: "Difficult" },
+  { key: "impossible", label: "Nearly Impossible" },
+];
+
+/** A full game's worth of questions. */
+export const ROUND_QUESTION_COUNT = 24;
+/** The fewest matching questions that still make a round worth starting. */
+export const MIN_ROUND_QUESTIONS = 5;
+
+export interface QuizSettings {
+  preset?: QuizTopicPreset;
+  /** When defined (even empty), the custom search is the topic and `preset` is ignored. */
+  customQuery?: string;
+  /** Omitted means "mixed". */
+  difficulty?: QuizDifficultyChoice;
+}
 
 function matchesPreset(question: QuizQuestion, preset: QuizTopicPreset): boolean {
   switch (preset) {
     case "all":
       return true;
     case "people":
+      return question.category === "people" && !question.extraBiblical;
     case "places":
     case "history":
     case "theology":
@@ -1211,76 +1547,80 @@ function matchesPreset(question: QuizQuestion, preset: QuizTopicPreset): boolean
   }
 }
 
-/** Ranks the pool by how many distinct query words appear in each question's keywords/prompt —
- * simple word-overlap scoring, no external calls. Returns only questions with at least one match,
- * best matches first. */
-export function searchQuestions(query: string): QuizQuestion[] {
-  const words = [...new Set(query.toLowerCase().split(/[^a-z0-9]+/).filter((w) => w.length >= 3))];
+const SEARCH_STOP_WORDS = new Set([
+  "about", "and", "are", "did", "for", "from", "her", "his", "how", "its", "that", "the", "their", "this",
+  "was", "were", "what", "when", "where", "which", "who", "with",
+]);
+
+/** How many distinct query words start a word in each question's keywords/prompt — simple overlap
+ * scoring, no external calls. Matching at the start of a word keeps "ark" from matching "Mark".
+ * Returns only questions with at least one match, best matches first. */
+function scoreSearch(query: string): { q: QuizQuestion; score: number }[] {
+  const words = [...new Set(query.toLowerCase().split(/[^a-z0-9]+/))].filter((w) => w.length >= 3 && !SEARCH_STOP_WORDS.has(w));
   if (words.length === 0) return [];
+  // No lookbehind: older iOS Safari throws on it. The words are [a-z0-9] only, so need no escaping.
+  const patterns = words.map((w) => new RegExp(`(^|[^a-z0-9])${w}`));
   const scored = ALL_QUESTIONS.map((q) => {
     const haystack = `${q.keywords} ${q.prompt.toLowerCase()}`;
-    const score = words.reduce((sum, w) => sum + (haystack.includes(w) ? 1 : 0), 0);
-    return { q, score };
+    return { q, score: patterns.reduce((sum, p) => sum + (p.test(haystack) ? 1 : 0), 0) };
   }).filter((s) => s.score > 0);
   scored.sort((a, b) => b.score - a.score);
-  return scored.map((s) => s.q);
+  return scored;
 }
 
-/** How many questions a preset or custom search would draw from — used by the create-game UI to show
- * "~340 available" (or "12 matched") before the host commits to a topic. */
-export function countAvailableQuestions(options: { preset?: QuizTopicPreset; customQuery?: string } = {}): number {
-  if (options.customQuery?.trim()) return searchQuestions(options.customQuery).length;
-  return ALL_QUESTIONS.filter((q) => matchesPreset(q, options.preset ?? "all")).length;
+/** Every question matching both choices. A custom search keeps its best-first order. */
+function matchingQuestions({ preset = "all", customQuery, difficulty = "mixed" }: QuizSettings): { q: QuizQuestion; score: number }[] {
+  const topicPool =
+    customQuery !== undefined ? scoreSearch(customQuery) : ALL_QUESTIONS.filter((q) => matchesPreset(q, preset)).map((q) => ({ q, score: 0 }));
+  return difficulty === "mixed" ? topicPool : topicPool.filter(({ q }) => q.difficulty === difficulty);
 }
 
-/** Picks a shuffled, difficulty-mixed sequence of question ids for a new room — roughly 40% easy /
- * 30% moderate / 20% difficult / 10% impossible, so a game has a real on-ramp instead of opening on
- * its hardest questions, while still reliably surfacing all four point values before 50 is reached.
- * The selection itself doesn't need to be deterministic (unlike each question's own content above) —
- * the host runs this once and the resulting id array is written straight into game_rooms.question_ids,
- * which every other client then just reads back.
- *
- * `preset`/`customQuery` narrow the candidate pool first (see matchesPreset/searchQuestions above); if
- * that narrowed pool can't fill every difficulty slot (a niche custom search, or a thin preset like
- * Theology), the remaining slots are padded from the *full* pool rather than shrinking the game. */
-export function buildQuestionSequence(count = 24, options: { preset?: QuizTopicPreset; customQuery?: string } = {}): string[] {
-  const primaryPool = options.customQuery?.trim()
-    ? searchQuestions(options.customQuery)
-    : ALL_QUESTIONS.filter((q) => matchesPreset(q, options.preset ?? "all"));
+/** How many questions a topic + difficulty choice would draw from — used by the create-game screen to
+ * show the count, and to withhold a combination too thin to play, before the host commits to it. */
+export function countAvailableQuestions(settings: QuizSettings = {}): number {
+  return matchingQuestions(settings).length;
+}
 
-  const pickMixed = (pool: QuizQuestion[], n: number): QuizQuestion[] => {
-    const byDifficulty: Record<QuizDifficulty, QuizQuestion[]> = { easy: [], moderate: [], difficult: [], impossible: [] };
-    for (const q of pool) byDifficulty[q.difficulty].push(q);
-    const targetCounts: Record<QuizDifficulty, number> = {
-      easy: Math.round(n * 0.4),
-      moderate: Math.round(n * 0.3),
-      difficult: Math.round(n * 0.2),
-      impossible: Math.max(1, n - Math.round(n * 0.4) - Math.round(n * 0.3) - Math.round(n * 0.2)),
-    };
-    const picked: QuizQuestion[] = [];
-    (Object.keys(targetCounts) as QuizDifficulty[]).forEach((difficulty) => {
-      const bucket = [...byDifficulty[difficulty]];
-      const take = Math.min(targetCounts[difficulty], bucket.length);
-      for (let i = 0; i < take; i++) {
-        const idx = Math.floor(Math.random() * bucket.length);
-        picked.push(bucket.splice(idx, 1)[0]);
-      }
-    });
-    return picked;
-  };
-
-  const picked = pickMixed(primaryPool, count);
-  if (picked.length < count) {
-    const pickedIds = new Set(picked.map((q) => q.id));
-    const fallbackPool = ALL_QUESTIONS.filter((q) => !pickedIds.has(q.id));
-    picked.push(...pickMixed(fallbackPool, count - picked.length));
-  }
-
-  // Shuffle the final order so difficulties (and, for a custom search, matched-vs-padded questions)
-  // interleave rather than arriving in one block.
-  for (let i = picked.length - 1; i > 0; i--) {
+function shuffled<T>(items: T[]): T[] {
+  const out = [...items];
+  for (let i = out.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1));
-    [picked[i], picked[j]] = [picked[j], picked[i]];
+    [out[i], out[j]] = [out[j], out[i]];
   }
-  return picked.map((q) => q.id);
+  return out;
+}
+
+/** Picks a shuffled sequence of question ids for a new room, every one of them matching the chosen
+ * topic and difficulty. Returns fewer than `count` when fewer match.
+ *
+ * For "mixed" difficulty the aim is roughly 40% easy / 30% moderate / 20% difficult / 10% nearly
+ * impossible, so a game has a real on-ramp instead of opening on its hardest questions; where the
+ * topic is thin at some level, the places left over are filled from the same topic's other levels.
+ *
+ * A custom search first narrows to its best-scoring matches — whole score bands, until there are
+ * enough for a round — so "miracles of Jesus" favours questions matching both words over either.
+ *
+ * The selection doesn't need to be deterministic (unlike each question's own content above) — the host
+ * runs this once and the resulting id array is written straight into game_rooms.question_ids, which
+ * every other client then just reads back. */
+export function buildQuestionSequence(count = ROUND_QUESTION_COUNT, settings: QuizSettings = {}): string[] {
+  const matches = matchingQuestions(settings);
+  const cutoff = matches.length > count ? matches[count - 1].score : -Infinity;
+  const pool = shuffled(matches.filter((m) => m.score >= cutoff).map((m) => m.q));
+
+  let picked: QuizQuestion[];
+  if ((settings.difficulty ?? "mixed") === "mixed") {
+    const easy = Math.round(count * 0.4);
+    const moderate = Math.round(count * 0.3);
+    const difficult = Math.round(count * 0.2);
+    const targets: Record<QuizDifficulty, number> = { easy, moderate, difficult, impossible: Math.max(1, count - easy - moderate - difficult) };
+    picked = (Object.keys(targets) as QuizDifficulty[]).flatMap((d) => pool.filter((q) => q.difficulty === d).slice(0, targets[d]));
+    const taken = new Set(picked.map((q) => q.id));
+    picked.push(...pool.filter((q) => !taken.has(q.id)).slice(0, count - picked.length));
+  } else {
+    picked = pool.slice(0, count);
+  }
+
+  // Shuffle the final order so difficulties interleave rather than arriving in one block.
+  return shuffled(picked).map((q) => q.id);
 }
