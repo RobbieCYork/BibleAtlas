@@ -126,6 +126,15 @@
   color: #f2ead9;
 }
 
+.auth-gate-free {
+  margin: 8px 0 0;
+  font-family: var(--sans);
+  font-size: calc(15px * var(--tsz, 1));
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: #e5b355;
+}
+
 .auth-gate-card {
   width: 100%;
   background: rgba(30, 26, 21, 0.82);

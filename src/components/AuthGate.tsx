@@ -221,10 +221,10 @@ export default function AuthGate() {
             </div>
           </div>
           <p className="auth-gate-pitch">
-            Read Scripture alongside the places, people and history behind it — an interactive map, a
-            timeline, articles, and games — then keep notes and highlights that sync
-            everywhere you sign in.
+            Read Scripture alongside the places, people and history behind it &mdash; map, timeline,
+            articles and games.
           </p>
+          <p className="auth-gate-free">Signing up is free.</p>
         </div>
 
         <div className="auth-gate-card">
