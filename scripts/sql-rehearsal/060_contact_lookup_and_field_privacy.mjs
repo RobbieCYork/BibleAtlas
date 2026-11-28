@@ -117,6 +117,27 @@ async function as(uid, anonymous, sql) {
   }
 }
 
+// ---- PRE-FLIGHT: a database without Vault is refused before anything changes ------------------------------------
+{
+  const bare = new PGlite({ extensions: { pgcrypto } });
+  await bare.exec(`create role anon nologin; create role authenticated nologin; create schema auth; create schema extensions;
+    create extension pgcrypto schema extensions;
+    create function auth.uid() returns uuid language sql stable as $$ select null::uuid $$;
+    create function auth.jwt() returns jsonb language sql stable as $$ select '{}'::jsonb $$;
+    create table public.profiles (id uuid primary key, phone text, profile_visibility jsonb default '{}');
+    create table public.friend_requests (id uuid primary key, sender_id uuid, receiver_id uuid, status text);
+    insert into public.profiles values ('${A}', '3609471220', '{}');
+    create function public.is_blocked_between(a uuid, b uuid) returns boolean language sql as $$ select false $$;
+    create function public.get_profile_cards(p_ids uuid[]) returns setof uuid language sql as $$ select null::uuid $$;`);
+  await bare.exec(grab("my_relation_to"));
+  let msg = "";
+  try { await bare.exec(readFileSync(file, "utf8")); } catch (e) { msg = e.message; await bare.exec("rollback"); }
+  ok(/pre-flight: missing .*schema vault/.test(msg), `no Vault: pre-flight refuses (${msg.slice(0, 90)})`);
+  const after = await bare.query(`select (select phone from public.profiles) phone, to_regnamespace('private') is null no_private`);
+  ok(after.rows[0].phone === "3609471220" && after.rows[0].no_private, "...and nothing changed: the number and the schema are as before");
+  await bare.close();
+}
+
 // ---- APPLY twice -----------------------------------------------------------------------------------------------
 const sql = readFileSync(file, "utf8");
 await db.exec(sql);
@@ -239,9 +260,11 @@ await db.exec(`alter table profiles enable trigger profiles_phone_never_stored`)
 ok(threw, "even with the trigger off, CHECK (phone is null) refuses a raw value");
 
 // ---- visibility mapping + enforcement ---------------------------------------------------------------------------
-const fvA = (await rows(`select field_visibility fv from profiles where id='${A}'`))[0].fv;
-ok(fvA.location === "public" && fvA.hobbies === "only_me" && !("phone" in fvA), `mapping: true -> public, false -> only_me, phone not copied (${JSON.stringify(fvA)})`);
 const card = async (viewer, target, anon = false) => (await as(viewer, anon, `select * from get_profile_cards(array['${target}']::uuid[])`));
+const fvA = (await rows(`select field_visibility fv from profiles where id='${A}'`))[0].fv;
+ok(fvA.location === "friends" && fvA.hobbies === "only_me" && !("phone" in fvA), `mapping: true -> friends, false -> only_me, phone not copied (${JSON.stringify(fvA)})`);
+ok((await card(S, A)).rows[0].location === null, "after the mapping a stranger sees nothing that was friends-only before");
+await as(A, false, `select set_profile_field_visibility('location', 'public')`);
 r = await card(S, A);
 let c = r.rows[0];
 ok(r.ok && c && c.display_name === "Alice" && c.location === "Boise", "stranger sees name + a Public field");

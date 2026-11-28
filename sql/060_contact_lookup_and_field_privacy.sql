@@ -5,8 +5,17 @@
 --
 -- STATUS: WRITTEN AND COMMITTED. **NOT APPLIED TO PRODUCTION.**
 --         Applying it needs Robbie's explicit word.
---           psql "$SUPABASE_DB_URL" -f sql/060_contact_lookup_and_field_privacy.sql
---         Then run sql/060_verify.sql (read-only) and check every row says PASS.
+--         1. Run PART 1 at the top of sql/060_verify.sql (read-only) FIRST: it
+--            counts the numbers that will be hashed and the ones that will be
+--            dropped.
+--         2. Apply as ONE transaction, stopping at the first error:
+--              psql "$SUPABASE_DB_URL" -v ON_ERROR_STOP=1 -f sql/060_contact_lookup_and_field_privacy.sql
+--            (or paste the whole file into the SQL Editor, which also runs it as
+--            one transaction). The file is wrapped in begin/commit and starts
+--            with a pre-flight that RAISEs before anything is changed if Vault,
+--            pgcrypto, the schemas or the functions it builds on are missing or
+--            not usable by the role running it. A raise rolls everything back.
+--         3. Run PART 2 of sql/060_verify.sql; every row should say PASS.
 --
 -- !!! THIS MIGRATION DESTROYS DATA ON PURPOSE !!!
 --   Every readable phone number in public.profiles.phone is replaced by a keyed
@@ -103,14 +112,12 @@
 --    Strangers now get a row (id, display_name, avatar_url + Public fields);
 --    before this they got none. Email and join date stay friends-only.
 --
--- G. MAPPING OF EXISTING VISIBILITY, per Robbie (2026-11-28):
---      profile_visibility.<field> = true  -> 'public'
+-- G. MAPPING OF EXISTING VISIBILITY (Rev's decision, 2026-11-28):
+--      profile_visibility.<field> = true  -> 'friends'
 --      false / missing                    -> 'only_me'
---    NOTE: before this file, "true" was enforced as friends-only (strangers got
---    no row at all). Mapping it to 'public' WIDENS who can see those fields to
---    every signed-in account. That is Robbie's stated mapping; if he prefers to
---    keep today's exposure exactly, change the one constant marked
---    >>> TRUE_MAPS_TO <<< below to 'friends' before applying.
+--    Before this file "true" was enforced as friends-only, so 'friends' keeps
+--    exactly today's exposure. Nothing becomes Public until its owner picks
+--    Public. The constant is marked >>> TRUE_MAPS_TO <<< below.
 --
 -- ROLLBACK (functions only; the phone numbers cannot come back):
 --   re-run sql/042 sections B and F for get_profile_cards / find_user_*;
@@ -120,23 +127,57 @@
 
 begin;
 
--- ---------------------------------------------------------------- guards
+-- ---------------------------------------------------------------- PRE-FLIGHT
+-- Nothing above this block has changed anything, and nothing below it runs if
+-- it raises: the whole file is one transaction.
 do $$
+declare
+  missing text[] := '{}';
 begin
-  if to_regprocedure('public.is_blocked_between(uuid, uuid)') is null then
-    raise exception 'sql/060 needs sql/028 (is_blocked_between). Nothing changed.';
+  if to_regclass('public.profiles') is null then missing := array_append(missing, 'table public.profiles'::text); end if;
+  if to_regclass('public.friend_requests') is null then missing := array_append(missing, 'table public.friend_requests'::text); end if;
+  if to_regprocedure('public.is_blocked_between(uuid, uuid)') is null then missing := array_append(missing, 'is_blocked_between() (sql/028)'::text); end if;
+  if to_regprocedure('public.my_relation_to(uuid)') is null then missing := array_append(missing, 'my_relation_to() (sql/042)'::text); end if;
+  if to_regprocedure('public.get_profile_cards(uuid[])') is null then missing := array_append(missing, 'get_profile_cards() (sql/042)'::text); end if;
+  if to_regprocedure('auth.uid()') is null or to_regprocedure('auth.jwt()') is null then missing := array_append(missing, 'auth.uid() / auth.jwt()'::text); end if;
+
+  if not exists (select 1 from pg_namespace where nspname = 'extensions') then missing := array_append(missing, 'schema extensions'::text); end if;
+  if not exists (select 1 from pg_extension where extname = 'pgcrypto') then missing := array_append(missing, 'extension pgcrypto'::text); end if;
+  if to_regprocedure('extensions.hmac(bytea, bytea, text)') is null then missing := array_append(missing, 'extensions.hmac(bytea, bytea, text)'::text); end if;
+  if to_regprocedure('extensions.gen_random_bytes(integer)') is null then missing := array_append(missing, 'extensions.gen_random_bytes(integer)'::text); end if;
+  if to_regprocedure('extensions.pgp_sym_encrypt(text, text)') is null then missing := array_append(missing, 'extensions.pgp_sym_encrypt(text, text)'::text); end if;
+  if to_regprocedure('extensions.pgp_sym_decrypt(bytea, text)') is null then missing := array_append(missing, 'extensions.pgp_sym_decrypt(bytea, text)'::text); end if;
+
+  if not exists (select 1 from pg_namespace where nspname = 'vault') then missing := array_append(missing, 'schema vault'::text); end if;
+  if to_regclass('vault.secrets') is null then missing := array_append(missing, 'vault.secrets'::text); end if;
+  if to_regclass('vault.decrypted_secrets') is null then missing := array_append(missing, 'vault.decrypted_secrets'::text); end if;
+  if to_regprocedure('vault.create_secret(text, text, text, uuid)') is null then missing := array_append(missing, 'vault.create_secret()'::text); end if;
+
+  if cardinality(missing) > 0 then
+    raise exception 'sql/060 pre-flight: missing % . Nothing has been changed.', array_to_string(missing, ', ');
   end if;
-  if to_regprocedure('public.my_relation_to(uuid)') is null then
-    raise exception 'sql/060 needs sql/042 (my_relation_to). Nothing changed.';
+
+  -- Present is not enough: the role running this must be able to use them.
+  if not has_database_privilege(current_database(), 'create') then
+    raise exception 'sql/060 pre-flight: role % cannot create the private schema. Nothing has been changed.', current_user;
   end if;
-  if to_regprocedure('extensions.hmac(bytea, bytea, text)') is null
-     or to_regprocedure('extensions.pgp_sym_encrypt(text, text)') is null then
-    raise exception 'sql/060 needs pgcrypto in schema extensions. Nothing changed.';
+  if not has_table_privilege('vault.decrypted_secrets', 'select')
+     or not has_table_privilege('vault.secrets', 'select')
+     or not has_function_privilege('vault.create_secret(text, text, text, uuid)', 'execute') then
+    raise exception 'sql/060 pre-flight: role % cannot read or create Vault secrets. Nothing has been changed.', current_user;
   end if;
-  if to_regclass('vault.decrypted_secrets') is null
-     or to_regprocedure('vault.create_secret(text, text, text, uuid)') is null then
-    raise exception 'sql/060 needs supabase_vault. Nothing changed.';
+  if not has_function_privilege('extensions.hmac(bytea, bytea, text)', 'execute')
+     or not has_function_privilege('extensions.pgp_sym_encrypt(text, text)', 'execute') then
+    raise exception 'sql/060 pre-flight: role % cannot execute pgcrypto. Nothing has been changed.', current_user;
   end if;
+  -- And that they actually work (the result is thrown away).
+  begin
+    perform extensions.hmac(convert_to('preflight', 'UTF8'), extensions.gen_random_bytes(32), 'sha256');
+    perform extensions.pgp_sym_decrypt(extensions.pgp_sym_encrypt('preflight', 'k'), 'k');
+    perform count(*) from vault.decrypted_secrets;
+  exception when others then
+    raise exception 'sql/060 pre-flight: pgcrypto or Vault failed a test call (%). Nothing has been changed.', sqlerrm;
+  end;
 end;
 $$;
 
@@ -439,7 +480,7 @@ from (
   select p2.id,
          coalesce(jsonb_object_agg(d.key,
                     case when p2.profile_visibility -> d.key = 'true'::jsonb
-                         then 'public'   -- >>> TRUE_MAPS_TO <<< ('friends' keeps today's exposure)
+                         then 'friends'  -- >>> TRUE_MAPS_TO <<< (Rev, 2026-11-28: keeps today's exposure)
                          else 'only_me' end)
                   filter (where p2.profile_visibility ? d.key), '{}'::jsonb) as fv
   from public.profiles p2

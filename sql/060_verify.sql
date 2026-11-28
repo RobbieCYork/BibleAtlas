@@ -6,8 +6,11 @@
 --
 --   psql "$SUPABASE_DB_URL" -f sql/060_verify.sql
 --
--- PART 1 can run BEFORE applying 060 (it says what 060 will do).
--- PART 2 runs AFTER; every row should say PASS.
+-- RUN PART 1 FIRST, BEFORE APPLYING 060. It is the pre-count: how many phone
+-- numbers are stored, how many 060 will keep (as a hash) and how many it will
+-- DROP because they are not 8-15 digits.
+-- PART 2 runs AFTER applying; every row should say PASS. Before 060 it errors
+-- (schema private does not exist) — that is expected.
 -- ============================================================================
 
 -- ---------------------------------------------------------------- PART 1 (before)
@@ -40,9 +43,9 @@ select 'PART 1' as part,
        count(*) filter (where normalisable and shown_to_friends) as will_get_encrypted_friends_copy
 from n;
 
--- Visibility mapping preview (per field, per Robbie: true -> public, else only_me).
+-- Visibility mapping preview (per field: true -> friends, else only_me).
 select 'PART 1' as part, k.key,
-       count(*) filter (where p.profile_visibility -> k.key = 'true'::jsonb)  as will_be_public,
+       count(*) filter (where p.profile_visibility -> k.key = 'true'::jsonb)  as will_be_friends,
        count(*) filter (where p.profile_visibility -> k.key = 'false'::jsonb) as will_be_only_me
 from public.profiles p
 cross join unnest(array['location','birthday','relationship_status','hobbies','work_experience','education',
@@ -108,7 +111,7 @@ from (
            where field_visibility ? 'phone'
               or jsonb_path_exists(field_visibility, '$.* ? (@ != "public" && @ != "friends" && @ != "only_me")')) = 0
   union all
-  select 'mapping applied: every true became public',
+  select 'mapping applied: every true got a three-level value',
          (select count(*) from public.profiles p
             cross join unnest(array['location','birthday','relationship_status','hobbies','work_experience','education',
               'favorite_band','favorite_song','favorite_tv_shows','favorite_movies','favorite_team_football',
