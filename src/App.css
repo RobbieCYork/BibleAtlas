@@ -14992,3 +14992,259 @@ img.sn-image,
   min-height: 56px;
   height: 56px;
 }
+
+/* --- Profile field visibility chips (VisibilityChip, sql/060) ---------------------------------
+ * One icon chip per field, so every row stays a single line at 375px. The words live in the menu. */
+.visibility-chip-wrap {
+  position: relative;
+  display: inline-flex;
+  flex-shrink: 0;
+  vertical-align: middle;
+}
+
+.visibility-chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 32px;
+  height: 28px;
+  padding: 0 8px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--panel-bg);
+  color: var(--text-muted);
+  font-size: calc(14px * var(--tsz, 1));
+  line-height: 1;
+  cursor: pointer;
+}
+
+.visibility-chip-public {
+  color: var(--accent);
+  border-color: var(--accent);
+}
+
+.visibility-menu {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 4px);
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
+  min-width: 200px;
+  max-width: calc(100vw - 32px);
+  padding: 4px;
+  background: var(--panel-bg);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
+}
+
+.visibility-menu-left {
+  right: auto;
+  left: 0;
+}
+
+.visibility-menu-item {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  column-gap: 8px;
+  align-items: center;
+  text-align: left;
+  padding: 8px 10px;
+  border: none;
+  border-radius: 8px;
+  background: none;
+  color: var(--text);
+  font-size: calc(13px * var(--tsz, 1));
+  cursor: pointer;
+}
+
+.visibility-menu-item-active {
+  background: var(--hover-bg, rgba(127, 127, 127, 0.14));
+}
+
+.visibility-menu-label {
+  font-weight: 700;
+}
+
+.visibility-menu-hint {
+  grid-column: 2;
+  font-size: calc(11.5px * var(--tsz, 1));
+  color: var(--text-muted);
+}
+
+.visibility-default-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: nowrap;
+  font-size: calc(13px * var(--tsz, 1));
+  color: var(--text-muted);
+}
+
+.visibility-default-label {
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.visibility-default-value {
+  white-space: nowrap;
+}
+
+.visibility-default-setall {
+  margin-left: auto;
+  white-space: nowrap;
+}
+
+/* --- Phone lookup setting (PhoneLookupSetting) --- */
+.phone-setting {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 100%;
+}
+
+.phone-setting-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  font-size: calc(13px * var(--tsz, 1));
+  color: var(--text);
+}
+
+.phone-setting-note {
+  margin: 0;
+  font-size: calc(12px * var(--tsz, 1));
+  color: var(--text-muted);
+}
+
+.phone-setting-error {
+  color: var(--error, #d9534f);
+}
+
+.phone-setting-actions {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  margin: 0;
+}
+
+.phone-setting-link {
+  border: none;
+  background: none;
+  padding: 0;
+  color: var(--accent);
+  text-decoration: underline;
+  cursor: pointer;
+  font-size: calc(13px * var(--tsz, 1));
+}
+
+.phone-setting-add {
+  align-self: flex-start;
+}
+
+/* --- "No one found" invite (InviteActions) --- */
+.invite-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 6px 0;
+}
+
+.invite-actions-title {
+  margin: 0;
+  font-size: calc(13px * var(--tsz, 1));
+  color: var(--text);
+}
+
+.invite-actions-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.invite-actions-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  color: var(--text);
+  text-decoration: none;
+  font-size: calc(13px * var(--tsz, 1));
+}
+
+/* --- Incoming friend request banner (FriendRequestBanner) ---
+ * Same fixed, notch-aware placement as the notification toasts, one step lower so a toast and the
+ * banner never sit on top of each other. */
+.friend-request-banner {
+  position: fixed;
+  top: calc(12px + env(safe-area-inset-top, 0px));
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 499;
+  width: min(420px, calc(100vw - 24px));
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 10px 12px;
+  background: var(--panel-bg);
+  border: 1px solid var(--accent);
+  border-radius: 12px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
+  animation: notification-toast-in 0.2s ease;
+}
+
+.friend-request-banner-who {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1 1 160px;
+  min-width: 0;
+  border: none;
+  background: none;
+  padding: 0;
+  text-align: left;
+  color: var(--text);
+  cursor: pointer;
+  font-size: calc(13.5px * var(--tsz, 1));
+}
+
+.friend-request-banner-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.friend-request-banner-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+}
+
+.friend-request-banner-accept {
+  background: var(--accent);
+  color: #1a1a1a;
+  border: none;
+}
+
+.friend-request-banner-close {
+  border: none;
+  background: none;
+  color: var(--text-muted);
+  padding: 4px;
+  cursor: pointer;
+  line-height: 1;
+}
+
+.friend-request-banner-error {
+  flex-basis: 100%;
+  margin: 0;
+  font-size: calc(12px * var(--tsz, 1));
+  color: var(--error, #d9534f);
+}

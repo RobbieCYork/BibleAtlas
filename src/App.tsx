@@ -33,6 +33,7 @@ import AboutView from "./components/AboutView";
 import { ABOUT_TITLE } from "./data/aboutPage";
 import FriendProfileView from "./components/FriendProfileView";
 import PeopleSearchBar from "./components/PeopleSearchBar";
+import FriendRequestBanner from "./components/FriendRequestBanner";
 import UnifiedSearchBar from "./components/UnifiedSearchBar";
 import NotificationToasts from "./components/NotificationToasts";
 import GameView from "./components/GameView";
@@ -1743,6 +1744,7 @@ function App() {
     <TimelineLinkContext.Provider value={timelineLinkHandlers}>
     <div className="app-shell">
       {SOCIAL_CONNECTIONS_ENABLED && <NotificationToasts session={session} onOpenFriends={openFriendsFromProfile} />}
+      {SOCIAL_CONNECTIONS_ENABLED && <FriendRequestBanner session={session} onOpenFriends={openFriendsFromProfile} />}
       {passwordRecovery && session && <ResetPasswordGate onDone={() => setPasswordRecovery(false)} />}
       {!passwordRecovery && needsDisplayName && session && (
         <DisplayNameGate userId={session.user.id} onSaved={() => setNeedsDisplayName(false)} />

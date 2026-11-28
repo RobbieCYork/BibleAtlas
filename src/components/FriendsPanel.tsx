@@ -21,6 +21,8 @@ import ViewSwitcher, { type FriendsView } from "./ViewSwitcher";
 import SocialHeader from "./SocialHeader";
 import ModerationMenu from "./ModerationMenu";
 import Icon from "./Icon";
+import InviteActions from "./InviteActions";
+import { contactKindOf, inviteLinkFor, lookupPersonByContact, type ContactKind } from "../lib/profilePrivacy";
 
 interface ConversationSummary {
   friendId: string;
@@ -92,6 +94,9 @@ export default function FriendsPanel({
   );
   const [adding, setAdding] = useState(false);
   const [inviteStatus, setInviteStatus] = useState<string | null>(null);
+  /** Set when a search finds nobody: what was typed, so "Send them an invite" can pre-fill the
+   * text or email on the user's own device. Cleared as soon as the box changes. */
+  const [notFound, setNotFound] = useState<{ query: string; kind: ContactKind | null } | null>(null);
   const [activeFriendId, setActiveFriendId] = useState<string | null>(null);
   // Separate from activeFriendId (which opens the message thread) — set from a friend row's "View
   // Profile" action, so profile-viewing and messaging are two distinct destinations from the same list.
@@ -242,25 +247,40 @@ export default function FriendsPanel({
     setAdding(true);
     setAddStatus(null);
     setNameMatches(null);
+    setNotFound(null);
 
-    const isEmail = query.includes("@");
-    const digitsOnly = query.replace(/\D/g, "");
-    // A phone-shaped query is digits (plus punctuation like spaces/dashes/parens) with enough digits
-    // to be a real number — anything else (a name) falls through to the name search below, which can
-    // return several people rather than one exact match.
-    const isPhoneLike = !isEmail && /^[0-9()+\-.\s]+$/.test(query) && digitsOnly.length >= 7;
-
-    if (isEmail || isPhoneLike) {
-      const { data: foundId, error: lookupErr } = isEmail
-        ? await supabase.rpc("find_user_id_by_email", { lookup_email: query })
-        : await supabase.rpc("find_user_by_contact", { query: digitsOnly });
-      if (lookupErr || !foundId) {
-        setAddStatus(isEmail ? "No account found with that email." : "No account found with that phone number.");
+    // An email address or a phone number is an EXACT lookup (sql/060: lower-cased email, phone to
+    // E.164 and compared as a keyed hash). It returns the person's name and photo only — never the
+    // address or number it matched.
+    const kind = contactKindOf(query);
+    const looksLikeContact = kind !== null || query.includes("@") || /^[0-9()+\-.\s]+$/.test(query);
+    if (looksLikeContact) {
+      if (!kind) {
+        setAddStatus(query.includes("@") ? "Type the whole email address." : "Type the whole phone number, with area code.");
         setAdding(false);
         return;
       }
-      setAddStatus(await sendRequestTo(foundId));
-      setAddContact("");
+      const result = await lookupPersonByContact(query);
+      if (result.status === "rate_limited") {
+        setAddStatus("Too many searches for a while. Try again in a few minutes.");
+      } else if (result.status === "found") {
+        if (result.person.id === userId) {
+          setAddStatus("That's you.");
+        } else {
+          const outcome = await sendRequestTo(result.person.id);
+          setAddStatus(
+            outcome === "Friend request sent!" && result.person.display_name
+              ? `Friend request sent to ${result.person.display_name}!`
+              : outcome
+          );
+          setAddContact("");
+        }
+      } else if (result.status === "error") {
+        setAddStatus("Couldn't search just now — try again.");
+      } else {
+        setAddStatus("No one found");
+        setNotFound({ query, kind });
+      }
       setAdding(false);
       return;
     }
@@ -276,7 +296,8 @@ export default function FriendsPanel({
     }
     const rows = await searchPeopleByName(query, userId);
     if (rows.length === 0) {
-      setAddStatus("No one found by that name, email, or phone number.");
+      setAddStatus("No one found");
+      setNotFound({ query, kind: null });
       setAdding(false);
       return;
     }
@@ -298,7 +319,7 @@ export default function FriendsPanel({
 
   const handleCopyInviteLink = async () => {
     if (!userId) return;
-    const link = `${window.location.origin}${window.location.pathname}?invite=${userId}`;
+    const link = inviteLinkFor(userId);
     try {
       await navigator.clipboard.writeText(link);
       setInviteStatus("Invite link copied — send it however you like (text, email, anything).");
@@ -617,8 +638,10 @@ export default function FriendsPanel({
               onChange={(e) => {
                 setAddContact(e.target.value);
                 setNameMatches(null);
+                setNotFound(null);
               }}
               placeholder="Search People"
+              aria-label="Search people by name, email or phone"
               required
             />
             <button type="submit" disabled={adding || !addContact.trim()}>
@@ -626,6 +649,7 @@ export default function FriendsPanel({
             </button>
           </form>
           {addStatus && <p className="comment-status">{addStatus}</p>}
+          {notFound && userId && <InviteActions userId={userId} contact={notFound.query} kind={notFound.kind} />}
           {nameMatches && (
             <ul className="friends-list">
               {nameMatches.map((m) => (

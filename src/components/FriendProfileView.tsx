@@ -84,7 +84,11 @@ export default function FriendProfileView({ friendId, viewerId, onBack, backLabe
             </p>
           )}
           {profile.bio && <p className="friend-profile-bio">{profile.bio}</p>}
-          {profile.phone && profile.profile_visibility.phone && (
+          {/* Only the copy a friend chose to share (sql/060), which get_profile_cards decrypts for
+            * accepted friends alone. Before sql/060 the server still sends the old readable column,
+            * marked by a "phone" key in profile_visibility; that one is never drawn, so this screen
+            * only ever shows a number its owner shared under the new rules. */}
+          {profile.phone && !("phone" in (profile.profile_visibility ?? {})) && (
             <p className="profile-view-field">
               <Icon name="phone" inline /> Phone: {profile.phone}
             </p>
@@ -100,7 +104,7 @@ export default function FriendProfileView({ friendId, viewerId, onBack, backLabe
                 <h4 className="profile-view-section-heading">{PROFILE_SECTION_LABELS[section]}</h4>
                 {fields.map((f) => (
                   <p key={f.key} className="profile-view-field">
-                    <span aria-hidden="true">{f.icon}</span> {f.label}: {profile[f.key]}
+                    <Icon name={f.icon} inline /> {f.label}: {profile[f.key]}
                   </p>
                 ))}
               </div>

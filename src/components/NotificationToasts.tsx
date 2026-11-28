@@ -68,14 +68,8 @@ export default function NotificationToasts({
 
     const requestsChannel = supabase
       .channel(`notify-friend-requests-${userId}`)
-      .on(
-        "postgres_changes",
-        { event: "INSERT", schema: "public", table: "friend_requests", filter: `receiver_id=eq.${userId}` },
-        async (payload) => {
-          const name = await nameFor((payload.new as { sender_id: string }).sender_id);
-          push({ icon: "players", title: "New friend request", body: `${name} wants to connect`, view: "friends" });
-        }
-      )
+      // A NEW incoming request is FriendRequestBanner's job (Accept / Deny / X, and it persists until
+      // answered or dismissed), so it is not also toasted here.
       .on(
         "postgres_changes",
         { event: "UPDATE", schema: "public", table: "friend_requests", filter: `sender_id=eq.${userId}` },

@@ -227,7 +227,10 @@ function DataExportControl({ userId }: { userId: string }) {
         ...BACKUP_TABLES.map((table) => supabase.from(table).select("*").eq("user_id", userId)),
       ]);
       if (profileRes.error) throw profileRes.error;
-      const backup: Record<string, unknown> = { exported_at: new Date().toISOString(), profile: profileRes.data };
+      // The phone column is never part of a backup: a number is only ever kept scrambled (sql/060).
+      const { phone: _phone, ...profileRow } = (profileRes.data ?? {}) as Record<string, unknown>;
+      void _phone;
+      const backup: Record<string, unknown> = { exported_at: new Date().toISOString(), profile: profileRow };
       BACKUP_TABLES.forEach((table, i) => {
         const res = tableResults[i];
         if (res.error) throw res.error;

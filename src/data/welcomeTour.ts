@@ -55,7 +55,7 @@ export type TourPlaceholder = (typeof TOUR_PLACEHOLDERS)[number];
 
 /** Things a sentence can wait for that are not feature stages: a migration not yet applied.
  * `twenty_questions_multiplayer`: sql/057 (lib/twentyQuestionsMultiplayer.ts asks). */
-export type TourCondition = "twenty_questions_multiplayer";
+export type TourCondition = "twenty_questions_multiplayer" | "profile_privacy";
 
 export interface TourStep {
   id: string;
@@ -64,7 +64,7 @@ export interface TourStep {
   body: string;
   /** Sentences added only while this viewer can see their feature — and, with `when`, only while
    * that database step is applied (the component asks; see TourCondition). */
-  extras?: { text: string; anyFeature: FeatureKey[]; when?: TourCondition }[];
+  extras?: { text: string; anyFeature?: FeatureKey[]; when?: TourCondition }[];
   /** The step shows only while this viewer can see ALL of these (lib/features.ts decides). */
   features?: FeatureKey[];
   /** ...and at least one of these. */
@@ -310,25 +310,36 @@ export const TOUR_STEPS = [
     icon: "social",
     title: "My Profile",
     body: "Your own page. Edit your details here.",
-    extras: [{ text: "You can add a photo when you edit it.", anyFeature: ["avatars"] }],
+    extras: [
+      { text: "You can add a photo when you edit it.", anyFeature: ["avatars"] },
+      {
+        text: "The small icon beside each detail sets who sees it: Public, Friends or Only me. You can also add your cell number so friends can find you. It is never shown unless you choose Friends.",
+        when: "profile_privacy",
+      },
+    ],
     phone: { path: [{ tab: "social" }] },
     desktop: { path: [ACCOUNT_CHIP, { icon: "social", label: "My Profile" }], hint: "starting at the top right" },
     anchors: { phone: ["tab-social", "menu"], desktop: ["account"] },
     names: [
       { file: "components/MyProfileView.tsx", text: '<h2 className="myprofile-title">My Profile</h2>' },
       { file: "components/AuthButton.tsx", text: '<Icon name="social" inline /> My Profile' },
+      { file: "lib/profilePrivacy.ts", text: 'only_me: "Only me"' },
+      { file: "components/MyProfileView.tsx", text: "Default visibility" },
+      { file: "components/PhoneLookupSetting.tsx", text: "Let friends find me by my cell number (optional)" },
     ],
   },
   {
     id: "social",
     icon: "players",
     title: "Friends, Groups and Messages",
-    body: "Add friends, start a group, and send messages, all from your profile. Every message, post and profile has a flag control to report it or block the person. Safety & Contact, in the account menu, explains how.",
+    body: "Add friends by name, email or phone number, or send an invite if they are not here yet. A new friend request pops up with Accept and Deny. Start a group and send messages, all from your profile. Every message, post and profile has a flag control to report it or block the person. Safety & Contact, in the account menu, explains how.",
     phone: { path: [{ tab: "social" }, { icon: "players", label: "Friends" }] },
     desktop: { path: [MENU_CHIP, { icon: "players", label: "Social" }], hint: "starting at the top left" },
     anchors: { phone: ["tab-social", "menu"], desktop: ["menu"] },
     names: [
       { file: "components/ViewSwitcher.tsx", text: 'icon: "players", label: "Friends"' },
+      { file: "components/InviteActions.tsx", text: "Send them an invite." },
+      { file: "components/FriendRequestBanner.tsx", text: "Accept" },
       { file: "components/ViewSwitcher.tsx", text: 'icon: "groups", label: "Groups"' },
       { file: "components/ViewSwitcher.tsx", text: 'icon: "messages", label: "Messages"' },
       { file: "components/PanelMenu.tsx", text: 'friends: "Social"' },

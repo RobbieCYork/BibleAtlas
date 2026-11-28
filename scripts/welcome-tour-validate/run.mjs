@@ -46,7 +46,7 @@ for (const table of ["FEATURE_COVERAGE", "SWITCH_COVERAGE", "MENU_COVERAGE", "NO
 for (const [key, id] of Object.entries(tour.FEATURE_COVERAGE)) {
   const s = steps.find((x) => x.id === id);
   if (!s) continue;
-  const named = [...(s.features ?? []), ...(s.anyFeature ?? []), ...(s.extras ?? []).flatMap((e) => e.anyFeature)];
+  const named = [...(s.features ?? []), ...(s.anyFeature ?? []), ...(s.extras ?? []).flatMap((e) => e.anyFeature ?? [])];
   if (!named.includes(key)) fault(`FEATURE_COVERAGE.${key} names step "${id}", but that step never checks the flag`);
 }
 for (const s of steps) {

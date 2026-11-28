@@ -465,8 +465,9 @@ export interface Profile {
    * identity appears. Nullable at the DB level only because accounts created before this existed
    * don't have one yet; the app prompts those users to set one on their next login. */
   display_name: string | null;
-  /** Digits-only (no spaces/dashes/parens/plus) — normalized client-side before saving and before
-   * searching, so lookups don't depend on how a phone number was typed. */
+  /** Never the owner's own number. Since sql/060 this is only the copy a FRIEND chose to share with
+   * you (decrypted by get_profile_cards for accepted friends); the column itself is always NULL and
+   * lookups go through a keyed hash. The app never writes it. See lib/profilePrivacy.ts. */
   phone: string | null;
   created_at: string;
   /** Public URL of an uploaded profile photo (avatars storage bucket) — null shows the initial-letter

@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { isSearchablePeopleQuery, searchPeopleByName, type PersonMatch } from "../lib/supabase";
 import Icon from "./Icon";
+import InviteActions from "./InviteActions";
+import { contactKindOf, lookupPersonByContact } from "../lib/profilePrivacy";
 
 interface PeopleSearchBarProps {
   /** The signed-in account — filtered out of its own results, which are never useful. */
@@ -33,9 +35,40 @@ export default function PeopleSearchBar({ viewerId, onSelect }: PeopleSearchBarP
   const [results, setResults] = useState<PersonMatch[]>([]);
   const [searching, setSearching] = useState(false);
   const requestId = useRef(0);
+  /** Exact email / phone lookups run on Enter, not per keystroke: each one counts against the
+   * server's rate limit (sql/060), and a half-typed address is not a lookup. */
+  const kind = contactKindOf(query);
+  const [contactState, setContactState] = useState<"idle" | "searching" | "none" | "rate_limited" | "error">("idle");
+
+  const runContactLookup = async () => {
+    if (!kind) return;
+    setContactState("searching");
+    const id = ++requestId.current;
+    const result = await lookupPersonByContact(query);
+    if (id !== requestId.current) return;
+    if (result.status === "found") {
+      setContactState("idle");
+      setResults([
+        {
+          id: result.person.id,
+          display_name: result.person.display_name ?? "A Capstone member",
+          avatar_url: result.person.avatar_url,
+        },
+      ]);
+      return;
+    }
+    setResults([]);
+    setContactState(result.status);
+  };
 
   useEffect(() => {
     const q = query.trim();
+    setContactState("idle");
+    if (contactKindOf(q)) {
+      setResults([]);
+      setSearching(false);
+      return;
+    }
     // Rejects the too-short AND the LIKE-wildcard-only ("%%") queries — see isSearchablePeopleQuery.
     if (!isSearchablePeopleQuery(q)) {
       setResults([]);
@@ -69,16 +102,51 @@ export default function PeopleSearchBar({ viewerId, onSelect }: PeopleSearchBarP
       <input
         type="text"
         placeholder="Search people"
-        aria-label="Search people"
+        aria-label="Search people by name, email or phone"
         value={query}
         onChange={(e) => {
           setQuery(e.target.value);
           setOpen(true);
         }}
         onFocus={() => setOpen(true)}
+        onKeyDown={(e) => {
+          if (e.key === "Enter" && kind) {
+            e.preventDefault();
+            runContactLookup();
+          }
+        }}
         onBlur={() => setTimeout(() => setOpen(false), 150)}
       />
-      {open && isSearchablePeopleQuery(query) && (
+      {open && kind && (
+        <ul className="search-results" onMouseDown={(e) => e.preventDefault()}>
+          {results.length > 0 ? (
+            results.map((p) => (
+              <li key={p.id} className="people-search-result" onMouseDown={() => handleSelect(p)}>
+                <span className="auth-avatar" aria-hidden="true">
+                  {p.avatar_url ? <img src={p.avatar_url} alt="" /> : p.display_name.charAt(0).toUpperCase()}
+                </span>
+                <span className="search-result-name">{p.display_name}</span>
+              </li>
+            ))
+          ) : contactState === "searching" ? (
+            <li className="search-results-empty">Searching…</li>
+          ) : contactState === "none" ? (
+            <li className="search-results-empty">
+              No one found
+              <InviteActions userId={viewerId} contact={query} kind={kind} />
+            </li>
+          ) : contactState === "rate_limited" ? (
+            <li className="search-results-empty">Too many searches for a while. Try again in a few minutes.</li>
+          ) : contactState === "error" ? (
+            <li className="search-results-empty">Couldn't search just now — try again.</li>
+          ) : (
+            <li className="people-search-result" onMouseDown={() => runContactLookup()}>
+              <Icon name="search" inline /> Find this {kind === "email" ? "email address" : "phone number"} (Enter)
+            </li>
+          )}
+        </ul>
+      )}
+      {open && !kind && isSearchablePeopleQuery(query) && (
         <ul className="search-results">
           {searching ? (
             <li className="search-results-empty">Searching…</li>

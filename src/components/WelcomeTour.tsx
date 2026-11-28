@@ -8,6 +8,7 @@ import { MOBILE_TAB_META, useMobileTabs } from "../lib/mobileTabs";
 import { useTabStages } from "../lib/tabFeatures";
 import { TOUR_STEPS, type TourAnchor, type TourChip, type TourCondition, type TourPlaceholder, type TourStep, type TourWhere } from "../data/welcomeTour";
 import { useTwentyQMultiplayerEnabled } from "../lib/twentyQuestionsMultiplayer";
+import { useProfilePrivacyAvailable } from "../lib/profilePrivacy";
 import "./WelcomeTour.css";
 
 interface WelcomeTourProps {
@@ -111,6 +112,7 @@ function placeCard(isMobile: boolean, ring: Box | null, height: number): CSSProp
 export default function WelcomeTour({ isMobile, walkTitle, onClose }: WelcomeTourProps) {
   const stages = useFeatures(FEATURE_KEYS);
   const tqMultiplayer = useTwentyQMultiplayerEnabled();
+  const profilePrivacy = useProfilePrivacyAvailable();
   const { visible: tabsShown } = useMobileTabs();
   const { isAvailable: tabAvailable } = useTabStages();
   const steps = STEPS.filter(
@@ -139,10 +141,13 @@ export default function WelcomeTour({ isMobile, walkTitle, onClose }: WelcomeTou
     walk: walkTitle ?? "",
   };
   const fill = (text: string) => text.replace(/\{(\w+)\}/g, (whole, key: string) => values[key as TourPlaceholder] ?? whole);
-  const conditions: Record<TourCondition, boolean> = { twenty_questions_multiplayer: tqMultiplayer === true };
+  const conditions: Record<TourCondition, boolean> = {
+    twenty_questions_multiplayer: tqMultiplayer === true,
+    profile_privacy: profilePrivacy === true,
+  };
   const body = [
     step.body,
-    ...(step.extras ?? []).filter((e) => canSee(stages, e.anyFeature) && (!e.when || conditions[e.when])).map((e) => e.text),
+    ...(step.extras ?? []).filter((e) => (!e.anyFeature || canSee(stages, e.anyFeature)) && (!e.when || conditions[e.when])).map((e) => e.text),
   ];
 
   const dialogRef = useRef<HTMLDialogElement | null>(null);

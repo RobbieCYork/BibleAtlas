@@ -21,6 +21,17 @@ import Icon, { type IconName } from "./Icon";
 import { fetchPassage, passageText } from "../lib/biblePassage";
 import { TestingMarker } from "./FeatureRelease";
 import { useFeature, SOCIAL_CONNECTIONS_ENABLED } from "../lib/features";
+import VisibilityChip from "./VisibilityChip";
+import PhoneLookupSetting from "./PhoneLookupSetting";
+import {
+  fetchMyFieldVisibility,
+  levelFor,
+  saveAllFieldVisibility,
+  saveFieldVisibility,
+  VISIBILITY_LABELS,
+  type FieldVisibility,
+  type VisibilityLevel,
+} from "../lib/profilePrivacy";
 
 /** A church website is typed without a scheme half the time ("mychurch.org") — treat that as shorthand
  * for https rather than rejecting it or linking to a relative path on this app's own domain. */
@@ -28,11 +39,24 @@ export function ensureUrlProtocol(url: string): string {
   return /^https?:\/\//i.test(url) ? url : `https://${url}`;
 }
 
+/** The fields that carry their own visibility, in sql/060's order. */
+export const PROFILE_VISIBILITY_KEYS = ["church", "favorite_verse", "bio", ...[
+  "location", "birthday", "relationship_status", "hobbies", "work_experience", "education",
+  "favorite_band", "favorite_song", "favorite_tv_shows", "favorite_movies", "favorite_team_football",
+  "favorite_team_basketball", "favorite_team_baseball", "favorite_team_hockey", "favorite_team_soccer",
+]];
+
+/** The owner's own row, every column except `phone`. */
+const OWN_PROFILE_COLUMNS = [
+  "id", "email", "created_at", "display_name", "avatar_url", "church", "church_website", "favorite_verse",
+  "bio", "chapter_read_reset", "profile_visibility", "discoverable_by_name",
+  ...PROFILE_VISIBILITY_KEYS.slice(3),
+].join(",");
+
 /** Every optional "About Me" / Work / Education / Interests field — each independently public or
  * private (see Profile.profile_visibility) and each fine to leave blank. One config drives both
  * MyProfileView's editor and FriendProfileView's read-only display, so a field only needs to be
- * described once. `phone` isn't listed here — it already has its own dedicated input (digits-only,
- * normalized on save) below; it's added to the visibility toggle set separately. */
+ * described once. `phone` isn't listed here — it is never a profile field: see PhoneLookupSetting. */
 export interface ProfileFieldConfig {
   key: keyof Pick<
     Profile,
@@ -89,7 +113,6 @@ export const PROFILE_SECTION_LABELS: Record<ProfileFieldConfig["section"], strin
 
 interface ProfileFields {
   displayName: string;
-  phone: string;
   avatarUrl: string | null;
   church: string;
   churchWebsite: string;
@@ -97,14 +120,14 @@ interface ProfileFields {
   bio: string;
   /** Keyed by ProfileFieldConfig.key. */
   extra: Record<string, string>;
-  /** Keyed by ProfileFieldConfig.key, plus "phone" — true means visible on FriendProfileView. */
+  /** Legacy booleans (profile_visibility), keyed by ProfileFieldConfig.key — used only until sql/060
+   * is applied. After that the three-level `fieldVis` state below is what the server enforces. */
   visibility: Record<string, boolean>;
   discoverableByName: boolean;
 }
 
 const EMPTY_PROFILE_FIELDS: ProfileFields = {
   displayName: "",
-  phone: "",
   avatarUrl: null,
   church: "",
   churchWebsite: "",
@@ -118,10 +141,9 @@ const EMPTY_PROFILE_FIELDS: ProfileFields = {
 /** The whole "My Profile" page — display name, photo, church, favorite verse, and bio — behind
  * one shared Edit button instead of a separate Save per field (the old layout looked like a form even
  * when you only wanted to glance at your own info). Display name has a uniqueness constraint at the DB
- * level (surfaced via the "23505" error code below, same as the old dedicated control did); phone is
- * digits-only, normalized on save, but — unlike every other field — never rendered back in this view
- * (see the profile-view block below): it's only used so friends can find this account by phone (see
- * FriendsPanel's add-by-phone lookup), not something this account needs to see about itself. */
+ * level (surfaced via the "23505" error code below, same as the old dedicated control did). The phone
+ * number is not part of this form at all: PhoneLookupSetting sends it straight to the server, which
+ * keeps only a keyed hash (sql/060), and nothing here ever reads it back. */
 function MyProfileControl({
   userId,
   onDisplayNameSaved,
@@ -141,6 +163,8 @@ function MyProfileControl({
   const [uploading, setUploading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [status, setStatus] = useState<string | null>(null);
+  /** Three-level visibility (sql/060). null = not available yet; the old globe toggles are shown. */
+  const [fieldVis, setFieldVis] = useState<FieldVisibility | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   // Profile photos' upload entry point follows the feature's stage (lib/features.ts). Existing
   // photos keep displaying everywhere — only "Change Photo" is gated.
@@ -168,21 +192,22 @@ function MyProfileControl({
       setLinkDrafts(draftsFromLinks(links));
     });
 
+  // Every column but `phone`, by name: a raw number must never come back to the browser, even
+  // before sql/060 empties that column.
   const fetchProfile = () =>
     supabase
       .from("profiles")
-      .select("*")
+      .select(OWN_PROFILE_COLUMNS)
       .eq("id", userId)
       .single()
       .then(({ data }) => {
-        const row = data as Profile | null;
+        const row = data as unknown as Profile | null;
         const extra: Record<string, string> = {};
         PROFILE_FIELD_CONFIGS.forEach((f) => {
           extra[f.key] = row?.[f.key] ?? "";
         });
         const fields: ProfileFields = {
           displayName: row?.display_name ?? "",
-          phone: row?.phone ?? "",
           avatarUrl: row?.avatar_url ?? null,
           church: row?.church ?? "",
           churchWebsite: row?.church_website ?? "",
@@ -201,6 +226,7 @@ function MyProfileControl({
   useEffect(() => {
     fetchProfile();
     loadLinks();
+    fetchMyFieldVisibility(userId).then(setFieldVis);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [userId]);
 
@@ -290,7 +316,6 @@ function MyProfileControl({
 
     setSaving(true);
     setStatus(null);
-    const normalizedPhone = draft.phone.replace(/\D/g, "");
     const extraUpdates: Record<string, string | null> = {};
     PROFILE_FIELD_CONFIGS.forEach((f) => {
       extraUpdates[f.key] = draft.extra[f.key]?.trim() || null;
@@ -299,12 +324,12 @@ function MyProfileControl({
       .from("profiles")
       .update({
         display_name: trimmedName,
-        phone: normalizedPhone || null,
         church: draft.church.trim() || null,
         church_website: draft.churchWebsite.trim() || null,
         favorite_verse: draft.favoriteVerse.trim() || null,
         bio: draft.bio.trim() || null,
-        profile_visibility: draft.visibility,
+        // Legacy booleans only while the three-level settings do not exist yet (sql/060).
+        ...(fieldVis === null ? { profile_visibility: draft.visibility } : {}),
         discoverable_by_name: draft.discoverableByName,
         ...extraUpdates,
       })
@@ -329,7 +354,7 @@ function MyProfileControl({
     await loadLinks();
 
     setSaving(false);
-    const nextSaved = { ...draft, displayName: trimmedName, phone: normalizedPhone };
+    const nextSaved = { ...draft, displayName: trimmedName };
     setSavedFields(nextSaved);
     setDraft(nextSaved);
     onDisplayNameSaved(trimmedName);
@@ -343,6 +368,40 @@ function MyProfileControl({
     setStatus(null);
     setEditing(false);
   };
+
+  /** Saves one field's level the moment it is picked: optimistic, rolled back if the server says
+   * no. "_default" is the level used for any field not set on its own. */
+  const changeVisibility = async (key: string, level: VisibilityLevel) => {
+    if (!fieldVis) return;
+    const before = fieldVis;
+    setFieldVis({ ...fieldVis, [key]: level });
+    const next = await saveFieldVisibility(key, level);
+    if (next) setFieldVis(next);
+    else {
+      setFieldVis(before);
+      setStatus("Couldn't change who can see that — try again.");
+    }
+  };
+
+  const setAllVisibility = async (level: VisibilityLevel) => {
+    if (!fieldVis) return;
+    const before = fieldVis;
+    const all: FieldVisibility = { _default: level };
+    PROFILE_VISIBILITY_KEYS.forEach((k) => (all[k] = level));
+    setFieldVis(all);
+    const next = await saveAllFieldVisibility(level);
+    if (next) setFieldVis(next);
+    else {
+      setFieldVis(before);
+      setStatus("Couldn't change who can see your profile — try again.");
+    }
+  };
+
+  /** The chip beside a field, once the server supports three levels. Nothing before sql/060. */
+  const chipFor = (key: string, label: string) =>
+    fieldVis ? (
+      <VisibilityChip level={levelFor(fieldVis, key)} fieldLabel={label} onChange={(l) => changeVisibility(key, l)} />
+    ) : null;
 
   if (!loaded) return null;
 
@@ -376,13 +435,12 @@ function MyProfileControl({
 
           {aboutOpen && (
             <>
-              {saved.bio && <p className="profile-view-field">{saved.bio}</p>}
-              {saved.phone && (
+              {saved.bio && (
                 <p className="profile-view-field">
-                  <Icon name="phone" inline /> Phone: {saved.phone}{" "}
-                  <span className="profile-field-visibility-note"><Icon name={saved.visibility.phone ? "globe" : "lock"} inline /></span>
+                  {saved.bio} {chipFor("bio", "About me")}
                 </p>
               )}
+              <PhoneLookupSetting userId={userId} />
 
               {(["about", "work", "education", "interests"] as const).map((section) => {
                 const fields = PROFILE_FIELD_CONFIGS.filter((f) => f.section === section && saved.extra[f.key]);
@@ -393,7 +451,11 @@ function MyProfileControl({
                     {fields.map((f) => (
                       <p key={f.key} className="profile-view-field">
                         <Icon name={f.icon} inline /> {f.label}: {saved.extra[f.key]}{" "}
-                        <span className="profile-field-visibility-note"><Icon name={saved.visibility[f.key] ? "globe" : "lock"} inline /></span>
+                        {fieldVis ? (
+                          chipFor(f.key, f.label)
+                        ) : (
+                          <span className="profile-field-visibility-note"><Icon name={saved.visibility[f.key] ? "globe" : "lock"} inline /></span>
+                        )}
                       </p>
                     ))}
                   </div>
@@ -410,7 +472,8 @@ function MyProfileControl({
                 </a>
               ) : (
                 saved.church
-              )}
+              )}{" "}
+              {chipFor("church", "Church")}
             </p>
           )}
           {saved.favoriteVerse && (
@@ -421,7 +484,8 @@ function MyProfileControl({
                 onSelectLocation={() => {}}
                 onSelectPoi={() => {}}
                 onSelectVerse={onGoToVerse}
-              />
+              />{" "}
+              {chipFor("favorite_verse", "Favorite verse")}
               {favoriteVerseText && <p className="verse-popup-quoted">"{favoriteVerseText}"</p>}
             </div>
           )}
@@ -462,30 +526,32 @@ function MyProfileControl({
               checked={draft.discoverableByName}
               onChange={(e) => setDraft((f) => ({ ...f, discoverableByName: e.target.checked }))}
             />
-            <Icon name="search" inline /> Let people find me by searching my name (email and phone always work)
+            <Icon name="search" inline /> Let people find me by searching my name (email, and a phone you add, always work)
           </label>
+          <PhoneLookupSetting userId={userId} />
+          {fieldVis && (
+            <div className="visibility-default-row">
+              <span className="visibility-default-label">Default visibility</span>
+              <VisibilityChip
+                level={fieldVis._default ?? "only_me"}
+                fieldLabel="Default visibility"
+                onChange={(l) => changeVisibility("_default", l)}
+              />
+              <span className="visibility-default-value">{VISIBILITY_LABELS[fieldVis._default ?? "only_me"]}</span>
+              <button type="button" className="visibility-default-setall" onClick={() => setAllVisibility(fieldVis._default ?? "only_me")}>
+                Set all
+              </button>
+            </div>
+          )}
           <div className="profile-edit-field-row">
             <input
-              type="tel"
-              value={draft.phone}
-              onChange={(e) => setDraft((f) => ({ ...f, phone: e.target.value }))}
-              placeholder="Phone number (optional)"
+              type="text"
+              value={draft.church}
+              onChange={(e) => setDraft((f) => ({ ...f, church: e.target.value }))}
+              placeholder="Church you attend (optional)"
             />
-            <label className="profile-field-visibility-toggle" title="Show on your profile to friends">
-              <input
-                type="checkbox"
-                checked={!!draft.visibility.phone}
-                onChange={(e) => setDraft((f) => ({ ...f, visibility: { ...f.visibility, phone: e.target.checked } }))}
-              />
-              <Icon name="globe" title="Show on your profile to friends" />
-            </label>
+            {chipFor("church", "Church")}
           </div>
-          <input
-            type="text"
-            value={draft.church}
-            onChange={(e) => setDraft((f) => ({ ...f, church: e.target.value }))}
-            placeholder="Church you attend (optional)"
-          />
           {draft.church.trim() && (
             <>
               <p className="profile-field-hint"><Icon name="globe" inline /> Show your church some love! Enter your church's website here and we'll link to it!</p>
@@ -497,18 +563,24 @@ function MyProfileControl({
               />
             </>
           )}
-          <input
-            type="text"
-            value={draft.favoriteVerse}
-            onChange={(e) => setDraft((f) => ({ ...f, favoriteVerse: e.target.value }))}
-            placeholder="Favorite Bible verse (optional)"
-          />
-          <textarea
-            value={draft.bio}
-            onChange={(e) => setDraft((f) => ({ ...f, bio: e.target.value }))}
-            placeholder="A little about you (optional)"
-            rows={3}
-          />
+          <div className="profile-edit-field-row">
+            <input
+              type="text"
+              value={draft.favoriteVerse}
+              onChange={(e) => setDraft((f) => ({ ...f, favoriteVerse: e.target.value }))}
+              placeholder="Favorite Bible verse (optional)"
+            />
+            {chipFor("favorite_verse", "Favorite verse")}
+          </div>
+          <div className="profile-edit-field-row">
+            <textarea
+              value={draft.bio}
+              onChange={(e) => setDraft((f) => ({ ...f, bio: e.target.value }))}
+              placeholder="A little about you (optional)"
+              rows={3}
+            />
+            {chipFor("bio", "About me")}
+          </div>
 
           {(["about", "work", "education", "interests"] as const).map((section) => (
             <div key={section} className="profile-edit-section">
@@ -530,16 +602,20 @@ function MyProfileControl({
                       placeholder={f.type === "date" ? undefined : `${f.label} (optional)`}
                     />
                   )}
-                  <label className="profile-field-visibility-toggle" title="Show on your profile to friends">
-                    <input
-                      type="checkbox"
-                      checked={!!draft.visibility[f.key]}
-                      onChange={(e) =>
-                        setDraft((d) => ({ ...d, visibility: { ...d.visibility, [f.key]: e.target.checked } }))
-                      }
-                    />
-                    <Icon name="globe" title="Show on your profile to friends" />
-                  </label>
+                  {fieldVis ? (
+                    chipFor(f.key, f.label)
+                  ) : (
+                    <label className="profile-field-visibility-toggle" title="Show on your profile to friends">
+                      <input
+                        type="checkbox"
+                        checked={!!draft.visibility[f.key]}
+                        onChange={(e) =>
+                          setDraft((d) => ({ ...d, visibility: { ...d.visibility, [f.key]: e.target.checked } }))
+                        }
+                      />
+                      <Icon name="globe" title="Show on your profile to friends" />
+                    </label>
+                  )}
                 </div>
               ))}
             </div>
