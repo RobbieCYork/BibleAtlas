@@ -2937,7 +2937,7 @@ a.profile-links-url {
   font-size: calc(14px * var(--tsz, 1));
   font-weight: 600;
   color: var(--text-h);
-  word-break: break-all;
+  overflow-wrap: anywhere;
   margin-bottom: 4px;
 }
 

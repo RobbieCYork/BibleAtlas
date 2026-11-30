@@ -435,7 +435,10 @@
 .auth-gate-check-email strong {
   color: #e5b355;
   font-weight: 700;
-  word-break: break-all;
+  /* Whole address on its own line; only if it is wider than the card does it break at all. */
+  display: inline-block;
+  max-width: 100%;
+  overflow-wrap: anywhere;
 }
 
 :root[data-theme="light"] .auth-gate-check-email strong {
