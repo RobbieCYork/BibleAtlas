@@ -85,63 +85,7 @@ function signedInAwareFetch(input: RequestInfo | URL, init?: RequestInit): Promi
       return Promise.reject(new TypeError("Not sent: this device's sign-in has not been renewed yet"));
     }
   }
-  const sent = fetchWithTimeout(url, input, init);
-  if (url.includes("/rest/v1/")) void sent.then((res) => (res.status === 401 ? reportRefusedToken(res, init) : undefined), () => {});
-  return sent;
-}
-
-/**
- * Diagnostics for 2026-11-30: the database refuses this device's sign-in token (401) while the sign-in
- * server accepts it. Once per page load, records why, as an anonymous usage event: the database's
- * error code and message, and the token's timing and type claims. Never the token, never the user id.
- */
-let refusalReported = false;
-function decodeJwtPart(part: string | undefined): Record<string, unknown> | null {
-  try {
-    const b64 = (part ?? "").replace(/-/g, "+").replace(/_/g, "/");
-    return JSON.parse(atob(b64 + "===".slice((b64.length + 3) % 4))) as Record<string, unknown>;
-  } catch {
-    return null;
-  }
-}
-async function reportRefusedToken(res: Response, init?: RequestInit) {
-  if (refusalReported) return;
-  refusalReported = true;
-  try {
-    const body = (await res.clone().json().catch(() => ({}))) as Record<string, unknown>;
-    const bearer = (new Headers(init?.headers).get("Authorization") ?? "").replace(/^Bearer\s+/i, "");
-    const [h, p] = bearer.split(".");
-    const head = decodeJwtPart(h);
-    const claims = decodeJwtPart(p);
-    const stored = storedSession();
-    // analytics_track keeps props up to 512 bytes, so the keys are short.
-    const props = {
-      c: String(body.code ?? ""),
-      m: String(body.message ?? "").slice(0, 60),
-      d: String(body.details ?? "").slice(0, 70),
-      n: bearer ? bearer.split(".").length : 0,
-      ak: bearer === SUPABASE_ANON_KEY,
-      alg: String(head?.alg ?? ""),
-      kid: String(head?.kid ?? "").slice(0, 8),
-      exp: Number(claims?.exp ?? 0),
-      iat: Number(claims?.iat ?? 0),
-      now: Math.floor(Date.now() / 1000),
-      aud: String(claims?.aud ?? "").slice(0, 20),
-      role: String(claims?.role ?? "").slice(0, 20),
-      sid: !!claims?.session_id,
-      sub: !!stored && claims?.sub === stored.user.id,
-      same: !!stored && stored.access_token === bearer,
-      sexp: stored?.expires_at ?? 0,
-      pwa: typeof matchMedia === "function" && matchMedia("(display-mode: standalone)").matches,
-    };
-    await fetch(`${SUPABASE_URL}/rest/v1/rpc/analytics_track`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json", apikey: SUPABASE_ANON_KEY, Authorization: `Bearer ${SUPABASE_ANON_KEY}` },
-      body: JSON.stringify({ p_session_id: crypto.randomUUID(), p_events: [{ e: "diag.rest401", p: props }] }),
-    });
-  } catch {
-    // diagnostics only
-  }
+  return fetchWithTimeout(url, input, init);
 }
 
 /** Sign-in and database requests give up after this long instead of waiting forever. On an iPhone a
