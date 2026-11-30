@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { supabase, setRememberMe } from "../lib/supabase";
 import Icon from "./Icon";
 import SocialLinks from "./SocialLinks";
@@ -43,6 +43,61 @@ const MIN_NEW_PASSWORD_LENGTH = 6;
  * JS bundle regardless of who's signed in, same as before this gate existed. The thing actually
  * protected by a real boundary is user data (notes, highlights, posts, profiles), via row-level
  * security in the database — signing up doesn't change that boundary, it was already there. */
+/** What the landing page says the app does. Only things that exist and are switched on in the app
+ * today (Reading Plans is deliberately absent: READING_PLANS_ENABLED is false in lib/features.ts). */
+const FEATURES: { title: string; text: string; icon: React.ReactNode }[] = [
+  {
+    title: "Read with links",
+    text: "Many names of people and places in the Bible text open an article about them.",
+    icon: <path d="M12 6c-2-1.6-4.8-2.2-8-2.2v14.4c3.2 0 6 .6 8 2.2 2-1.6 4.8-2.2 8-2.2V3.8c-3.2 0-6 .6-8 2.2zM12 6v14.4" />,
+  },
+  {
+    title: "Explore the map",
+    text: "See where Bible events happened, and open a place to read about it.",
+    icon: (
+      <>
+        <path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z" />
+        <circle cx="12" cy="9.5" r="2.5" />
+      </>
+    ),
+  },
+  {
+    title: "Follow the timeline",
+    text: "Bible, church and world history side by side, from one screen.",
+    icon: <path d="M3 12h18M7 12V7M12 12v5M17 12V8M5 7h4M10 17h4M15 8h4" />,
+  },
+  {
+    title: "Browse articles",
+    text: "Articles on the people, places and history of the Bible, free to read in the library.",
+    icon: <path d="M6 3h9l4 4v14H6zM14 3v5h5M9 12h7M9 16h7" />,
+  },
+  {
+    title: "Notes and highlights",
+    text: "Highlight verses and write notes that sync everywhere you sign in.",
+    icon: <path d="M4 20l4.5-1L19 8.5a2.1 2.1 0 0 0-3-3L5.5 16zM14.5 7l3 3" />,
+  },
+  {
+    title: "Play Bible games",
+    text: "Test and build what you know with trivia and other games.",
+    icon: (
+      <>
+        <rect x="3" y="7" width="18" height="11" rx="4" />
+        <path d="M8 10.5v4M6 12.5h4M16 11.5h.01M18 13.5h.01" />
+      </>
+    ),
+  },
+  {
+    title: "Friends and groups",
+    text: "Add friends and join groups to study alongside other people.",
+    icon: (
+      <>
+        <circle cx="9" cy="8" r="3" />
+        <path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6M16 5.5a3 3 0 0 1 0 5.5M18 14.5c2 .8 3 2.6 3 5.5" />
+      </>
+    ),
+  },
+];
+
 export default function AuthGate() {
   // Opens on Log In, not Sign Up. Nearly everyone who reaches this gate already has an account —
   // signed out, or back on a new device — and defaulting to signup made all of them click across
@@ -69,6 +124,28 @@ export default function AuthGate() {
   const [resending, setResending] = useState(false);
 
   // Ticks the resend cooldown down to zero once a second.
+  const cardRef = useRef<HTMLDivElement>(null);
+
+  // The email field used to take focus through `autoFocus`, which also scrolls it into view. With a
+  // landing page above the card that would jump a phone straight past the hero and raise the
+  // keyboard. Where the card sits beside the hero (wide screens, nothing to scroll past) focus it as
+  // before, without scrolling; on a phone the hero's buttons take the reader to the card instead.
+  useEffect(() => {
+    if (window.matchMedia("(min-width: 900px)").matches) {
+      cardRef.current?.querySelector<HTMLInputElement>('input[name="email"]')?.focus({ preventScroll: true });
+    }
+  }, []);
+
+  /** The hero's "Sign up free" / "Log in" buttons: pick the tab, then bring the card on screen. */
+  const goToCard = (next: "login" | "signup") => {
+    if (!pendingEmail) {
+      setMode(next);
+      setUnconfirmedEmail(null);
+      resetStatus();
+    }
+    cardRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+  };
+
   useEffect(() => {
     if (resendCooldown <= 0) return;
     const t = setInterval(() => setResendCooldown((s) => Math.max(0, s - 1)), 1000);
@@ -212,22 +289,30 @@ export default function AuthGate() {
       <div className="auth-gate-backdrop" aria-hidden="true" />
       <div className="auth-gate-scrim" aria-hidden="true" />
       <div className="auth-gate-content">
+        <section className="auth-gate-hero">
         <div className="auth-gate-intro">
           <div className="auth-gate-brand">
             <img src="/favicon.svg" className="auth-gate-logo" alt="" aria-hidden="true" />
-            <div className="auth-gate-brand-text">
-              <h1>Capstone Bible</h1>
-              <p className="auth-gate-tagline">God&rsquo;s Word. Every day.</p>
-            </div>
+            <p className="auth-gate-tagline">God&rsquo;s Word. Every day.</p>
           </div>
+          <h1>Capstone Bible</h1>
+          <p className="auth-gate-headline">Read Scripture alongside the places, people and history behind it.</p>
           <p className="auth-gate-pitch">
-            Read Scripture alongside the places, people and history behind it &mdash; map, timeline,
-            articles and games.
+            An interactive map, a timeline, articles and games, with notes and highlights that sync
+            everywhere you sign in.
           </p>
           <p className="auth-gate-free">Signing up is free.</p>
+          <div className="auth-gate-cta">
+            <button type="button" className="auth-gate-cta-primary" onClick={() => goToCard("signup")}>
+              Sign up free
+            </button>
+            <button type="button" className="auth-gate-cta-secondary" onClick={() => goToCard("login")}>
+              Log in
+            </button>
+          </div>
         </div>
 
-        <div className="auth-gate-card">
+        <div className="auth-gate-card" id="auth-card" ref={cardRef}>
           {pendingEmail ? (
             <div className="auth-gate-check-email">
               {/* Says the account was created *and* names the address, because those are the two
@@ -358,7 +443,6 @@ export default function AuthGate() {
                   }}
                   required
                   autoComplete="username"
-                  autoFocus={mode !== "signup"}
                 />
                 {mode !== "reset" && (
                   <div className="auth-gate-password-field">
@@ -459,6 +543,82 @@ export default function AuthGate() {
             </>
           )}
         </div>
+        </section>
+
+        <section className="auth-gate-showcase" aria-labelledby="auth-gate-showcase-title">
+          <h2 id="auth-gate-showcase-title">Read the Bible with the world around it</h2>
+          <p className="auth-gate-showcase-lead">
+            Open a passage and see where it happened, who was there and what else was going on.
+          </p>
+
+          <figure className="auth-gate-shots">
+            <div className="auth-gate-browser">
+              <div className="auth-gate-browser-bar" aria-hidden="true"><i /><i /><i /><span>capstonebible.com</span></div>
+              <img
+                src="/landing/landing-map.webp"
+                width="1400"
+                height="875"
+                loading="lazy"
+                decoding="async"
+                alt="Capstone Bible on a computer: John 4 in the reading panel beside a map centred on Samaria."
+              />
+            </div>
+            <div className="auth-gate-phone">
+              <img
+                src="/landing/landing-phone-article.webp"
+                width="440"
+                height="952"
+                loading="lazy"
+                decoding="async"
+                alt="Capstone Bible on a phone: the article about Sychar, with its location, Bible reference and notable facts."
+              />
+            </div>
+          </figure>
+
+          <ul className="auth-gate-features">
+            {FEATURES.map((f) => (
+              <li key={f.title}>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  {f.icon}
+                </svg>
+                <h3>{f.title}</h3>
+                <p>{f.text}</p>
+              </li>
+            ))}
+          </ul>
+
+          <div className="auth-gate-split">
+            <div>
+              <h3>Follow the timeline</h3>
+              <p>Bible, church and world history side by side. Move through the years and open an event to read about it.</p>
+            </div>
+            <div className="auth-gate-browser">
+              <div className="auth-gate-browser-bar" aria-hidden="true"><i /><i /><i /><span>capstonebible.com</span></div>
+              <img
+                src="/landing/landing-timeline.webp"
+                width="1200"
+                height="760"
+                loading="lazy"
+                decoding="async"
+                alt="The Capstone Bible timeline around AD 30, showing biblical and church history events and lifespans."
+              />
+            </div>
+          </div>
+
+          <div className="auth-gate-closing">
+            <p className="auth-gate-closing-title">Signing up is free.</p>
+            <div className="auth-gate-cta">
+              <button type="button" className="auth-gate-cta-primary" onClick={() => goToCard("signup")}>
+                Sign up free
+              </button>
+              <button type="button" className="auth-gate-cta-secondary" onClick={() => goToCard("login")}>
+                Log in
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <footer className="auth-gate-footer">
 
         {/* Under the card, not above it. Every social post drives a stranger to this screen, and a
           * brand with no visible social presence on its own front door reads thinner than it is —
@@ -477,11 +637,12 @@ export default function AuthGate() {
           Questions, or something to report? <a href="mailto:admin@capstonebible.com">admin@capstonebible.com</a>
         </p>
         <p className="auth-gate-contact">
-          <a href="/about">About Capstone Bible</a> · <a href="/terms">Terms of Service</a> ·{" "}
+          <a href="/about">About Capstone Bible</a> · <a href="/library">Library</a> · <a href="/terms">Terms of Service</a> ·{" "}
           <a href="/privacy">Privacy Policy</a>
         </p>
 
         <SocialLinks className="auth-gate-social" />
+        </footer>
       </div>
     </div>
   );
