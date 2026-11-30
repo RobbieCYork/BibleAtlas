@@ -69,7 +69,7 @@ export const TERMS_OF_SERVICE: LegalDocument = {
   description:
     "The terms for using the Capstone Bible app and website: accounts, what you may post, how moderation and copyright complaints work, and the limits of our responsibility.",
   intro: [
-    `These Terms of Service ("Terms") are an agreement between you and the operator of Capstone Bible ("Capstone Bible", "we", "us"). They cover the Capstone Bible app and website at capstonebible.com, including the public library pages (together, the "Service"). ${OPERATOR_SENTENCE}`,
+    `These Terms of Service ("Terms") are an agreement between you and the operator of Capstone Bible ("Capstone Bible", "we", "us"). They cover the Capstone Bible app and website at capstonebible.com (together, the "Service"). ${OPERATOR_SENTENCE}`,
     "By creating an account or using the Service you agree to these Terms and to our [Privacy Policy](/privacy). If you do not agree, please do not use the Service.",
   ],
   sections: [
@@ -83,7 +83,7 @@ export const TERMS_OF_SERVICE: LegalDocument = {
     {
       heading: "2. Your account",
       body: [
-        "You need an account, with a working email address and a password, to use the app. The public library pages can be read without one.",
+        "You need an account, with a working email address and a password, to use the app.",
         [
           "Give us accurate information when you sign up, and keep your email address current so you can reset your password.",
           "Keep your password private. You are responsible for what happens under your account. Tell us promptly at " +
@@ -117,7 +117,7 @@ export const TERMS_OF_SERVICE: LegalDocument = {
           "post content that infringes someone else's copyright, trademark or other rights;",
           "upload viruses or other harmful code, or interfere with or disrupt the Service;",
           "try to get into another person's account, or into any part of the Service or its systems you are not authorised to use, or get around any security or access control;",
-          "scrape, harvest or bulk-download other people's information, or use automated tools to access the app (the public library pages may be read and indexed in the normal way); or",
+          "scrape, harvest or bulk-download other people's information, or use automated tools to access the app; or",
           "misuse the reporting tools, for example by filing reports you know to be false.",
         ],
         "Disagreement is welcome; contempt is not. You can discuss and debate Scripture and theology, including with people who see things differently, but do it with respect.",

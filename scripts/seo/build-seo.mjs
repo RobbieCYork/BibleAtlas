@@ -105,10 +105,16 @@ export async function generateSeo(outDir, { supabase = null } = {}) {
   );
   const nameFor = (linkKind, id) => namesByLinkKind.get(linkKind)?.get(id) ?? null;
 
-  const urls = ["/", "/library", "/about", "/delete-account", "/terms", "/privacy"];
+  const urls = ["/", "/about", "/delete-account", "/terms", "/privacy"];
   let pages = 0;
 
-  for (const kind of KINDS) {
+  // THE LIBRARY IS BEHIND SIGN-IN (Robbie, 2026-11-30). The article, index and hub pages below are no
+  // longer emitted, so nothing under /library, /places, /sites, /people, /topics, /religions, /events
+  // or /place|site|person|topic|religion|event/<id> exists as a public static document, and none is in
+  // the sitemap. Those paths are rewritten to the app shell in vercel.json, which shows the sign-in
+  // screen to a signed-out visitor. The renderers stay so the link-snapshot suite keeps running.
+  const PUBLISH_LIBRARY = false;
+  for (const kind of PUBLISH_LIBRARY ? KINDS : []) {
     const records = sets[kind.key];
     const render = RENDERERS[kind.key];
     records.forEach((record, i) => {
@@ -129,8 +135,10 @@ export async function generateSeo(outDir, { supabase = null } = {}) {
 
   const counts = Object.fromEntries(KINDS.map((k) => [k.key, sets[k.key].length]));
   const total = Object.values(counts).reduce((a, b) => a + b, 0);
-  write(outDir, fileForPath("/library"), hubPage(counts, total));
-  pages++;
+  if (PUBLISH_LIBRARY) {
+    write(outDir, fileForPath("/library"), hubPage(counts, total));
+    pages++;
+  }
 
   // About Capstone Bible, for readers without an account. The app shows the same words from the same
   // module (src/data/aboutPage.ts) in AboutView. Linked from the sign-in card and every footer. When

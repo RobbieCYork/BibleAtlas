@@ -178,8 +178,7 @@ export function FeatureStagesPanel() {
         Honest limits: hiding happens in the app, not in the database. For everything except account deletion, a
         Testing feature's data is still reachable by a signed-in member who calls the database directly — the stage
         only removes the buttons, tabs and menu rows that lead to it. Account deletion is also refused by the server
-        once the delete-account function is redeployed. The public pages at /library, /places, /people and so on are
-        generated at build time and are never affected by these switches.
+        once the delete-account function is redeployed. The library has no public pages: it requires sign-in.
       </p>
     </div>
   );

@@ -34,12 +34,10 @@
          gets here is the auth gate, not article content. These tags exist so a brand search
          ("capstone bible") and a link pasted into a group chat both resolve to something that
          reads properly, and so the sitemap has a front door.
-         The ~880 pages that carry the actual content are pre-rendered as separate static documents
-         under /library, /places, /sites, /people, /topics and /events — see scripts/seo/build-seo.mjs,
-         which emits their title, description, canonical, Open Graph and JSON-LD from the data files
-         on every build. Only the root is hand-written here, so this block and the generator cannot
-         drift apart: they describe different pages. -->
-    <title>Capstone Bible — Bible Map, Timeline &amp; Study Library</title>
+         The article library is behind sign-in and is NOT pre-rendered or in the sitemap (see
+         scripts/seo/build-seo.mjs, PUBLISH_LIBRARY). Only /about, /terms, /privacy and /delete-account
+         are static public pages. -->
+    <title>Capstone Bible — Bible Map, Timeline &amp; Study App</title>
     <meta
       name="description"
       content="A free interactive Bible study app: a map of every place in Scripture, a timeline of biblical and church history, the Bible text with every name linked to its article and personal notes."
@@ -48,7 +46,7 @@
     <meta name="robots" content="index,follow,max-image-preview:large" />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="Capstone Bible" />
-    <meta property="og:title" content="Capstone Bible — Bible Map, Timeline &amp; Study Library" />
+    <meta property="og:title" content="Capstone Bible — Bible Map, Timeline &amp; Study App" />
     <meta
       property="og:description"
       content="A free interactive Bible study app: a map of every place in Scripture, a timeline of biblical and church history, the Bible text with every name linked to its article and personal notes."
@@ -60,7 +58,7 @@
     <meta property="og:image:alt" content="Capstone Bible" />
     <meta property="og:locale" content="en_US" />
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content="Capstone Bible — Bible Map, Timeline &amp; Study Library" />
+    <meta name="twitter:title" content="Capstone Bible — Bible Map, Timeline &amp; Study App" />
     <meta
       name="twitter:description"
       content="A free interactive Bible study app: a map of every place in Scripture, a timeline of biblical and church history and personal notes."
@@ -72,7 +70,7 @@
         "@type": "WebSite",
         "name": "Capstone Bible",
         "url": "https://www.capstonebible.com/",
-        "description": "A free interactive Bible study app: an atlas of biblical places, a merged biblical and church-history timeline, and a reference library of people, places, sites, topics and dated events.",
+        "description": "A free interactive Bible study app: an atlas of biblical places, a merged biblical and church-history timeline, with articles on its people, places, sites, topics and dated events for signed-in readers.",
         "inLanguage": "en",
         "publisher": {
           "@type": "Organization",

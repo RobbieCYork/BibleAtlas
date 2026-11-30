@@ -80,6 +80,17 @@ import "./App.css";
  * never become link targets in Scripture or prose. */
 const topics = [...baseTopics, ...beliefTopics];
 
+const PENDING_LIBRARY_KEY = "pending-library-destination";
+type LibraryDest = { kind: "index" } | { kind: "place" | "site" | "person" | "topic" | "event"; id: string };
+/** Maps a library URL to the in-app article it stood for; null for any other path. */
+function parseLibraryPath(pathname: string): LibraryDest | null {
+  const m = pathname.replace(/\/+$/, "").match(/^\/(?:(library|places|sites|people|topics|religions|events)|(place|site|person|topic|religion|event)\/([^/]+))$/);
+  if (!m) return null;
+  if (m[1]) return { kind: "index" };
+  const kind = m[2] === "religion" ? "topic" : (m[2] as "place" | "site" | "person" | "topic" | "event");
+  try { return { kind, id: decodeURIComponent(m[3]) }; } catch { return null; }
+}
+
 const MIN_PANEL_WIDTH = 240;
 const MAX_PANEL_WIDTH = 800;
 const MOBILE_QUERY = "(max-width: 768px)";
@@ -958,6 +969,35 @@ function App() {
     if (isMobile) enterMobileArticle();
     else openArticlesForArticle();
   };
+
+  // THE LIBRARY IS BEHIND SIGN-IN. Library and article URLs (/library, /person/paul-of-tarsus, ...) are
+  // rewritten to this app in vercel.json, so a signed-out visitor lands on the sign-in screen with the
+  // URL intact. The destination is remembered in localStorage (an email-confirmation redirect drops the
+  // path, like ?invite=) and applied once a real session exists, then the URL is reset to "/".
+  useEffect(() => {
+    const dest = parseLibraryPath(window.location.pathname);
+    if (dest) {
+      try { localStorage.setItem(PENDING_LIBRARY_KEY, JSON.stringify(dest)); } catch { /* storage blocked */ }
+      window.history.replaceState({}, "", "/" + window.location.search);
+    }
+  }, []);
+  useEffect(() => {
+    if (!session || session.user.is_anonymous) return;
+    let raw: string | null = null;
+    try { raw = localStorage.getItem(PENDING_LIBRARY_KEY); } catch { /* storage blocked */ }
+    if (!raw) return;
+    try { localStorage.removeItem(PENDING_LIBRARY_KEY); } catch { /* storage blocked */ }
+    let dest: LibraryDest | null = null;
+    try { dest = JSON.parse(raw) as LibraryDest; } catch { return; }
+    if (!dest) return;
+    if (dest.kind === "index") { if (isMobile) setMobileActivePanel("articles"); else openPanel("articles"); return; }
+    if (dest.kind === "place") { if (locations.some((l) => l.id === dest.id)) handleSelect(dest.id); }
+    else if (dest.kind === "site") { if (pois.some((p) => p.id === dest.id)) handleSelectPoi(dest.id); }
+    else if (dest.kind === "person") { if (people.some((p) => p.id === dest.id)) handleSelectPerson(dest.id); }
+    else if (dest.kind === "topic") { if (topics.some((t) => t.id === dest.id)) handleSelectTopic(dest.id); }
+    else if (dest.kind === "event") { if (timelineEvents.some((e) => e.id === dest.id)) handleSelectTimelineEvent(dest.id); }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [session]);
 
   // Shows a location on the map without opening the Details panel — used for the Bible text's
   // location links and the map search bar, where the reader wants to see *where* a place is first;

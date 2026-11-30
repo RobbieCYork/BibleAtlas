@@ -134,20 +134,16 @@ footer a{color:var(--muted)}
 
 const FONTS = `<link rel="stylesheet" href="/fonts/base.css">`;
 
-const NAV = [
-  ["/library", "Library"],
-  ["/places", "Places"],
-  ["/sites", "Sites"],
-  ["/people", "People"],
-  ["/topics", "Topics"],
-  ["/religions", "Religions"],
-  ["/events", "Timeline"],
-];
+// The library is behind sign-in, so the public pages that remain (/about, /terms, /privacy,
+// /delete-account) carry no section nav and nothing that points at library routes.
+const NAV = [];
 
 const navHtml = (current) =>
-  `<nav aria-label="Sections">${NAV.map(
-    ([href, label]) => `<a href="${href}"${href === current ? ' aria-current="page"' : ""}>${label}</a>`
-  ).join("")}</nav>`;
+  NAV.length
+    ? `<nav aria-label="Sections">${NAV.map(
+        ([href, label]) => `<a href="${href}"${href === current ? ' aria-current="page"' : ""}>${label}</a>`
+      ).join("")}</nav>`
+    : "";
 
 const crumbsHtml = (trail) =>
   `<ol class="crumbs">${trail
@@ -235,12 +231,12 @@ ${FONTS}
 </head>
 <body>
 <a class="skip" href="#content">Skip to content</a>
-<header class="bar"><div class="in"><a class="brand" href="/library">Capstone Bible</a>${navHtml(current)}</div></header>
+<header class="bar"><div class="in"><a class="brand" href="/">Capstone Bible</a>${navHtml(current)}</div></header>
 <main${wide ? ' class="wide"' : ""} id="content">
 ${crumbsHtml(trail)}
 ${body}
-<div class="cta"><p>Capstone Bible is a free interactive study app — a map of every place in this library, a timeline of biblical and church history, the Bible text with every name in it linked to its article and personal notes.</p><a class="btn" href="/">Open Capstone Bible</a></div>
-<footer><p>Part of the <a href="/library">Capstone Bible library</a> — <a href="/places">places</a>, <a href="/sites">sites</a>, <a href="/people">people</a>, <a href="/topics">topics</a> and the <a href="/events">timeline</a>. Articles are written from a Protestant evangelical position and name other traditions' views where they differ.</p><p>Contact: <a href="mailto:admin@capstonebible.com">admin@capstonebible.com</a></p><p><a href="/about">About Capstone Bible</a> · <a href="/terms">Terms of Service</a> · <a href="/privacy">Privacy Policy</a> · <a href="/delete-account">Delete your account</a></p></footer>
+<div class="cta"><p>Capstone Bible is a free interactive study app — a map of every place in Scripture, a timeline of biblical and church history, the Bible text with every name in it linked to its article and personal notes.</p><a class="btn" href="/">Open Capstone Bible</a></div>
+<footer><p>Contact: <a href="mailto:admin@capstonebible.com">admin@capstonebible.com</a></p><p><a href="/about">About Capstone Bible</a> · <a href="/terms">Terms of Service</a> · <a href="/privacy">Privacy Policy</a> · <a href="/delete-account">Delete your account</a></p></footer>
 </main>
 </body>
 </html>`;

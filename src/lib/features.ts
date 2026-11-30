@@ -138,7 +138,7 @@ export const FEATURES: ReadonlyArray<FeatureDef> = [
     key: "library_articles",
     label: "Library & Articles",
     where:
-      "Articles and Archaeology in the menus and the mobile tab bar. Links in Bible text and map pins still open an article. The public /library pages are static and are not affected.",
+      "Articles and Archaeology in the menus and the mobile tab bar. Links in Bible text and map pins still open an article. The library requires sign-in.",
   },
   { key: "account_deletion", label: "Account deletion", where: "Delete My Account in Settings (also refused by the server once the Edge Function is redeployed)." },
   { key: "avatars", label: "Profile photos", where: "Change Photo when editing My Profile. Existing photos still display." },

@@ -68,7 +68,7 @@ const FEATURES: { title: string; text: string; icon: React.ReactNode }[] = [
   },
   {
     title: "Browse articles",
-    text: "Articles on the people, places and history of the Bible, free to read in the library.",
+    text: "Articles on the people, places and history of the Bible.",
     icon: <path d="M6 3h9l4 4v14H6zM14 3v5h5M9 12h7M9 16h7" />,
   },
   {
@@ -630,14 +630,14 @@ export default function AuthGate() {
         {/* PUBLISHED CONTACT INFORMATION — App Store Review Guideline 1.2's fourth requirement, on
           * the one screen every visitor sees whether or not they ever get an account. The in-app
           * copy (account menu → Safety & Contact) is behind this gate by definition, and the
-          * pre-rendered library footer is a different site; a reviewer who stops here still has to
+          * pre-rendered public pages are a different site; a reviewer who stops here still has to
           * be able to reach a person. Deliberately a plain mailto and a plain sentence: an address
           * that needs a form to reach is not published. */}
         <p className="auth-gate-contact">
           Questions, or something to report? <a href="mailto:admin@capstonebible.com">admin@capstonebible.com</a>
         </p>
         <p className="auth-gate-contact">
-          <a href="/about">About Capstone Bible</a> · <a href="/library">Library</a> · <a href="/terms">Terms of Service</a> ·{" "}
+          <a href="/about">About Capstone Bible</a> · <a href="/terms">Terms of Service</a> ·{" "}
           <a href="/privacy">Privacy Policy</a>
         </p>
 
