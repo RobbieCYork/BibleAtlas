@@ -26,6 +26,7 @@ import {
   type VerseTag,
   type Profile,
 } from "../lib/supabase";
+import { showSaveFailed } from "../lib/saveFailedNotice";
 import { getCaretRectForTextOffset, getTextOffsetInRoot } from "../lib/domTextOffset";
 import { keepSheetAboveKeyboard, opensOnScreenKeyboard } from "../lib/onScreenKeyboard";
 import { setActiveScripture } from "../lib/reportContext";
@@ -1253,6 +1254,7 @@ export default function BiblePanel({
         setHighlights((hs) => hs.map((h) => (h.id === updated.id ? updated : h)));
         return updated;
       }
+      showSaveFailed("Your highlight colour");
       return null;
     }
     track("highlight.create", { color: isCustomHighlight(color) ? "custom" : color });
@@ -1280,6 +1282,7 @@ export default function BiblePanel({
       setHighlights((hs) => [...hs, inserted]);
       return inserted;
     }
+    showSaveFailed("Your highlight");
     return null;
   };
 
@@ -1459,6 +1462,7 @@ export default function BiblePanel({
       .single();
     if (noteError || !data) {
       console.error("Failed to save note:", noteError?.message ?? "no rows inserted");
+      showSaveFailed("Your note");
       return false;
     }
     setNotes((prev) => [...prev, data as Note]);

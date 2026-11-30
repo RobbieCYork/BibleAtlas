@@ -34,9 +34,113 @@ const rememberAwareStorage = {
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL;
 const SUPABASE_ANON_KEY = import.meta.env.VITE_SUPABASE_ANON_KEY;
 
+/**
+ * A request that would reach the database signed in as nobody, from a device that is signed in.
+ *
+ * supabase-js sends the public anon key in place of the reader's token whenever it has no session to
+ * hand — including when renewing an expired token failed for a reason it treats as temporary (a
+ * dropped connection as an iPhone wakes the page, a slow network). It keeps the saved session in that
+ * case, so the app (see storedSession, used for offline reading) still shows the reader as signed in,
+ * while row-level security answers every one of their reads with nothing: no name, no photo, no
+ * notes, no chapters read, not an admin. Nothing errors, so nothing says why. That is what readers
+ * saw on 2026-11-30.
+ *
+ * So while a session is saved on this device, a database request carrying only the anon key is never
+ * sent: it fails like a dropped connection (screens treat it as "couldn't load", not as "you have
+ * nothing"), and the token renewal is retried. Once it succeeds the page reloads, once, so every
+ * screen loads again with the reader's own token. If the server refuses the renewal outright,
+ * supabase-js removes the session and signs out, and the sign-in screen appears.
+ */
+const ANON_BEARER = `Bearer ${SUPABASE_ANON_KEY}`;
+let heldWhileSignedIn = false;
+let renewTimer: number | undefined;
+
+function requestUrl(input: RequestInfo | URL): string {
+  if (typeof input === "string") return input;
+  if (input instanceof URL) return input.href;
+  return input.url;
+}
+
+/** Asks supabase-js to renew the token again. getSession() retries an expired token's renewal, and a
+ * success is announced as TOKEN_REFRESHED (handled below). Deferred so it never runs inside a fetch
+ * that supabase-js itself is waiting on. */
+function scheduleRenewal(delayMs: number) {
+  if (renewTimer !== undefined) return;
+  renewTimer = window.setTimeout(() => {
+    renewTimer = undefined;
+    if (!storedSession() || !navigator.onLine) return;
+    void supabase.auth.getSession().then(({ data }) => {
+      if (!data.session && storedSession()) scheduleRenewal(Math.min(delayMs * 2, 60_000));
+    });
+  }, delayMs);
+}
+
+function signedInAwareFetch(input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
+  const url = requestUrl(input);
+  if (!url.includes("/auth/v1/")) {
+    const headers = new Headers(init?.headers ?? (input instanceof Request ? input.headers : undefined));
+    if (headers.get("Authorization") === ANON_BEARER && storedSession()) {
+      if (navigator.onLine) heldWhileSignedIn = true;
+      scheduleRenewal(2000);
+      return Promise.reject(new TypeError("Not sent: this device's sign-in has not been renewed yet"));
+    }
+  }
+  return fetchWithTimeout(url, input, init);
+}
+
+/** Sign-in and database requests give up after this long instead of waiting forever. On an iPhone a
+ * request that was in flight when the phone slept can never settle; when that request is the token
+ * renewal, supabase-js makes every later request wait on it, and every screen says "Loading…" until
+ * the app is force-quit. Failing it lets supabase-js retry. File uploads (Storage) are left alone. */
+const REQUEST_TIMEOUT_MS = 20_000;
+
+function fetchWithTimeout(url: string, input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
+  if (!url.includes("/auth/v1/") && !url.includes("/rest/v1/")) return fetch(input, init);
+  const controller = new AbortController();
+  const outer = init?.signal ?? (input instanceof Request ? input.signal : undefined);
+  if (outer?.aborted) controller.abort(outer.reason);
+  else outer?.addEventListener("abort", () => controller.abort(outer.reason), { once: true });
+  const timer = window.setTimeout(() => controller.abort(new TypeError("Request timed out")), REQUEST_TIMEOUT_MS);
+  return fetch(input, { ...init, signal: controller.signal }).finally(() => window.clearTimeout(timer));
+}
+
 export const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
   auth: { storage: rememberAwareStorage },
+  global: { fetch: signedInAwareFetch },
 });
+
+const RELOAD_GUARD_KEY = "capstone-session-renewed-reload";
+
+/** Reload once the token is renewed, if anything was held back while it was not — the screens that
+ * asked already gave up, and none of them refetch when only the token changes. At most once in ten
+ * minutes, so a renewal that keeps flapping can never loop the page. */
+function reloadAfterRenewal() {
+  try {
+    const last = Number(window.sessionStorage.getItem(RELOAD_GUARD_KEY) ?? 0);
+    if (Date.now() - last < 10 * 60_000) return;
+    window.sessionStorage.setItem(RELOAD_GUARD_KEY, String(Date.now()));
+  } catch {
+    // No sessionStorage: reload anyway; heldWhileSignedIn is cleared first, so it is still once.
+  }
+  window.location.reload();
+}
+
+supabase.auth.onAuthStateChange((event, session) => {
+  if (session && heldWhileSignedIn && (event === "TOKEN_REFRESHED" || event === "SIGNED_IN")) {
+    heldWhileSignedIn = false;
+    reloadAfterRenewal();
+  }
+  if (event === "SIGNED_OUT") heldWhileSignedIn = false;
+});
+
+if (typeof window !== "undefined") {
+  window.addEventListener("online", () => {
+    if (storedSession()) scheduleRenewal(0);
+  });
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible" && heldWhileSignedIn) scheduleRenewal(0);
+  });
+}
 
 /** The key supabase-js stores the session under (its own default, derived from the project URL). */
 const authStorageKey = () => `sb-${new URL(SUPABASE_URL).hostname.split(".")[0]}-auth-token`;
