@@ -2549,6 +2549,7 @@ export default function BiblePanel({
           initialHex={activeHighlight ? highlightHex(activeHighlight.color) : null}
           initialOpacity={activeHighlight ? highlightOpacity(activeHighlight.color) : 100}
           hasHighlight={!!activeHighlight}
+          userId={userId}
           onApply={handleApplyCustomColor}
           onRemove={async () => {
             if (activeHighlight) await handleRemoveHighlight(activeHighlight.id);

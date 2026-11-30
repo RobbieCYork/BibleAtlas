@@ -14274,7 +14274,7 @@ img.sn-image,
   font-size: calc(12px * var(--tsz, 1));
 }
 
-.hl-colors-saved {
+.hl-colors-recent {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -14284,11 +14284,16 @@ img.sn-image,
   border-top: 1px solid var(--border);
 }
 
-.hl-colors-saved-swatch,
-.hl-colors-save {
+.hl-colors-recent-label {
+  color: var(--text-muted);
+  font-size: calc(12px * var(--tsz, 1));
+  margin-right: 2px;
+}
+
+.hl-colors-saved-swatch {
   flex: 0 0 auto;
-  width: 40px;
-  height: 40px;
+  width: 36px;
+  height: 36px;
   padding: 0;
   border: 1px solid var(--border-strong);
   border-radius: 10px;
@@ -14305,27 +14310,6 @@ img.sn-image,
 .hl-colors-saved-swatch[aria-pressed="true"] {
   outline: 3px solid var(--accent);
   outline-offset: 1px;
-}
-
-.hl-colors-save {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 50%;
-  background: var(--surface-sunken);
-  color: var(--text);
-  font-size: calc(22px * var(--tsz, 1));
-  line-height: 1;
-}
-
-.hl-colors-save:disabled {
-  opacity: 0.45;
-  cursor: default;
-}
-
-.hl-colors-saved-hint {
-  color: var(--text-muted);
-  font-size: calc(12px * var(--tsz, 1));
 }
 
 .hl-colors-grid {
@@ -14371,60 +14355,6 @@ img.sn-image,
   min-width: 3.2em;
   text-align: right;
   font-variant-numeric: tabular-nums;
-}
-
-.hl-colors-preview {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 10px;
-  margin-top: 10px;
-  padding: 7px 12px;
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  background: var(--reading-bg, var(--surface-sunken));
-}
-
-.hl-colors-preview p {
-  display: grid;
-  /* At large text the code drops to its own line rather than squeezing the sample to one word wide. */
-  flex: 1 1 9em;
-  margin: 0;
-  min-width: 0;
-  font-size: calc(14px * var(--tsz, 1));
-  line-height: 1.6;
-}
-
-.hl-colors-preview-chip {
-  flex-shrink: 0;
-  width: 28px;
-  height: 28px;
-  border-radius: 50%;
-  border: 1px solid var(--border);
-}
-
-.hl-colors-preview p > * {
-  grid-area: 1 / 1;
-  align-self: center;
-}
-
-.hl-colors-preview-hidden {
-  visibility: hidden;
-}
-
-.hl-colors-preview-empty,
-.hl-colors-preview-hex {
-  color: var(--text-muted);
-  font-size: calc(12px * var(--tsz, 1));
-}
-
-/* Fixed width, so the sample beside it never re-wraps as the code changes. */
-.hl-colors-preview-hex {
-  flex-shrink: 0;
-  margin-left: auto;
-  width: 15ch;
-  text-align: right;
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 
 /* Pinned to the bottom of the sheet: on a short phone the picker scrolls, "Highlight" does not. */

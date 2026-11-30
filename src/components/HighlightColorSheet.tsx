@@ -5,11 +5,10 @@ import {
   MIN_OPACITY,
   encodeCustomColor,
   hexToRgb,
-  highlightPresentation,
   parseHexInput,
   parseHighlightColor,
 } from "../lib/highlightColor";
-import { MAX_SAVED_COLORS, loadSavedColors, storeSavedColors } from "../lib/savedHighlightColors";
+import { initialRecent, loadRecentColors, rememberRecentColor } from "../lib/recentHighlightColors";
 import type { CustomHighlightColor } from "../lib/supabase";
 import { SlidersPanel, SpectrumPanel } from "./HighlightColorPanels";
 
@@ -19,6 +18,8 @@ interface Props {
   initialOpacity: number;
   /** True when the selected range already wears a highlight, so a Remove action is offered. */
   hasHighlight: boolean;
+  /** Signed-in user, whose own highlights supply the "Recent" row across devices. */
+  userId?: string | null;
   onApply: (color: string) => void;
   onRemove: () => void;
   onClose: () => void;
@@ -37,29 +38,40 @@ type EyeDropperCtor = new () => { open: () => Promise<{ sRGBHex: string }> };
 const getEyeDropper = () => (window as Window & { EyeDropper?: EyeDropperCtor }).EyeDropper;
 
 /** The "Colors" sheet behind the rainbow button: Grid / Spectrum / Sliders tabs, an opacity slider, a
- * live preview, saved swatches and (where the browser has one) an eyedropper. Nothing is written to a
+ * recent colours and (where the browser has one) an eyedropper. Nothing is written to a
  * highlight until "Highlight" is pressed. */
-export default function HighlightColorSheet({ initialHex, initialOpacity, hasHighlight, onApply, onRemove, onClose }: Props) {
+export default function HighlightColorSheet({ initialHex, initialOpacity, hasHighlight, userId, onApply, onRemove, onClose }: Props) {
   const titleId = useId();
   const [hex, setHex] = useState<string | null>(initialHex ? initialHex.toLowerCase() : null);
   const [opacity, setOpacity] = useState(Math.max(MIN_OPACITY, initialOpacity));
   const [tab, setTab] = useState<TabId>("grid");
-  const [saved, setSaved] = useState<CustomHighlightColor[]>(loadSavedColors);
+  const [recent, setRecent] = useState<CustomHighlightColor[]>(initialRecent);
   const [picking, setPicking] = useState(false);
   const dialogRef = useRef<HTMLDivElement>(null);
   const gridRef = useRef<HTMLDivElement>(null);
 
   const encoded = hex ? encodeCustomColor(hex, opacity) : null;
-  const preview = encoded ? highlightPresentation(encoded) : null;
-  const isSaved = !!encoded && saved.includes(encoded);
   const EyeDropper = getEyeDropper();
+  // With no preview box, the Highlight button wears the chosen colour (dark or light text for contrast).
+  const tint: CSSProperties | undefined = hex
+    ? (() => {
+        const [r, g, b] = hexToRgb(hex);
+        const dark = (0.299 * r + 0.587 * g + 0.114 * b) / 255 < 0.55 && opacity >= 50;
+        return {
+          background: `rgba(${r}, ${g}, ${b}, ${opacity / 100})`,
+          borderColor: hex,
+          color: dark ? "#fff" : "#1a1a1a",
+        };
+      })()
+    : undefined;
 
-  const toggleSaved = () => {
-    if (!encoded) return;
-    const next = isSaved ? saved.filter((c) => c !== encoded) : [...saved, encoded].slice(-MAX_SAVED_COLORS);
-    setSaved(next);
-    storeSavedColors(next);
-  };
+  useEffect(() => {
+    let live = true;
+    void loadRecentColors(userId).then((r) => live && setRecent(r));
+    return () => {
+      live = false;
+    };
+  }, [userId]);
 
   const pickFromScreen = async () => {
     if (!EyeDropper) return;
@@ -231,55 +243,30 @@ export default function HighlightColorSheet({ initialHex, initialOpacity, hasHig
           </output>
         </div>
 
-        <div className="hl-colors-preview" aria-live="polite">
-          <span className="hl-colors-preview-chip" style={{ background: hex ?? "transparent" }} aria-hidden="true" />
-          {/* The sample is always laid out (hidden until a pick) so the sheet keeps its height: it is
-              anchored to the bottom, and any growth would slide the picker out from under a finger. */}
-          <p>
-            <mark
-              className={preview ? `verse-highlight ${preview.className}` : "hl-colors-preview-hidden"}
-              style={preview?.style}
-              aria-hidden={preview ? undefined : true}
-            >
-              In the beginning God created the heavens and the earth.
-            </mark>
-            {!preview && <span className="hl-colors-preview-empty">Pick a color to preview it.</span>}
-          </p>
-          <span className="hl-colors-preview-hex">{hex ? `${hex.toUpperCase()} · ${opacity}%` : ""}</span>
-        </div>
-
-        <div className="hl-colors-saved" role="group" aria-label="Saved colors">
-          {saved.map((c) => {
-            const p = parseHighlightColor(c);
-            if (p.kind !== "custom") return null;
-            return (
-              <button
-                key={c}
-                type="button"
-                className="hl-colors-saved-swatch"
-                aria-pressed={c === encoded}
-                aria-label={`Saved color ${p.hex.toUpperCase()}, ${p.opacity}% opacity`}
-                title={`${p.hex.toUpperCase()} · ${p.opacity}%`}
-                style={{ "--hl-saved": `rgba(${hexToRgb(p.hex).join(", ")}, ${p.opacity / 100})` } as CSSProperties}
-                onClick={() => {
-                  setHex(p.hex);
-                  setOpacity(Math.max(MIN_OPACITY, p.opacity));
-                }}
-              />
-            );
-          })}
-          <button
-            type="button"
-            className="hl-colors-save"
-            disabled={!encoded}
-            onClick={toggleSaved}
-            aria-label={isSaved ? "Remove this saved color" : "Save this color"}
-            title={isSaved ? "Remove this saved color" : "Save this color"}
-          >
-            <span aria-hidden="true">{isSaved ? "−" : "+"}</span>
-          </button>
-          {saved.length === 0 && <span className="hl-colors-saved-hint">Save colors you use often.</span>}
-        </div>
+        {recent.length > 0 && (
+          <div className="hl-colors-recent" role="group" aria-label="Recent colors">
+            <span className="hl-colors-recent-label">Recent</span>
+            {recent.map((c) => {
+              const p = parseHighlightColor(c);
+              if (p.kind !== "custom") return null;
+              return (
+                <button
+                  key={c}
+                  type="button"
+                  className="hl-colors-saved-swatch"
+                  aria-pressed={c === encoded}
+                  aria-label={`Recent color ${p.hex.toUpperCase()}, ${p.opacity}% opacity`}
+                  title={`${p.hex.toUpperCase()} · ${p.opacity}%`}
+                  style={{ "--hl-saved": `rgba(${hexToRgb(p.hex).join(", ")}, ${p.opacity / 100})` } as CSSProperties}
+                  onClick={() => {
+                    setHex(p.hex);
+                    setOpacity(Math.max(MIN_OPACITY, p.opacity));
+                  }}
+                />
+              );
+            })}
+          </div>
+        )}
 
         <div className="hl-colors-actions">
           {hasHighlight && (
@@ -287,7 +274,14 @@ export default function HighlightColorSheet({ initialHex, initialOpacity, hasHig
               Remove highlight
             </button>
           )}
-          <button type="button" className="hl-colors-confirm" disabled={!encoded} onClick={() => encoded && onApply(encoded)}>
+          <button type="button" className="hl-colors-confirm" disabled={!encoded}
+            style={tint}
+            onClick={() => {
+              if (!encoded) return;
+              rememberRecentColor(encoded);
+              onApply(encoded);
+            }}
+          >
             Highlight
           </button>
         </div>
