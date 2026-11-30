@@ -40,8 +40,8 @@ export const LEGAL_CONTACT_EMAIL = "admin@capstonebible.com";
 // kept only as a keyed hash plus an optional encrypted friends copy, and Public / Friends / Only me
 // per field. It is untrue before 060 is applied, so the branch carrying it ships only after 060 —
 // and PRIVACY_EFFECTIVE_DATE moves to that ship date in the same commit if it is not today.
-export const TERMS_EFFECTIVE_DATE = "November 28, 2026";
-export const PRIVACY_EFFECTIVE_DATE = "November 28, 2026";
+export const TERMS_EFFECTIVE_DATE = "November 30, 2026";
+export const PRIVACY_EFFECTIVE_DATE = "November 30, 2026";
 
 export interface LegalSection {
   heading: string;
