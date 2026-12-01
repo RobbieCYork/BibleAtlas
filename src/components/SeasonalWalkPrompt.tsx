@@ -7,7 +7,7 @@ interface SeasonalWalkPromptProps {
   onStart: () => void;
   onLater: () => void;
   onNever: () => void;
-  /** Escape or the close box: this session only. */
+  /** Escape or the × button: this session only. A backdrop click never closes it. */
   onClose: () => void;
 }
 
@@ -61,12 +61,17 @@ export default function SeasonalWalkPrompt({ walk, onStart, onLater, onNever, on
         }
       }}
       onClick={(e) => {
-        // A click on the backdrop (the dialog box itself, outside the card) closes it.
-        if (e.target === e.currentTarget) onClose();
+        // A click on the backdrop does NOT close it (Robbie closed it by accident that way): it only
+        // nudges the card. Close is the ×, Maybe later, Don't show this again, or Escape.
+        if (e.target !== e.currentTarget) return;
+        const card = e.currentTarget.querySelector(".walk-prompt-card");
+        card?.classList.remove("walk-prompt-nudge");
+        void (card as HTMLElement | null)?.offsetWidth;
+        card?.classList.add("walk-prompt-nudge");
       }}
     >
       <div className="walk-prompt-card">
-        <button type="button" className="walk-prompt-close" onClick={onClose} aria-label="Close">
+        <button type="button" className="walk-prompt-close" onClick={onClose} aria-label="Close" title="Close">
           ×
         </button>
         <figure className="walk-prompt-figure">

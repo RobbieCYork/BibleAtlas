@@ -101,6 +101,19 @@ export default async function (h) {
   h.assert(/Honthorst.*1622/.test(look.credit), "credits Honthorst, 1622");
   await shot("light");
 
+  // A click on the backdrop never closes it (2026-12-01) and records nothing; the × is visible.
+  const writesBefore = h.backend.log.authUpdates.length;
+  for (const type of ["mousePressed", "mouseReleased"]) await h.cdp("Input.dispatchMouseEvent", { type, x: 4, y: 4, button: "left", buttons: type === "mousePressed" ? 1 : 0, clickCount: 1 });
+  await h.sleep(500);
+  h.assert(await promptOpen(), "a backdrop click leaves it open");
+  h.assert(h.backend.log.authUpdates.length === writesBefore, "and records nothing");
+  const x = await h.evaluate(() => {
+    const b = document.querySelector("dialog.walk-prompt .walk-prompt-close"); const r = b.getBoundingClientRect();
+    const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+    return { w: Math.round(r.width), h: Math.round(r.height), visible: hit === b || b.contains(hit), text: b.textContent.trim(), label: b.getAttribute("aria-label") };
+  });
+  h.assert(x.visible && x.w >= 44 && x.h >= 44 && x.text === "×" && x.label === "Close", `visible 44px × in the corner ${JSON.stringify(x)}`);
+
   // Focus stays in the dialog.
   let escaped = false;
   for (let i = 0; i < 8; i++) { await tab(); if (!(await h.evaluate(() => !!document.activeElement?.closest("dialog.walk-prompt")))) escaped = true; }
@@ -109,6 +122,11 @@ export default async function (h) {
   // Escape: gone, and not back this session.
   await esc(); await h.sleep(300);
   h.assert(!(await promptOpen()), "Escape closes it");
+  // The × does the same.
+  await fresh();
+  h.assert(await waitPrompt(), "back in a new session");
+  await h.click("dialog.walk-prompt .walk-prompt-close"); await h.sleep(300);
+  h.assert(!(await promptOpen()), "the × closes it");
   h.assert(h.backend.log.authUpdates.every((u) => !u.data.seasonal_walk_prompt), "Escape records nothing on the account");
   await h.reload();
   h.assert(!(await waitPrompt(5000)), "not again in the same session (reload)");

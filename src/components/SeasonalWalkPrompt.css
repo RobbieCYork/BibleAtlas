@@ -177,3 +177,23 @@
   outline: 3px solid var(--accent);
   outline-offset: 2px;
 }
+
+/* A click outside the card does not close it; the card gives a small shake instead. */
+@media (prefers-reduced-motion: no-preference) {
+  .walk-prompt-nudge {
+    animation: walk-prompt-nudge 0.32s ease;
+  }
+}
+
+@keyframes walk-prompt-nudge {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  25% {
+    transform: translateX(-6px);
+  }
+  75% {
+    transform: translateX(6px);
+  }
+}
