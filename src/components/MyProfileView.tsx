@@ -527,8 +527,9 @@ function MyProfileControl({
               checked={draft.discoverableByName}
               onChange={(e) => setDraft((f) => ({ ...f, discoverableByName: e.target.checked }))}
             />
-            <Icon name="search" inline /> Let people find me by searching my name (email, and a phone you add, always work)
+            <Icon name="search" inline /> Let people find me by searching my name
           </label>
+          <p className="profile-field-hint">People can always find you by your exact email or phone number.</p>
           <PhoneLookupSetting userId={userId} />
           {fieldVis && (
             <div className="visibility-default-row">

@@ -13,8 +13,24 @@ import {
 } from "../lib/profilePrivacy";
 
 export const PHONE_ONLY_ME_TEXT =
-  "Never shown to anyone, not even our team, and stored scrambled. Used only so friends can find you.";
+  "Never shown to anyone, not even our team. Stored scrambled and used only so friends can find you.";
 export const PHONE_FRIENDS_TEXT = "Shown only to your friends.";
+
+function DeleteConfirm({ busy, onCancel, onConfirm }: { busy: boolean; onCancel: () => void; onConfirm: () => void }) {
+  return (
+    <div className="phone-setting-confirm" role="alertdialog" aria-label="Delete phone number">
+      <p className="phone-setting-note">Delete your phone number? Friends won't be able to find you by phone.</p>
+      <p className="phone-setting-actions">
+        <button type="button" className="phone-setting-btn phone-setting-btn-danger" disabled={busy} onClick={onConfirm}>
+          {busy ? "…" : "Delete"}
+        </button>
+        <button type="button" className="phone-setting-btn" disabled={busy} onClick={onCancel}>
+          Cancel
+        </button>
+      </p>
+    </div>
+  );
+}
 
 /** "Find me by my cell number" — optional, opt-in, and never shown back.
  *
@@ -33,6 +49,7 @@ export default function PhoneLookupSetting({ userId }: { userId: string }) {
   const [value, setValue] = useState("");
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
+  const [confirmDelete, setConfirmDelete] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -57,22 +74,29 @@ export default function PhoneLookupSetting({ userId }: { userId: string }) {
     return (
       <div className="phone-setting">
         <p className="phone-setting-row">
-          <Icon name="phone" inline /> Phone added <Icon name="check" inline /> · used so friends can find you
-          <button
-            type="button"
-            className="phone-setting-link"
-            disabled={busy}
-            onClick={async () => {
+          <Icon name="phone" inline /> Phone number added <Icon name="check" inline />
+        </p>
+        <p className="phone-setting-note">Used only so friends can find you.</p>
+        {confirmDelete ? (
+          <DeleteConfirm
+            busy={busy}
+            onCancel={() => setConfirmDelete(false)}
+            onConfirm={async () => {
               setBusy(true);
               const ok = await legacyClearPhone(userId);
               setBusy(false);
+              setConfirmDelete(false);
               if (ok) setLegacyHas(false);
-              else setMessage("Couldn't remove it — try again.");
+              else setMessage("Couldn't delete it. Try again.");
             }}
-          >
-            Remove
-          </button>
-        </p>
+          />
+        ) : (
+          <p className="phone-setting-actions">
+            <button type="button" className="phone-setting-btn phone-setting-btn-danger" disabled={busy} onClick={() => setConfirmDelete(true)}>
+              Delete phone number
+            </button>
+          </p>
+        )}
         {message && <p className="phone-setting-note">{message}</p>}
       </div>
     );
@@ -126,13 +150,14 @@ export default function PhoneLookupSetting({ userId }: { userId: string }) {
   };
 
   const handleRemove = async () => {
+    setConfirmDelete(false);
     const before = status;
     setStatus({ hasPhone: false, level: "only_me" });
     setFormOpen(false);
     const ok = await clearMyPhone();
     if (!ok) {
       setStatus(before);
-      setMessage("Couldn't remove it — try again.");
+      setMessage("Couldn't delete it. Try again.");
     }
   };
 
@@ -141,7 +166,7 @@ export default function PhoneLookupSetting({ userId }: { userId: string }) {
       {status.hasPhone && !formOpen && (
         <>
           <p className="phone-setting-row">
-            <Icon name="phone" inline /> Phone added <Icon name="check" inline /> · used only so friends can find you
+            <Icon name="phone" inline /> Phone number added <Icon name="check" inline />
             <VisibilityChip
               level={status.level}
               options={["friends", "only_me"]}
@@ -150,20 +175,24 @@ export default function PhoneLookupSetting({ userId }: { userId: string }) {
             />
           </p>
           <p className="phone-setting-note">{status.level === "friends" ? PHONE_FRIENDS_TEXT : PHONE_ONLY_ME_TEXT}</p>
-          <p className="phone-setting-actions">
-            <button type="button" className="phone-setting-link" onClick={() => openForm(status.level)}>
-              Replace
-            </button>
-            <button type="button" className="phone-setting-link" onClick={handleRemove}>
-              Remove
-            </button>
-          </p>
+          {confirmDelete ? (
+            <DeleteConfirm busy={false} onCancel={() => setConfirmDelete(false)} onConfirm={handleRemove} />
+          ) : (
+            <p className="phone-setting-actions">
+              <button type="button" className="phone-setting-btn" onClick={() => openForm(status.level)}>
+                Change phone number
+              </button>
+              <button type="button" className="phone-setting-btn phone-setting-btn-danger" onClick={() => setConfirmDelete(true)}>
+                Delete phone number
+              </button>
+            </p>
+          )}
         </>
       )}
 
       {!status.hasPhone && !formOpen && (
         <button type="button" className="phone-setting-add" onClick={() => openForm("only_me")}>
-          <Icon name="phone" inline /> Let friends find me by my cell number (optional)
+          <Icon name="phone" inline /> Add a phone number so friends can find me (optional)
         </button>
       )}
 
@@ -176,8 +205,8 @@ export default function PhoneLookupSetting({ userId }: { userId: string }) {
               autoComplete="tel"
               value={value}
               onChange={(e) => setValue(e.target.value)}
-              placeholder={status.hasPhone ? "New cell number" : "Cell number"}
-              aria-label="Cell number"
+              placeholder={status.hasPhone ? "New phone number" : "Phone number"}
+              aria-label="Phone number"
             />
             <VisibilityChip
               level={formLevel}
@@ -189,9 +218,9 @@ export default function PhoneLookupSetting({ userId }: { userId: string }) {
           <p className="phone-setting-note">{formLevel === "friends" ? PHONE_FRIENDS_TEXT : PHONE_ONLY_ME_TEXT}</p>
           <p className="phone-setting-actions">
             <button type="submit" disabled={busy || !value.trim()}>
-              {busy ? "…" : "Save number"}
+              {busy ? "…" : "Save phone number"}
             </button>
-            <button type="button" className="phone-setting-link" onClick={() => setFormOpen(false)} disabled={busy}>
+            <button type="button" className="phone-setting-btn" onClick={() => setFormOpen(false)} disabled={busy}>
               Cancel
             </button>
           </p>

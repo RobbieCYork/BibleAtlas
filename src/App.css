@@ -15098,19 +15098,31 @@ img.sn-image,
 
 .phone-setting-actions {
   display: flex;
-  gap: 12px;
+  flex-wrap: wrap;
+  gap: 8px;
   align-items: center;
   margin: 0;
 }
 
-.phone-setting-link {
-  border: none;
-  background: none;
-  padding: 0;
-  color: var(--accent);
-  text-decoration: underline;
+.phone-setting-btn {
+  flex: 0 0 auto;
+  width: auto;
+  white-space: nowrap;
+  padding: 4px 10px;
+  font-size: calc(12px * var(--tsz, 1));
+  border-radius: 6px;
   cursor: pointer;
-  font-size: calc(13px * var(--tsz, 1));
+}
+
+.phone-setting-btn-danger {
+  color: var(--danger);
+  border-color: var(--danger);
+}
+
+.phone-setting-confirm {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
 }
 
 .phone-setting-add {

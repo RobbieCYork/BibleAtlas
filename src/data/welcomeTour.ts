@@ -315,7 +315,7 @@ export const TOUR_STEPS = [
     extras: [
       { text: "You can add a photo when you edit it.", anyFeature: ["avatars"] },
       {
-        text: "The small icon beside each detail sets who sees it: Public, Friends or Only me. You can also add your cell number so friends can find you. It is never shown unless you choose Friends.",
+        text: "The small icon beside each detail sets who sees it: Public, Friends or Only me. You can also add your phone number so friends can find you. It is never shown unless you choose Friends.",
         when: "profile_privacy",
       },
     ],
@@ -327,7 +327,7 @@ export const TOUR_STEPS = [
       { file: "components/PanelMenu.tsx", text: '{ key: "profile", label: "My Profile", icon: "social" }' },
       { file: "lib/profilePrivacy.ts", text: 'only_me: "Only me"' },
       { file: "components/MyProfileView.tsx", text: "Default visibility" },
-      { file: "components/PhoneLookupSetting.tsx", text: "Let friends find me by my cell number (optional)" },
+      { file: "components/PhoneLookupSetting.tsx", text: "Add a phone number so friends can find me (optional)" },
     ],
   },
   {
