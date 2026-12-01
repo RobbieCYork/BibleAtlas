@@ -65,6 +65,8 @@ interface MapViewProps {
    * line while a walk is open; null clears it. Memoized by App so identity only changes when the
    * walk actually opens/closes (this keys the draw-and-refit effect below). */
   walkRoute: [number, number][] | null;
+  /** The open walk's own stop zoom (SeasonalWalk.stopZoom); null for the usual pin zoom. */
+  walkStopZoom?: number | null;
 }
 
 const SATELLITE_SOURCE_ID = "satellite-imagery";
@@ -631,6 +633,7 @@ export default function MapView({
   selectedPoiId,
   onSelectPoi,
   walkRoute,
+  walkStopZoom = null,
 }: MapViewProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<maplibregl.Map | null>(null);
@@ -669,6 +672,10 @@ export default function MapView({
   // panel was closed and reopened on desktop), the load handler redraws the route from this ref.
   const walkRouteRef = useRef(walkRoute);
   walkRouteRef.current = walkRoute;
+  const walkStopZoomRef = useRef(walkStopZoom);
+  walkStopZoomRef.current = walkStopZoom;
+  /** Zoom for flying to a selected pin: the open walk's own, else the usual. */
+  const selectedZoom = () => (walkRouteRef.current && walkStopZoomRef.current) || SELECTED_ZOOM;
 
   /** Rebuilds the cluster source's data from the currently-visible pin set (empty while a selection
    * isolates the map to a single pin, so no cluster badges compete with it). */
@@ -963,7 +970,7 @@ export default function MapView({
         if (loc.riverName) highlightRealRiverGeometry(mapRef.current, loc.riverName);
       } else if (loc) {
         const padding = walkRouteRef.current ? walkObscuredPadding(mapRef.current) : NO_PADDING;
-        mapRef.current.flyTo({ center: loc.coordinates, zoom: SELECTED_ZOOM, duration: 1200, padding });
+        mapRef.current.flyTo({ center: loc.coordinates, zoom: selectedZoom(), duration: 1200, padding });
       }
     }
   }, [selectedId, locations]);
@@ -975,7 +982,7 @@ export default function MapView({
     const poi = pois.find((p) => p.id === selectedPoiId);
     if (poi && mapRef.current) {
       const padding = walkRouteRef.current ? walkObscuredPadding(mapRef.current) : NO_PADDING;
-      mapRef.current.flyTo({ center: poi.coordinates, zoom: SELECTED_ZOOM, duration: 1200, padding });
+      mapRef.current.flyTo({ center: poi.coordinates, zoom: selectedZoom(), duration: 1200, padding });
     }
   }, [selectedPoiId, pois]);
 
@@ -994,6 +1001,8 @@ export default function MapView({
       const m = 40;
       map.fitBounds(boundsOf(walkRoute), {
         padding: { top: p.top + m, bottom: p.bottom + m, left: p.left + m, right: p.right + m },
+        // A walk inside one city would otherwise zoom to street-corner scale.
+        maxZoom: 15,
         duration: 1200,
       });
     } else if (!walkRoute) {

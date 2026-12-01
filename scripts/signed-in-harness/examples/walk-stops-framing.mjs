@@ -2,7 +2,8 @@
  * Every stop of the active seasonal walk: when a stop opens, its pin and its name pill must be on the
  * map and clear of the walk card, the top controls (Map/Satellite, "Show All Pins", zoom), the
  * header and the tab bar. Checks the overview beat when the walk opens, then each stop by Next, in
- * several skins (owner persona, as skins are owner-only).
+ * several skins (owner persona, as skins are owner-only). Holy Week stops must also be at street
+ * scale (SeasonalWalk.stopZoom), so its Jerusalem stops do not collapse onto one spot.
  *
  *   node scripts/signed-in-harness/run.mjs --persona owner --viewport 375x812 --script scripts/signed-in-harness/examples/walk-stops-framing.mjs
  *   ...and --viewport 1280x800. WALK=easter moves the page's clock to 2 April (Holy Week in Jerusalem);
@@ -23,6 +24,18 @@ export default async function (h) {
   const phone = (await h.evaluate(() => innerWidth)) <= 768;
 
   /** Waits for the camera to stop, then a beat for markers and the popup to settle. */
+  const zoomNow = () => h.evaluate(() => {
+    const el = document.querySelector(".maplibregl-map");
+    const key = el && Object.keys(el).find((k) => k.startsWith("__reactFiber"));
+    let f = key ? el[key] : null;
+    for (let d = 0; f && d < 60; d++, f = f.return) {
+      for (let hk = f.memoizedState, j = 0; hk && j < 200; hk = hk.next, j++) {
+        const v = hk.memoizedState;
+        if (v && typeof v === "object" && v.current && typeof v.current.getZoom === "function") return v.current.getZoom();
+      }
+    }
+    return null;
+  });
   const settle = async () => {
     for (let i = 0; i < 40; i++) {
       await h.sleep(250);
@@ -90,6 +103,11 @@ export default async function (h) {
       const step = i === 0 ? "overview + stop 1" : `stop ${i + 1}`;
       h.assert(m.pin && m.label && m.pinInside && m.labelInside && m.blocked.length === 0,
         `${step} "${m.title}": pin ${m.pin ? "shown" : "MISSING"}, label "${m.label}", inside ${m.pinInside}/${m.labelInside}${m.blocked.length ? ", " + m.blocked.join(", ") : ""}`);
+      // Holy Week's stops are a few hundred metres apart: each stop must be at street scale.
+      if (walk === "easter" && i > 0) {
+        const z = await zoomNow();
+        h.assert(z !== null && z >= 13.5, `${step}: street-scale zoom (${z?.toFixed(2)})`);
+      }
       await h.screenshot(`walk-stop-${walk}-${skin}-${h.viewport}-${String(i + 1).padStart(2, "0")}.png`);
     }
   }

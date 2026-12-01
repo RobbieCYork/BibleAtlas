@@ -53,6 +53,10 @@ export type SeasonalWalk = {
   /** Single emoji used in the invitation, the map Options row and the walk view header. */
   emoji: string;
   season: SeasonWindow;
+  /** Map zoom for each stop. Omit for the app's usual pin zoom (country scale). A walk whose stops
+   * sit a few hundred metres apart (Holy Week, all in Jerusalem) needs street scale, or every stop
+   * lands on the same spot. */
+  stopZoom?: number;
   prompt: SeasonalWalkPromptArt;
   stops: SeasonalWalkStop[];
 };
@@ -65,6 +69,8 @@ export const SEASONAL_WALKS: SeasonalWalk[] = [
     emoji: "🕊️",
     // Wide enough to cover nearly every Western and Eastern Easter date.
     season: { startMonth: 3, startDay: 15, endMonth: 4, endDay: 25 },
+    // Golgotha and the Garden Tomb are ~500 m apart: about 50px at 14, one blob at 8.5.
+    stopZoom: 14,
     prompt: {
       image: "/seasonal-walks/holy-women-at-the-tomb-bouguereau-1890.webp",
       alt: "Three women in dark cloaks at the open tomb, an angel in white light inside",

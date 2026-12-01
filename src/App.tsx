@@ -2002,6 +2002,7 @@ function App() {
               selectedPoiId={selectedPoiId}
               onSelectPoi={handleSelectPoiFromMap}
               walkRoute={walkRouteCoordinates}
+              walkStopZoom={walkOpen ? (activeWalk?.stopZoom ?? null) : null}
             />
             <LayerControls
               map={map}
