@@ -1,3 +1,4 @@
+import { applySignupChurch } from "./lib/signupChurch";
 import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import type maplibregl from "maplibre-gl";
 import type { Session } from "@supabase/supabase-js";
@@ -399,6 +400,15 @@ function App() {
   const offlineBibles = useDownloadSummary();
   const downloads = offlineBibles.ids.join();
   const readerId = session && !session.user.is_anonymous ? session.user.id : null;
+  // The optional church answer from the sign-up form, parked in the account's metadata until the
+  // first signed-in load (it survives email confirmation). Deferred so it never runs inside the
+  // auth lock.
+  const signupChurchMeta = session?.user.user_metadata?.church;
+  useEffect(() => {
+    if (!readerId || typeof signupChurchMeta !== "string") return;
+    const t = window.setTimeout(() => void applySignupChurch(readerId, { church: signupChurchMeta }), 0);
+    return () => window.clearTimeout(t);
+  }, [readerId, signupChurchMeta]);
   useEffect(() => {
     if (!offlineBibles.ready || !offlineBibles.storageAvailable) return;
     if (!downloads || !isRememberMe()) {

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { SIGNUP_CHURCH_MAX } from "../lib/signupChurch";
 import { supabase, setRememberMe } from "../lib/supabase";
 import Icon from "./Icon";
 import SocialLinks from "./SocialLinks";
@@ -110,6 +111,7 @@ export default function AuthGate() {
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [displayName, setDisplayName] = useState("");
+  const [church, setChurch] = useState("");
   const [rememberMe, setRememberMeChecked] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [info, setInfo] = useState<string | null>(null);
@@ -263,7 +265,7 @@ export default function AuthGate() {
         const { data, error: err } = await supabase.auth.signUp({
           email,
           password,
-          options: { emailRedirectTo: window.location.origin, data: { display_name: trimmedName } },
+          options: { emailRedirectTo: window.location.origin, data: { display_name: trimmedName, ...(church.trim() ? { church: church.trim().slice(0, SIGNUP_CHURCH_MAX) } : {}) } },
         });
         if (err) throw err;
         // Supabase deliberately doesn't return an error for signing up with an email that's already
@@ -496,6 +498,21 @@ export default function AuthGate() {
                       Forgot password?
                     </button>
                   </div>
+                )}
+                {mode === "signup" && (
+                  <>
+                    <input
+                      type="text"
+                      name="church"
+                      placeholder="Church you attend (optional)"
+                      aria-label="Church you attend (optional)"
+                      value={church}
+                      onChange={(e) => setChurch(e.target.value)}
+                      maxLength={SIGNUP_CHURCH_MAX}
+                      autoComplete="off"
+                    />
+                    <p className="auth-gate-church-note">Only your friends see this. Change it anytime in your profile.</p>
+                  </>
                 )}
                 <button type="submit" className="auth-gate-submit" disabled={loading}>
                   {loading ? "…" : mode === "login" ? "Log In" : mode === "signup" ? "Create Free Account" : "Send Reset Link"}

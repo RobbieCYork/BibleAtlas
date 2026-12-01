@@ -876,3 +876,15 @@
 :root[data-theme="light"] .auth-gate-free-card {
   color: #8a5e12;
 }
+
+.auth-gate-church-note {
+  margin: -2px 0 0;
+  font-family: var(--sans);
+  font-size: calc(12px * var(--tsz, 1));
+  line-height: 1.4;
+  color: #d6c7a8;
+}
+
+:root[data-theme="light"] .auth-gate-church-note {
+  color: #6e5f48;
+}

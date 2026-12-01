@@ -41,7 +41,7 @@ export const LEGAL_CONTACT_EMAIL = "admin@capstonebible.com";
 // per field. It is untrue before 060 is applied, so the branch carrying it ships only after 060 —
 // and PRIVACY_EFFECTIVE_DATE moves to that ship date in the same commit if it is not today.
 export const TERMS_EFFECTIVE_DATE = "November 30, 2026";
-export const PRIVACY_EFFECTIVE_DATE = "November 30, 2026";
+export const PRIVACY_EFFECTIVE_DATE = "December 1, 2026";
 
 export interface LegalSection {
   heading: string;
@@ -255,7 +255,7 @@ export const PRIVACY_POLICY: LegalDocument = {
       heading: "2. What we collect",
       body: [
         "**Account information.** Your email address and password when you sign up, and the display name you choose. Your password is handled by our authentication provider (Supabase) and stored only in hashed form — we never see it. We also keep the date your account was created and when you last signed in.",
-        "**Profile information — all optional.** A profile photo, church and church website, favourite verse, bio, city, birthday, relationship status, hobbies, work experience, education, favourite music, TV shows, films and sports teams, links to your social-media accounts, and who you have chosen to show each of these to.",
+        "**Profile information — all optional.** A profile photo, the name of the church you attend (which you can add when you sign up or later), its website, favourite verse, bio, city and state or region, birthday, relationship status, hobbies, work experience, education, favourite music, TV shows, films and sports teams, links to your social-media accounts, and who you have chosen to show each of these to.",
         "**Your phone number — optional.** If you add a mobile number, we store it scrambled (as a keyed hash), only so that someone who already has your number can find your account. It is never shown to anyone, including our team. If you choose to show it to your friends, we also keep an encrypted copy that only your accepted friends can see; switching back to **Only me** deletes that copy straight away. Removing your number deletes both.",
         "**Your Bible study.** Notes on passages (including the verses and text you quoted), highlights, tags, sermon notes (title, speaker, Scripture reference, your notes, and any photographs you add), prayer-list items and whether you have marked them answered, your reading position, the chapters you mark as read, your reading-plan progress, and how many seconds you spend reading each day.",
         "**Social activity.** Friend requests and friendships; posts (text, photos, videos, and friends you tag); comments; direct messages to friends (including when they were read, and messages you pin); groups you create or join, join requests, and group messages; the people you block and the content you hide.",
@@ -271,7 +271,7 @@ export const PRIVACY_POLICY: LegalDocument = {
       body: [
         [
           "**To provide the Service:** to create and secure your account, save your study material, show your content to the people you share it with, deliver messages, and run games.",
-          "**To communicate with you:** to send account emails — confirming your address and resetting your password — and to answer you when you write to us. We do not send marketing email.",
+          "**To communicate with you:** to send account emails — confirming your address and resetting your password — and to answer you when you write to us. If you choose to share your church name, church website or city and state or region, we may also use them to understand our community and to send you updates we think are relevant to you. You can change or remove those details in My Profile at any time. We never sell them.",
           "**To keep people safe:** to review reports, remove content that breaks our [Terms of Service](/terms), and enforce blocks.",
           "**To improve the Service:** to understand which features are used, find and fix problems, and decide what to build next.",
           "**To meet legal obligations:** to respond to lawful requests and protect our rights and the rights and safety of others.",
