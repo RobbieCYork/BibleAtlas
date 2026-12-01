@@ -7,7 +7,7 @@
  *        --script scripts/signed-in-harness/examples/settings-contrast.mjs --out <dir>
  */
 const PREFIX = process.env.SHOT_PREFIX || "after";
-const SKINS = ["default", "sticker", "clarity", "midnight", "sage", "skyreader", "trailhead", "highlighter", "slate", "dark"];
+const SKINS = ["default", "sticker", "clarity", "midnight", "sage", "skyreader", "trailhead", "highlighter", "slate", "dark", "kapow", "doodle", "outpost", "linen"];
 const CATS = {
   settings: {
     select: ".settings-root #myprofile-theme",

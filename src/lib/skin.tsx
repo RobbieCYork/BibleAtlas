@@ -34,7 +34,8 @@ import { supabase, storedSession } from "./supabase";
  * Dark is a Theme of its own (`plain`: the app's own dark palette, no data-skin).
  * ========================================================================== */
 
-export type SkinId = "sticker" | "clarity" | "midnight" | "sage" | "skyreader" | "trailhead" | "highlighter" | "slate" | "dark";
+export type SkinId = "sticker" | "clarity" | "midnight" | "sage" | "skyreader" | "trailhead" | "highlighter" | "slate" | "dark"
+  | "kapow" | "doodle" | "outpost" | "linen";
 export type SkinChoice = SkinId | "default";
 
 export interface SkinDef {
@@ -112,12 +113,18 @@ export const SKINS: ReadonlyArray<SkinDef> = [
     swatch: ["#14110E", "#E5B355", "#93A2E8"],
     plain: true,
   },
+  /* Kapow, Doodle, Outpost, Linen (skins-unique.css): each changes shapes, type, pins, clusters and
+   * the map popup, not only colours. */
+  { id: "kapow", label: "Kapow", blurb: "Comic-book ink, halftone dots, star-badge pins. Light.", mode: "light", swatch: ["#E11D2A", "#FFD400", "#00AEEF"] },
+  { id: "doodle", label: "Doodle", blurb: "Scrapbook paper, washi tape, heart pins. Light.", mode: "light", swatch: ["#FFD3E6", "#C2185B", "#E5DBFF"] },
+  { id: "outpost", label: "Outpost", blurb: "Field journal: kraft, stencil type, brass and olive. Light.", mode: "light", swatch: ["#CDB68E", "#4A5A23", "#B08D3C"] },
+  { id: "linen", label: "Linen", blurb: "Editorial serif, linen and pressed botanicals. Light.", mode: "light", swatch: ["#EFE8DE", "#8A3A47", "#7D8B6A"] },
 ];
 
 const STORAGE_KEY = "app-skin";
 
 function isSkinId(v: unknown): v is SkinId {
-  return v === "sticker" || v === "clarity" || v === "midnight" || v === "sage" || v === "skyreader" || v === "trailhead" || v === "highlighter" || v === "slate" || v === "dark";
+  return typeof v === "string" && SKINS.some((s) => s.id === v);
 }
 
 function readStored(): SkinChoice {
@@ -206,6 +213,30 @@ export function useActiveSkin(): SkinDef | null {
 
 const FONT_LINK_ID = "skin-fonts";
 let appliedPlain = false;
+const DEFS_ID = "skin-svg-defs";
+
+/* SVG filters a skin can reference from CSS with `filter: url(#…)`. A CSS filter can only point at a
+ * filter in the same document, so they are mounted while a skin is active and removed with it.
+ *   sk-wobble  hand-drawn jitter for line icons (Doodle). */
+const SVG_DEFS = `<filter id="sk-wobble" x="-10%" y="-10%" width="120%" height="120%">
+  <feTurbulence type="fractalNoise" baseFrequency="0.06" numOctaves="2" seed="7" result="n"/>
+  <feDisplacementMap in="SourceGraphic" in2="n" scale="1.6" xChannelSelector="R" yChannelSelector="G"/>
+</filter>`;
+
+function mountDefs() {
+  if (document.getElementById(DEFS_ID)) return;
+  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  svg.id = DEFS_ID;
+  svg.setAttribute("aria-hidden", "true");
+  svg.setAttribute("width", "0");
+  svg.setAttribute("height", "0");
+  svg.style.position = "absolute";
+  svg.style.width = "0";
+  svg.style.height = "0";
+  svg.style.overflow = "hidden";
+  svg.innerHTML = `<defs>${SVG_DEFS}</defs>`;
+  document.body.appendChild(svg);
+}
 
 /** Mounts once, renders nothing. Applies / removes data-skin, the skin's fonts and its theme mode. */
 export function SkinController() {
@@ -216,6 +247,7 @@ export function SkinController() {
     const clearSkin = () => {
       if (root.hasAttribute("data-skin")) root.removeAttribute("data-skin");
       document.getElementById(FONT_LINK_ID)?.remove();
+      document.getElementById(DEFS_ID)?.remove();
     };
     if (!skin) {
       // Default look is light. Touch nothing unless a skin (or Dark) was actually applied, so the first
@@ -239,6 +271,7 @@ export function SkinController() {
         document.head.appendChild(link);
       }
       link.href = "/fonts/skins.css";
+      mountDefs();
       root.setAttribute("data-skin", skin.id);
     }
     const pin = () => {

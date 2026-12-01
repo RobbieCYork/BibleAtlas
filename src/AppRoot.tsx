@@ -18,6 +18,8 @@ import { SkinController } from "./lib/skin";
 import { installScreenCapture } from "./lib/screenCapture";
 // Skins (every signed-in reader). Must load AFTER App.css (imported via App above) so its overrides win ties.
 import "./skins.css";
+// Kapow, Doodle, Outpost and Linen. Same scoping rules as skins.css.
+import "./skins-unique.css";
 // Photographs behind the bare landing screens. After skins.css for the same reason.
 import "./pageBackgrounds.css";
 

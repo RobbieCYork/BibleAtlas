@@ -7,7 +7,7 @@
  * It also PRINTS (does not assert) two layout facts: the gap under the phone's bottom bar, and the rule
  * between the "Back Up My Data" text and its button.
  */
-const THEMES = { default: "Default", sticker: "Sticker Pop", clarity: "Clarity", midnight: "Midnight Signal", sage: "Sage Study", skyreader: "Sky Reader", trailhead: "Trailhead", highlighter: "Highlighter", slate: "Slate", dark: "Dark" };
+const THEMES = { default: "Default", sticker: "Sticker Pop", clarity: "Clarity", midnight: "Midnight Signal", sage: "Sage Study", skyreader: "Sky Reader", trailhead: "Trailhead", highlighter: "Highlighter", slate: "Slate", dark: "Dark", kapow: "Kapow", doodle: "Doodle", outpost: "Outpost", linen: "Linen" };
 const isPhone = (h) => h.evaluate(() => window.innerWidth <= 768);
 async function openSettings(h) {
   await h.click('[aria-label="Settings and account"]'); await h.sleep(300);
