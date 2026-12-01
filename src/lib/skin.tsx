@@ -33,7 +33,7 @@ import { supabase, storedSession } from "./supabase";
  * dark, the others light) and puts the reader's own choice back the moment the skin goes.
  * ========================================================================== */
 
-export type SkinId = "sticker" | "clarity" | "midnight" | "sage" | "skyreader" | "trailhead" | "highlighter";
+export type SkinId = "sticker" | "clarity" | "midnight" | "sage" | "skyreader" | "trailhead" | "highlighter" | "slate";
 export type SkinChoice = SkinId | "default";
 
 export interface SkinDef {
@@ -94,12 +94,19 @@ export const SKINS: ReadonlyArray<SkinDef> = [
     mode: "light",
     swatch: ["#F2F4FA", "#3338C9", "#FFE45C"],
   },
+  {
+    id: "slate",
+    label: "Slate",
+    blurb: "Cool granite grey and deep navy. Light.",
+    mode: "light",
+    swatch: ["#EEF0F2", "#1F4A7A", "#8A3D1C"],
+  },
 ];
 
 const STORAGE_KEY = "app-skin";
 
 function isSkinId(v: unknown): v is SkinId {
-  return v === "sticker" || v === "clarity" || v === "midnight" || v === "sage" || v === "skyreader" || v === "trailhead" || v === "highlighter";
+  return v === "sticker" || v === "clarity" || v === "midnight" || v === "sage" || v === "skyreader" || v === "trailhead" || v === "highlighter" || v === "slate";
 }
 
 function readStored(): SkinChoice {
