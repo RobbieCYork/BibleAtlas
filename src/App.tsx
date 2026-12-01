@@ -44,6 +44,7 @@ import GameView from "./components/GameView";
 import type { GameArticleTarget } from "./lib/gameArticles";
 import BackButton from "./components/BackButton";
 import DisplayNameGate from "./components/DisplayNameGate";
+import { adoptGoogleDisplayName, isGoogleUser } from "./lib/googleSignIn";
 import ResetPasswordGate from "./components/ResetPasswordGate";
 import AuthGate from "./components/AuthGate";
 import { supabase, setRememberMe, storedSession, isRememberMe } from "./lib/supabase";
@@ -807,8 +808,14 @@ function App() {
         // behind a prompt they have already answered. maybeSingle() keeps the two apart: 0 rows is
         // data:null with error:null, a failed request has error set. On a failed request, leave the
         // app alone rather than blocking it on a guess.
-        if (!error) setNeedsDisplayName(!(data as { display_name: string | null } | null)?.display_name);
-        setDisplayNameCheckedFor(session.user.id);
+        const missing = !error && !(data as { display_name: string | null } | null)?.display_name;
+        // A first-time Google account arrives without a display name; take it from Google's name
+        // before DisplayNameGate would have to ask for it (lib/googleSignIn.ts).
+        const adopted = missing ? adoptGoogleDisplayName(session.user) : Promise.resolve(false);
+        return adopted.then((ok) => {
+          if (!error) setNeedsDisplayName(missing && !ok);
+          setDisplayNameCheckedFor(session.user.id);
+        });
       });
   }, [session]);
 
@@ -2350,7 +2357,7 @@ function App() {
       )}
       {/* After the tour, never over it: waits until the tour has been shown (its local mark) and is closed. */}
       {tourReady && !tourOpen && !walkPromptOpen && session && !session.user.is_anonymous && churchCardDue(session.user) && (
-        <ChurchDetailsCard userId={session.user.id} metadataSeen={session.user.user_metadata?.church_card_seen_at} />
+        <ChurchDetailsCard userId={session.user.id} metadataSeen={session.user.user_metadata?.church_card_seen_at} askChurch={isGoogleUser(session.user)} />
       )}
       {tourOpen && (
         <WelcomeTour

@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { supabase } from "../lib/supabase";
 import { normalizeChurchWebsite } from "../lib/churchWebsite";
+import { SIGNUP_CHURCH_MAX } from "../lib/signupChurch";
 import "./ChurchDetailsCard.css";
 
 export const CHURCH_CARD_SEEN_KEY = "church_card_seen_at";
@@ -21,8 +22,19 @@ const readLocal = (userId: string) => {
  * church visibility) and location as "City, State" (Only me by default). An existing value is
  * never overwritten. No migration.
  */
-export default function ChurchDetailsCard({ userId, metadataSeen }: { userId: string; metadataSeen: unknown }) {
+export default function ChurchDetailsCard({
+  userId,
+  metadataSeen,
+  askChurch = false,
+}: {
+  userId: string;
+  metadataSeen: unknown;
+  /** A Google sign-up skips the form that asks for a church name, so for them the card asks for it too. */
+  askChurch?: boolean;
+}) {
   const [show, setShow] = useState(false);
+  const [churchName, setChurchName] = useState("");
+  const [hasChurch, setHasChurch] = useState(true);
   const [website, setWebsite] = useState("");
   const [city, setCity] = useState("");
   const [region, setRegion] = useState("");
@@ -41,10 +53,13 @@ export default function ChurchDetailsCard({ userId, metadataSeen }: { userId: st
       .single()
       .then(({ data }) => {
         const row = data as { church: string | null; church_website: string | null; location: string | null } | null;
-        if (!alive || !row?.church?.trim()) return;
+        if (!alive || !row) return;
+        const hasC = !!row.church?.trim();
+        if (!hasC && !askChurch) return;
         const w = !!row.church_website?.trim();
         const l = !!row.location?.trim();
-        if (w && l) return;
+        if (w && l && hasC) return;
+        setHasChurch(hasC);
         setHasWebsite(w);
         setHasLocation(l);
         setShow(true);
@@ -60,12 +75,13 @@ export default function ChurchDetailsCard({ userId, metadataSeen }: { userId: st
     return () => {
       alive = false;
     };
-  }, [userId, metadataSeen]);
+  }, [userId, metadataSeen, askChurch]);
 
   if (!show) return null;
 
   const save = async () => {
     const update: Record<string, string> = {};
+    if (!hasChurch && churchName.trim()) update.church = churchName.trim().slice(0, SIGNUP_CHURCH_MAX);
     if (!hasWebsite && website.trim()) {
       const domain = normalizeChurchWebsite(website);
       if (!domain) {
@@ -95,6 +111,18 @@ export default function ChurchDetailsCard({ userId, metadataSeen }: { userId: st
       <div className="church-card">
         <h2 id="church-card-title">Tell us about your church</h2>
         <p className="church-card-sub">All optional. You can add or change these later in My Profile.</p>
+        {!hasChurch && (
+          <label>
+            Church you attend
+            <input
+              type="text"
+              autoComplete="off"
+              maxLength={SIGNUP_CHURCH_MAX}
+              value={churchName}
+              onChange={(e) => setChurchName(e.target.value)}
+            />
+          </label>
+        )}
         {!hasWebsite && (
           <label>
             Church website

@@ -40,7 +40,7 @@ export const PERSONAS = {
  * by itself only in a check that asks for a new one: backend.setAccount({ createdAt }). */
 export const EXISTING_ACCOUNT_CREATED_AT = "2026-10-01T00:00:00Z";
 
-/** `account`: this run's changes to the auth user, { createdAt, metadata }. */
+/** `account`: this run's changes to the auth user, { createdAt, metadata, provider }. */
 export function personaUser(p, account = {}) {
   const now = new Date().toISOString();
   const createdAt = account.createdAt ?? EXISTING_ACCOUNT_CREATED_AT;
@@ -51,7 +51,7 @@ export function personaUser(p, account = {}) {
     email: p.email ?? undefined,
     email_confirmed_at: p.anonymous ? undefined : now,
     phone: "",
-    app_metadata: { provider: p.anonymous ? "anonymous" : "email", providers: [p.anonymous ? "anonymous" : "email"] },
+    app_metadata: (() => { const pr = account.provider ?? (p.anonymous ? "anonymous" : "email"); return { provider: pr, providers: [pr] }; })(),
     user_metadata: { ...(p.name ? { display_name: p.name } : {}), ...account.metadata },
     identities: [],
     created_at: createdAt,

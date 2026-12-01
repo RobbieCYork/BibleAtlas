@@ -306,11 +306,12 @@ export function createBackend({ persona, overrides = {} }) {
     },
     /** Change the current persona's auth account: { createdAt, metadata (replaces), failUpdates }.
      * The browser sees it after h.asPersona(h.persona) issues the session again. */
-    setAccount: ({ createdAt, metadata, failUpdates } = {}) => {
+    setAccount: ({ createdAt, metadata, failUpdates, provider } = {}) => {
       const a = account(me);
       if (createdAt !== undefined) a.createdAt = createdAt;
       if (metadata !== undefined) a.metadata = { ...metadata };
       if (failUpdates !== undefined) a.failUpdates = failUpdates;
+      if (provider !== undefined) a.provider = provider;
     },
     /** The current persona's auth user metadata, as the fake holds it. */
     get accountMetadata() { return me ? { ...account(me).metadata } : null; },
