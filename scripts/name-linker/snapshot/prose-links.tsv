@@ -31,6 +31,7 @@ bookIntro.manuscripts|book-intro:2 Thessalonians|d43dd2fa38	111	Paul	paul-of-tar
 bookIntro.manuscripts|book-intro:Acts|8ee863c551	27	Luke	luke-evangelist
 bookIntro.manuscripts|book-intro:Acts|b9719fb3c8	37	Luke	luke-evangelist
 bookIntro.manuscripts|book-intro:Acts|b9719fb3c8	88	Theophilus	theophilus
+bookIntro.manuscripts|book-intro:Amos|d39837b625	250	Jonah	jonah
 bookIntro.manuscripts|book-intro:Colossians|c4c9f18ff7	36	Philemon	philemon
 bookIntro.manuscripts|book-intro:Daniel|3035d1a370	13	Daniel	daniel
 bookIntro.manuscripts|book-intro:Daniel|a4bbd6df59	22	Daniel	daniel
@@ -64,20 +65,22 @@ bookIntro.manuscripts|book-intro:Jeremiah|4a54bf410f	13	Jeremiah	jeremiah
 bookIntro.manuscripts|book-intro:Jeremiah|56ae0d2838	255	Jeremiah	jeremiah
 bookIntro.manuscripts|book-intro:Jeremiah|5e2667b1c3	231	Jeremiah	jeremiah
 bookIntro.manuscripts|book-intro:Jeremiah|96be30e4b2	149	Jeremiah	jeremiah
-bookIntro.manuscripts|book-intro:Jeremiah|bf24314589	231	Jeremiah	jeremiah
+bookIntro.manuscripts|book-intro:Jeremiah|b5b14cee5f	150	Jeremiah	jeremiah
+bookIntro.manuscripts|book-intro:Jeremiah|b5b14cee5f	416	Jeremiah	jeremiah
 bookIntro.manuscripts|book-intro:Job|48b2190ffb	302	Job	job
 bookIntro.manuscripts|book-intro:Job|48b2190ffb	578	Abraham	abraham
 bookIntro.manuscripts|book-intro:Job|5f06549c69	42	Job	job
 bookIntro.manuscripts|book-intro:Job|e58fc36d60	131	Job	job
 bookIntro.manuscripts|book-intro:Job|e58fc36d60	49	Job	job
 bookIntro.manuscripts|book-intro:Joel|ed18955cb7	47	Peter	simon-peter
-bookIntro.manuscripts|book-intro:John|9ec388e995	75	Luke	luke-evangelist
+bookIntro.manuscripts|book-intro:John|1acdda91d4	136	Luke	luke-evangelist
 bookIntro.manuscripts|book-intro:Jonah|5883790f8c	64	Jesus	jesus-of-nazareth
 bookIntro.manuscripts|book-intro:Jonah|5883790f8c	90	Jonah	jonah
 bookIntro.manuscripts|book-intro:Jonah|94c8c4ae42	0	Jonah	jonah
 bookIntro.manuscripts|book-intro:Jonah|c41e746933	0	Jonah	jonah
+bookIntro.manuscripts|book-intro:Jonah|dc25fd17c4	156	Jonah	jonah
+bookIntro.manuscripts|book-intro:Joshua|8b8b2a4235	317	Joshua	joshua
 bookIntro.manuscripts|book-intro:Joshua|98cb49a416	32	Joshua	joshua
-bookIntro.manuscripts|book-intro:Joshua|dc747cb841	317	Joshua	joshua
 bookIntro.manuscripts|book-intro:Joshua|dca8e89bad	13	Joshua	joshua
 bookIntro.manuscripts|book-intro:Joshua|e026f5e136	557	Joshua	joshua
 bookIntro.manuscripts|book-intro:Jude|48ca81bd3b	69	Moses	moses
@@ -94,7 +97,6 @@ bookIntro.manuscripts|book-intro:Luke|2346fea3c5	458	Luke	luke-evangelist
 bookIntro.manuscripts|book-intro:Luke|4682dc5370	0	Luke	luke-evangelist
 bookIntro.manuscripts|book-intro:Luke|4682dc5370	50	Luke	luke-evangelist
 bookIntro.manuscripts|book-intro:Luke|4682dc5370	91	Theophilus	theophilus
-bookIntro.manuscripts|book-intro:Luke|b91968616d	104	Luke	luke-evangelist
 bookIntro.manuscripts|book-intro:Luke|e0c7fe36d1	83	Luke	luke-evangelist
 bookIntro.manuscripts|book-intro:Malachi|f7dba134d6	126	John the Baptist	john-the-baptist
 bookIntro.manuscripts|book-intro:Malachi|f7dba134d6	59	Elijah	elijah
@@ -116,6 +118,7 @@ bookIntro.manuscripts|book-intro:Matthew|6a0957b3ac	34	Mark	john-mark
 bookIntro.manuscripts|book-intro:Matthew|6a0957b3ac	44	Luke	luke-evangelist
 bookIntro.manuscripts|book-intro:Matthew|6a0957b3ac	816	Luke	luke-evangelist
 bookIntro.manuscripts|book-intro:Matthew|a3a0662d50	42	Matthew	matthew-levi
+bookIntro.manuscripts|book-intro:Micah|a722378f8a	187	Jonah	jonah
 bookIntro.manuscripts|book-intro:Micah|e6888bfadb	95	Jesus	jesus-of-nazareth
 bookIntro.manuscripts|book-intro:Nehemiah|0888454258	0	Ezra	ezra
 bookIntro.manuscripts|book-intro:Nehemiah|0888454258	9	Nehemiah	nehemiah
@@ -124,10 +127,12 @@ bookIntro.manuscripts|book-intro:Nehemiah|87d7709327	76	Ezra	ezra
 bookIntro.manuscripts|book-intro:Nehemiah|cc16c71cee	241	Nehemiah	nehemiah
 bookIntro.manuscripts|book-intro:Numbers|f3c1e48471	187	Balaam son of Beor	balaam
 bookIntro.manuscripts|book-intro:Numbers|f3c1e48471	5	Balaam	balaam
+bookIntro.manuscripts|book-intro:Obadiah|c1997355ab	210	Jonah	jonah
 bookIntro.manuscripts|book-intro:Philemon|21701aa412	0	Philemon	philemon
 bookIntro.manuscripts|book-intro:Philemon|21701aa412	490	Philemon	philemon
 bookIntro.manuscripts|book-intro:Philemon|f895a7489c	0	Philemon	philemon
 bookIntro.manuscripts|book-intro:Psalms|a3d52effad	474	David	david
+bookIntro.manuscripts|book-intro:Romans|f0e87ab437	282	Philemon	philemon
 bookIntro.manuscripts|book-intro:Ruth|35688bdfb6	49	Ruth	ruth
 bookIntro.manuscripts|book-intro:Ruth|a106b6ea8d	13	Ruth	ruth
 bookIntro.manuscripts|book-intro:Ruth|a8efcb5323	8	Ruth	ruth
