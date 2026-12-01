@@ -1,6 +1,7 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { supabase } from "./supabase";
 import { fetchCurrentRole, hasRoleAtLeast } from "./reportsApi";
+import { wipePaidCopies } from "./articleBodyWipe";
 import { BODY_HASH_KEY, type ArticleBody, type ArticleKind } from "./articleBodySpec";
 
 /* ============================================================================
@@ -173,14 +174,8 @@ function writeDevice(key: string, value: Cached) {
 }
 
 export function clearDeviceCache() {
-  try {
-    for (const k of readIndex()) localStorage.removeItem(CACHE_PREFIX + k);
-    localStorage.removeItem(CACHE_INDEX);
-    // Member trivia and the last games answer (lib/gamesAccess.ts) follow the same rule.
-    for (const k of Object.keys(localStorage)) if (k.startsWith("games-access-v1:")) localStorage.removeItem(k);
-  } catch {
-    /* nothing to clear */
-  }
+  // Bodies, the index, member trivia and the last games answer (lib/gamesAccess.ts).
+  wipePaidCopies();
 }
 
 /* --------------------------------------------------------------------------

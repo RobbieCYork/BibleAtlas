@@ -4,6 +4,7 @@ import './index.css'
 import './lib/viewportHeight'
 import { TextSizeProvider } from './lib/textSize.tsx'
 import { startUpdateChecks } from './lib/updateCheck'
+import { wipePaidCopies } from './lib/articleBodyWipe'
 import { storedSession, supabase } from './lib/supabase'
 import { startAnalytics } from './lib/analytics'
 import AuthGate from './components/AuthGate'
@@ -136,6 +137,8 @@ function Boot({ startOnLanding }: { startOnLanding: boolean }) {
 }
 
 const startOnLanding = landingOnly()
+// No session on this device: no paid article text or member trivia stays on it (sql/061).
+if (startOnLanding) wipePaidCopies()
 if (!startOnLanding) void loadApp().catch(() => {})
 
 createRoot(document.getElementById('root')!).render(
