@@ -186,7 +186,15 @@ export default function LayerControls({
       {!minimized && (
         <>
           {seasonalWalk && (
-            <button type="button" className="layer-walk-start" onClick={seasonalWalk.onOpen}>
+            <button
+              type="button"
+              className="layer-walk-start"
+              onClick={() => {
+                // Fold Options away so it does not sit over the walk's first stops.
+                setMinimized(true);
+                seasonalWalk.onOpen();
+              }}
+            >
               <span aria-hidden="true">{seasonalWalk.emoji}</span>
               <span>
                 Seasonal walk: <strong>{seasonalWalk.title}</strong>
