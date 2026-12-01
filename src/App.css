@@ -15323,3 +15323,15 @@ img.sn-image,
   padding-bottom: 0;
   border-bottom: none;
 }
+
+/* --- Utility pages read at the app's reading scale ---
+ * Settings, My Profile and the Admin Console sheets drew their type at 11-14px (labels 13, helper
+ * text 12, selects 14) beside a reading page whose scripture is 17-21px, so the same app read as two
+ * sizes. Every font-size in them is `calc(<n>px * var(--tsz, 1))`, so one factor on --tsz lifts the
+ * whole page together and the Text Size setting still multiplies it (--text-scale 0.8 ... 1.8).
+ * About keeps its own, already larger, type. The header is not touched: it renders identically on
+ * every page (23px wordmark, same --tsz). */
+.myprofile-root:not(.about-root),
+.auth-admin-sheet {
+  --tsz: calc(var(--text-scale, 1) * 1.2);
+}
