@@ -1,3 +1,4 @@
+import { normalizeChurchWebsite } from "../lib/churchWebsite";
 import { useEffect, useRef, useState } from "react";
 import Chevron from "./Chevron";
 import { supabase, formatJoinDate, type Profile } from "../lib/supabase";
@@ -325,7 +326,7 @@ function MyProfileControl({
       .update({
         display_name: trimmedName,
         church: draft.church.trim() || null,
-        church_website: draft.churchWebsite.trim() || null,
+        church_website: draft.churchWebsite.trim() ? normalizeChurchWebsite(draft.churchWebsite) ?? draft.churchWebsite.trim() : null,
         favorite_verse: draft.favoriteVerse.trim() || null,
         bio: draft.bio.trim() || null,
         // Legacy booleans only while the three-level settings do not exist yet (sql/060).

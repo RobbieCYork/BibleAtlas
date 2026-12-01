@@ -1,4 +1,6 @@
 import { applySignupChurch } from "./lib/signupChurch";
+import ChurchDetailsCard from "./components/ChurchDetailsCard";
+import { seenStorageKey as tourSeenStorageKey, AUTO_WINDOW_DAYS } from "./lib/welcomeTourSeen";
 import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import type maplibregl from "maplibre-gl";
 import type { Session } from "@supabase/supabase-js";
@@ -128,6 +130,17 @@ const SOCIAL_DEFAULT_ORIGIN: SocialOrigin = {
   panel: "bible",
   evicted: null,
 };
+
+/** Only a new account that has already been through the welcome tour on this device. */
+function churchCardDue(user: { id: string; created_at: string }): boolean {
+  const age = Date.now() - Date.parse(user.created_at);
+  if (!(age < AUTO_WINDOW_DAYS * 86_400_000)) return false;
+  try {
+    return !!localStorage.getItem(tourSeenStorageKey(user.id));
+  } catch {
+    return false;
+  }
+}
 
 function App() {
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -2331,6 +2344,10 @@ function App() {
           onNever={() => answerWalkPrompt("never")}
           onClose={() => answerWalkPrompt("close")}
         />
+      )}
+      {/* After the tour, never over it: waits until the tour has been shown (its local mark) and is closed. */}
+      {tourReady && !tourOpen && !walkPromptOpen && session && !session.user.is_anonymous && churchCardDue(session.user) && (
+        <ChurchDetailsCard userId={session.user.id} metadataSeen={session.user.user_metadata?.church_card_seen_at} />
       )}
       {tourOpen && (
         <WelcomeTour
