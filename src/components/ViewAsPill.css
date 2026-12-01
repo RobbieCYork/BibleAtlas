@@ -1,0 +1,79 @@
+/* ViewAsPill.tsx and the Paywall tab's controls. Tokens only. */
+
+.view-as-pill {
+  position: fixed;
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: calc(var(--safe-bottom, 0px) + 76px);
+  z-index: 3000;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: calc(100vw - 32px);
+  box-sizing: border-box;
+  padding: 5px 5px 5px 14px;
+  border: 1px solid var(--accent);
+  border-radius: 999px;
+  background: var(--panel-bg);
+  color: var(--text-h);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.28);
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+@media (min-width: 900px) {
+  .view-as-pill {
+    bottom: calc(var(--safe-bottom, 0px) + 20px);
+  }
+}
+
+.view-as-pill-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+}
+
+.view-as-pill-btn {
+  flex: none;
+  min-height: 32px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--accent-contrast);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.view-as-pill-btn--quiet {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  padding: 0;
+  background: transparent;
+  color: var(--accent);
+}
+
+/* The console is where the view is changed; the pill would only cover its controls there. */
+body:has(.auth-admin-sheet) .view-as-pill {
+  display: none;
+}
+
+.paywall-flip {
+  align-self: flex-start;
+  min-height: 40px;
+  padding: 0 16px;
+  border: 1px solid var(--accent);
+  border-radius: 8px;
+  background: var(--accent-bg);
+  color: var(--text-h);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.admin-view-as .release-view-option {
+  min-height: 40px;
+}

@@ -1,4 +1,7 @@
 import type { PointOfInterest } from "../data/types";
+import ArticleBodyGate from "./ArticleBodyGate";
+import { bundleHashOf, useArticleBody } from "../lib/articleBodies";
+import { mergeBody } from "../lib/articleBodySpec";
 import { DigDeeper, Snapshot } from "./ArticleSections";
 import LinkedVerseText from "./LinkedVerseText";
 import ReflectionPrompt from "./ReflectionPrompt";
@@ -29,7 +32,7 @@ interface PoiPanelProps {
 }
 
 export default function PoiPanel({
-  poi,
+  poi: headerPointOfInterest,
   onBack,
   onClose,
   onSelectLocation,
@@ -40,6 +43,10 @@ export default function PoiPanel({
   expand,
   style,
 }: PoiPanelProps) {
+  // The bundle holds only the header (lib/articleBodySpec.ts); the body is fetched, entitlement-checked,
+  // from get_article_body() (sql/061). Called before the early return: hooks run on every render.
+  const bodyState = useArticleBody("site", headerPointOfInterest?.id, bundleHashOf(headerPointOfInterest));
+  const poi = headerPointOfInterest && bodyState.status === "ready" ? mergeBody(headerPointOfInterest, bodyState.body) : headerPointOfInterest;
   if (!poi) return null;
 
   return (
@@ -64,6 +71,10 @@ export default function PoiPanel({
         View modern location on Google Maps ↗
       </a>
 
+      {/* Everything from here down is the article body: members only (sql/061). */}
+      <ArticleBodyGate state={bodyState}>
+        {() => (
+          <>
       <ProfileAudioPlayer kind="poi" id={poi.id} />
 
       <Snapshot>
@@ -137,6 +148,9 @@ export default function PoiPanel({
         </div>
       )}
       <ArticleReadToggle kind="site" id={poi.id} />
+          </>
+        )}
+      </ArticleBodyGate>
     </div>
   );
 }

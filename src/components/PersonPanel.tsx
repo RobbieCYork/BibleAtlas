@@ -1,4 +1,7 @@
 import type { Person } from "../data/types";
+import ArticleBodyGate from "./ArticleBodyGate";
+import { bundleHashOf, useArticleBody } from "../lib/articleBodies";
+import { mergeBody } from "../lib/articleBodySpec";
 import VerseList from "./VerseList";
 import { DigDeeper, Snapshot } from "./ArticleSections";
 import LinkedVerseText from "./LinkedVerseText";
@@ -46,7 +49,7 @@ const LIFESPAN_CERTAINTY_BADGES: Record<NonNullable<Person["lifespanCertainty"]>
 };
 
 export default function PersonPanel({
-  person,
+  person: headerPerson,
   onBack,
   onClose,
   onSelectVerse,
@@ -58,6 +61,10 @@ export default function PersonPanel({
   expand,
   style,
 }: PersonPanelProps) {
+  // The bundle holds only the header (lib/articleBodySpec.ts); the body is fetched, entitlement-checked,
+  // from get_article_body() (sql/061). Called before the early return: hooks run on every render.
+  const bodyState = useArticleBody("person", headerPerson?.id, bundleHashOf(headerPerson));
+  const person = headerPerson && bodyState.status === "ready" ? mergeBody(headerPerson, bodyState.body) : headerPerson;
   if (!person) return null;
 
   // Only a real likeness is ever shown (data/personLikeness.ts).
@@ -103,6 +110,10 @@ export default function PersonPanel({
       {person.alternateNames && person.alternateNames.length > 0 && (
         <p className="alt-names">Also called: {person.alternateNames.join(", ")}</p>
       )}
+      {/* Everything from here down is the article body: members only (sql/061). */}
+      <ArticleBodyGate state={bodyState}>
+        {() => (
+          <>
       <Snapshot>
         <p className="person-summary">{person.summary}</p>
       </Snapshot>
@@ -327,6 +338,9 @@ export default function PersonPanel({
         </div>
       )}
       <ArticleReadToggle kind="person" id={person.id} />
+          </>
+        )}
+      </ArticleBodyGate>
     </div>
   );
 }

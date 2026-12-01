@@ -5,6 +5,7 @@ import { availableDisplayName } from "../lib/signupName";
 import { signOutOnThisDevice } from "../lib/offline/signOut";
 import AccountSettingsBody, { TextSizeControl, NavBarControl } from "./AccountSettings";
 import AdminConsole from "./AdminConsole";
+import { OPEN_ADMIN_EVENT } from "./ViewAsPill";
 import ReportIssueSheet from "./ReportIssueSheet";
 import { beginReportScreenshot } from "../lib/reportScreenshots";
 import type { PendingCapture } from "../lib/screenCapture";
@@ -101,6 +102,20 @@ export default function AuthButton({
 }: AuthButtonProps) {
   const [open, setOpen] = useState(false);
   const [menuView, setMenuView] = useState<MenuView>("menu");
+  // Admin Console opened from outside the menu (the "View as" pill's Change button): straight to Paywall.
+  const [adminSection, setAdminSection] = useState<"paywall" | undefined>(undefined);
+  useEffect(() => {
+    const onOpenAdmin = () => {
+      setAdminSection("paywall");
+      setMenuView("admin");
+      setOpen(true);
+    };
+    window.addEventListener(OPEN_ADMIN_EVENT, onOpenAdmin);
+    return () => window.removeEventListener(OPEN_ADMIN_EVENT, onOpenAdmin);
+  }, []);
+  useEffect(() => {
+    if (!open) setAdminSection(undefined);
+  }, [open]);
   // Report a Problem: the screen as it was when the menu row was tapped, menu and all (see HeaderReportButton).
   const [reportCapture, setReportCapture] = useState<PendingCapture | null>(null);
   // The entry point to the Admin Console (My Profile used to have a second; it was removed). Same
@@ -418,7 +433,7 @@ export default function AuthButton({
                 Usage, engagement, and moderation for the whole site. Only accounts listed in <code>admin_users</code>{" "}
                 can load any of it — the database refuses the queries for everyone else, not just this menu.
               </p>
-              <AdminConsole reports={reportsRole && canSeeReports ? { role: reportsRole, viewerId: session.user.id, untriaged } : undefined} />
+              <AdminConsole key={adminSection ?? "menu"} initialSection={adminSection} reports={reportsRole && canSeeReports ? { role: reportsRole, viewerId: session.user.id, untriaged } : undefined} />
             </div>
           </div>
         )}

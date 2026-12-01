@@ -7,7 +7,8 @@
  * app has to handle (`?code=`, `?invite=`, a library path), or the moment someone signs in.
  *
  * Everything below used to sit in main.tsx and still runs exactly once, before App first renders.
- * The two stylesheets stay AFTER App (and so after App.css) in import order, as before: skins.css's
+ * The two stylesheets stay AFTER App (and so after App.css) in import { startArticleAccess } from "./lib/articleBodies";
+import order, as before: skins.css's
  * overrides must win ties against App.css, and pageBackgrounds.css after that.
  */
 import App from "./App.tsx";
@@ -34,6 +35,9 @@ if (import.meta.env.VITE_CAPTURE_PROBE === "1") {
 
 // Testing / Live feature stages (sql/039). Loads once, fails open to Live — see lib/features.ts.
 startFeatureRelease();
+// Before the first render of the app, so a start with no session wipes any paid article text a
+// previous account left on this device (lib/articleBodies.ts).
+startArticleAccess();
 
 // Downloaded Bibles: read what is on this device, resume a download that was cut off, and keep the
 // offline copy of the app in step.

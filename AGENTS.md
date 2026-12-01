@@ -121,6 +121,20 @@ Three checks hold the line, and each sees something the others cannot:
 Green checks do not mean the copy is right. A control that moved, or behaviour that changed under the
 same name, passes all three: read the step. Describe only what is live for ordinary readers.
 
+## Article bodies are not in the bundle — the live site reads them from the database
+
+Since sql/061 (the article paywall), `vite-plugin-article-bodies.ts` ships every article data module
+**header-only**; the Snapshot and everything below it live in `article_bodies` and reach a reader only
+through `get_article_body()`. Two consequences that will bite:
+
+- **Editing an article in `src/data/*.ts` and deploying does not change what readers see below the
+  header.** The body load has to be regenerated (`npm run bodies:sql -- <dir>`) and run against
+  production. See `scripts/article-bodies/README.md`.
+- **The build fails if a body sentence reaches the bundle.** If a new piece of code reads a body field
+  (`summary`, `verses`, `lifeStory`, `sections`, `article`, `description`, `history`...) from a data
+  module outside the five article panels, it gets an empty placeholder in the app, not the text. The
+  list is `BODY_KEYS` in `src/lib/articleBodySpec.ts`; change it there or nowhere.
+
 ## A verification worktree that shares `node_modules` shares `.tsbuildinfo` too
 
 Same class of lie as `--noEmit`, one level further out: the build *runs*, exits

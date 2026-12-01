@@ -1,4 +1,7 @@
 import type { TimelineEvent, TimelineDateCertainty } from "../data/types";
+import ArticleBodyGate from "./ArticleBodyGate";
+import { bundleHashOf, useArticleBody } from "../lib/articleBodies";
+import { mergeBody } from "../lib/articleBodySpec";
 import { timelineEvents } from "../data/timelineEvents";
 import { DigDeeper, Snapshot } from "./ArticleSections";
 import LinkedVerseText from "./LinkedVerseText";
@@ -62,7 +65,7 @@ const CERTAINTY_BADGES: Record<TimelineDateCertainty, string | null> = {
 };
 
 export default function TimelineEventPanel({
-  event,
+  event: headerTimelineEvent,
   onBack,
   onClose,
   onSelectVerse,
@@ -74,6 +77,10 @@ export default function TimelineEventPanel({
   expand,
   style,
 }: TimelineEventPanelProps) {
+  // The bundle holds only the header (lib/articleBodySpec.ts); the body is fetched, entitlement-checked,
+  // from get_article_body() (sql/061). Called before the early return: hooks run on every render.
+  const bodyState = useArticleBody("event", headerTimelineEvent?.id, bundleHashOf(headerTimelineEvent));
+  const event = headerTimelineEvent && bodyState.status === "ready" ? mergeBody(headerTimelineEvent, bodyState.body) : headerTimelineEvent;
   if (!event) return null;
 
   const certaintyBadge = CERTAINTY_BADGES[event.dateCertainty];
@@ -85,6 +92,7 @@ export default function TimelineEventPanel({
   const hasReferences = (event.scriptureRefs?.length ?? 0) > 0 || (event.externalRefs?.length ?? 0) > 0;
   // Empty for the overwhelming majority of events — only a spanning entry has members.
   const collapsedMembers = collapsedMembersOf(event.id);
+  const memberSummaries = bodyState.status === "ready" ? (bodyState.body.__extras?.memberSummaries ?? {}) : {};
   const hasBody = paragraphs.length > 0 || collapsedMembers.length > 0 || Boolean(event.datingNotes);
   /** Shared by every LinkedVerseText below — the same auto-link mechanism the other detail panels
    * use, so people/places/topics/events mentioned in the text link automatically. */
@@ -106,6 +114,10 @@ export default function TimelineEventPanel({
         {certaintyBadge && <span className="person-tier-tag">{certaintyBadge}</span>}
       </p>
       {event.youngEarthDate && <YoungEarthDateNote onSelectTopic={onSelectTopic} />}
+      {/* Everything from here down is the article body: members only (sql/061). */}
+      <ArticleBodyGate state={bodyState}>
+        {() => (
+          <>
       <Snapshot>
         <p className="person-summary">{event.summary}</p>
       </Snapshot>
@@ -139,7 +151,8 @@ export default function TimelineEventPanel({
                         {member.title}
                       </button>{" "}
                       <span className="ruler-period">{member.dateLabel}</span>
-                      <p>{member.summary}</p>
+                      {/* Members' summaries are body text: they arrive inside this entry's body (articleBodySpec BodyExtras). */}
+                      <p>{memberSummaries[member.id] ?? ""}</p>
                     </li>
                   ))}
                 </ul>
@@ -209,6 +222,9 @@ export default function TimelineEventPanel({
         </div>
       )}
       <ArticleReadToggle kind="event" id={event.id} />
+          </>
+        )}
+      </ArticleBodyGate>
     </div>
   );
 }

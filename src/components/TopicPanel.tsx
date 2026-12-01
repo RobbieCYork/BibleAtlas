@@ -1,4 +1,7 @@
 import type { Citation, DiscoveryFacts, ManuscriptFacts, Topic } from "../data/types";
+import ArticleBodyGate from "./ArticleBodyGate";
+import { bundleHashOf, useArticleBody } from "../lib/articleBodies";
+import { mergeBody } from "../lib/articleBodySpec";
 import type { BeliefRecord } from "../data/beliefs/types";
 import { AREA_LABELS, SOURCE_KIND_LABELS, beliefRecords } from "../data/beliefs";
 import VerseList from "./VerseList";
@@ -139,7 +142,7 @@ function BeliefFactsBlock({ b }: { b: BeliefRecord }) {
 }
 
 export default function TopicPanel({
-  topic,
+  topic: headerTopic,
   onBack,
   onClose,
   onSelectVerse,
@@ -151,6 +154,10 @@ export default function TopicPanel({
   expand,
   style,
 }: TopicPanelProps) {
+  // The bundle holds only the header (lib/articleBodySpec.ts); the body is fetched, entitlement-checked,
+  // from get_article_body() (sql/061). Called before the early return: hooks run on every render.
+  const bodyState = useArticleBody("topic", headerTopic?.id, bundleHashOf(headerTopic));
+  const topic = headerTopic && bodyState.status === "ready" ? mergeBody(headerTopic, bodyState.body) : headerTopic;
   if (!topic) return null;
 
   // Pulled out of the JSX so the narrowing survives into the click handler — reading
@@ -170,6 +177,10 @@ export default function TopicPanel({
       {topic.alternateNames && topic.alternateNames.length > 0 && (
         <p className="alt-names">Also called: {topic.alternateNames.join(", ")}</p>
       )}
+      {/* Everything from here down is the article body: members only (sql/061). */}
+      <ArticleBodyGate state={bodyState}>
+        {() => (
+          <>
       <Snapshot>
         <p className="person-summary">{topic.summary}</p>
       </Snapshot>
@@ -343,6 +354,9 @@ export default function TopicPanel({
         </div>
       )}
       <ArticleReadToggle kind="topic" id={topic.id} />
+          </>
+        )}
+      </ArticleBodyGate>
     </div>
   );
 }

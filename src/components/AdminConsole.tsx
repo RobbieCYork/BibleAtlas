@@ -25,6 +25,7 @@ import {
   type AdminOverview,
   type AdminUserRow,
 } from "../lib/adminApi";
+import PaywallAdminPanel from "./PaywallAdminPanel";
 import AboutPageEditor from "./AboutPageEditor";
 import AdminAddUser from "./AdminAddUser";
 import GrowthPanel from "./GrowthPanel";
@@ -51,6 +52,7 @@ type AdminSection =
   | "safety"
   | "reports"
   | "release"
+  | "paywall"
   | "about";
 
 /** "Moderation" and "Safety" are deliberately two tabs, not one, because they answer two different
@@ -75,6 +77,9 @@ const SECTION_LABELS: Record<AdminSection, string> = {
   reports: "Problem reports",
   // Testing / Live stages (sql/039). Owner only — the tab is not drawn for anyone else.
   release: "Features",
+  // The article paywall switch and the admin "View as" preview (sql/061). Every admin: the switch is
+  // owner-only inside it, "View as" is for any administrator.
+  paywall: "Paywall",
   // The words of About Capstone Bible (sql/051). Owner only, like Features — the other site-wide
   // setting this console edits. save_about_page() refuses everyone else, administrators included.
   about: "About page",
@@ -124,8 +129,8 @@ export interface AdminConsoleReports {
   untriaged: number;
 }
 
-export default function AdminConsole({ reports }: { reports?: AdminConsoleReports } = {}) {
-  const [section, setSection] = useState<AdminSection>("overview");
+export default function AdminConsole({ reports, initialSection }: { reports?: AdminConsoleReports; initialSection?: "paywall" } = {}) {
+  const [section, setSection] = useState<AdminSection>(initialSection ?? "overview");
   const { isOwner } = useFeatureAdmin();
   const sectionKeys = (Object.keys(SECTION_LABELS) as AdminSection[]).filter(
     (k) => ((k !== "release" && k !== "about") || isOwner) && (k !== "reports" || !!reports)
@@ -555,6 +560,9 @@ export default function AdminConsole({ reports }: { reports?: AdminConsoleReport
 
       {/* -------------------------------------------------------------- RELEASE */}
       {section === "release" && isOwner && <FeatureStagesPanel />}
+
+      {/* -------------------------------------------------------------- PAYWALL */}
+      {section === "paywall" && <PaywallAdminPanel />}
 
       {/* ------------------------------------------------------------ ABOUT PAGE */}
       {section === "about" && isOwner && <AboutPageEditor />}

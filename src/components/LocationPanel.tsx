@@ -1,4 +1,7 @@
 import type { Location, LocationCategory } from "../data/types";
+import ArticleBodyGate from "./ArticleBodyGate";
+import { bundleHashOf, useArticleBody } from "../lib/articleBodies";
+import { mergeBody } from "../lib/articleBodySpec";
 import VerseList from "./VerseList";
 import { DigDeeper } from "./ArticleSections";
 import LinkedVerseText from "./LinkedVerseText";
@@ -44,7 +47,7 @@ const CATEGORY_LABELS: Record<LocationCategory, string> = {
 };
 
 export default function LocationPanel({
-  location,
+  location: headerLocation,
   onBack,
   onClose,
   onSelectVerse,
@@ -56,6 +59,10 @@ export default function LocationPanel({
   expand,
   style,
 }: LocationPanelProps) {
+  // The bundle holds only the header (lib/articleBodySpec.ts); the body is fetched, entitlement-checked,
+  // from get_article_body() (sql/061). Called before the early return: hooks run on every render.
+  const bodyState = useArticleBody("place", headerLocation?.id, bundleHashOf(headerLocation));
+  const location = headerLocation && bodyState.status === "ready" ? mergeBody(headerLocation, bodyState.body) : headerLocation;
   if (!location) {
     return (
       <div
@@ -102,6 +109,10 @@ export default function LocationPanel({
         View modern location on Google Maps ↗
       </a>
 
+      {/* Everything from here down is the article body: members only (sql/061). */}
+      <ArticleBodyGate state={bodyState}>
+        {() => (
+          <>
       <ProfileAudioPlayer kind="location" id={location.id} />
 
       <VerseList verses={location.verses} onSelectVerse={onSelectVerse} />
@@ -253,6 +264,9 @@ export default function LocationPanel({
         </div>
       )}
       <ArticleReadToggle kind="place" id={location.id} />
+          </>
+        )}
+      </ArticleBodyGate>
     </div>
   );
 }

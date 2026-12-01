@@ -32,8 +32,12 @@ const scriptureNote = (p: BeliefPoint): string =>
     ? ` Scripture cited by ${p.scripture.citedIn}: ${p.scripture.refs.join("; ")}.`
     : "";
 
-const section = (heading: string, paragraphs: string[] | undefined): TopicSection[] =>
-  paragraphs && paragraphs.length > 0 ? [{ heading, paragraphs }] : [];
+// Empty strings are dropped: in the app bundle a belief record carries only its header fields and
+// empty placeholders for the rest (lib/articleBodySpec.ts freeBelief), so its topic has no sections.
+const section = (heading: string, paragraphs: string[] | undefined): TopicSection[] => {
+  const kept = (paragraphs ?? []).filter((p) => p.trim().length > 0);
+  return kept.length > 0 ? [{ heading, paragraphs: kept }] : [];
+};
 
 /**
  * A BeliefRecord rendered into the Topic shape, so the article opens in the existing TopicPanel and

@@ -20,6 +20,7 @@ import { join, resolve, dirname } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { PERSONAS, FAKE_URL, FAKE_ANON_KEY, STORAGE_KEY } from "./lib/personas.mjs";
 import { createBackend } from "./lib/backend.mjs";
+import { installArticleBodies } from "./lib/articleBodies.mjs";
 import { launchChrome, openTab, closeNetwork, sleep } from "./lib/browser.mjs";
 import { createPage } from "./lib/page.mjs";
 
@@ -83,6 +84,8 @@ try {
   // 3. Fake backend, closed-network Chrome.
   const overrides = fixturesPath ? JSON.parse(readFileSync(resolve(fixturesPath), "utf8")) : {};
   const backend = createBackend({ persona: persona === "signedout" ? null : persona, overrides });
+  // Articles read their bodies from get_article_body (sql/061): serve the real ones, paywall off.
+  await installArticleBodies(backend);
   const chrome = await launchChrome();
   cleanups.push(() => chrome.close());
   const tab = await openTab(chrome.cdpPort);

@@ -1,6 +1,7 @@
 import { applySignupChurch } from "./lib/signupChurch";
 import ChurchDetailsCard from "./components/ChurchDetailsCard";
 import { seenStorageKey as tourSeenStorageKey, AUTO_WINDOW_DAYS } from "./lib/welcomeTourSeen";
+import ViewAsPill from "./components/ViewAsPill";
 import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import type maplibregl from "maplibre-gl";
 import type { Session } from "@supabase/supabase-js";
@@ -1823,6 +1824,8 @@ function App() {
     <TimelineLinkContext.Provider value={timelineLinkHandlers}>
     <div className="app-shell">
       {SOCIAL_CONNECTIONS_ENABLED && <NotificationToasts session={session} onOpenFriends={openFriendsFromProfile} />}
+      {/* Admin "View as" reminder (Admin Console → Paywall). Renders nothing for anyone else. */}
+      <ViewAsPill />
       {SOCIAL_CONNECTIONS_ENABLED && <FriendRequestBanner session={session} onOpenFriends={openFriendsFromProfile} />}
       {passwordRecovery && session && <ResetPasswordGate onDone={() => setPasswordRecovery(false)} />}
       {!passwordRecovery && needsDisplayName && session && (
