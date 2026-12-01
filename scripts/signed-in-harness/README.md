@@ -41,6 +41,13 @@ Every run ends with `requests that reached the REAL Supabase host: 0` and a ledg
 ever let through to the network the run prints `LEAK` and exits 1. `examples/network-closed.mjs` proves
 the closure by trying to reach a real-looking Supabase host from inside the page.
 
+## The seasonal walk invitation is kept shut
+
+While a seasonal walk is in season (Dec 1 – Jan 6, mid-March – late April), the app opens a modal
+invitation to it once a session (`lib/seasonalWalkPrompt.ts`), and a modal would sit over whatever a
+check is trying to click. The seed therefore marks it already shown for the session. To test the
+invitation itself, run with `HARNESS_WALK_PROMPT=1` — see `examples/seasonal-walk-prompt.mjs`.
+
 ## Personas (`--persona`)
 
 | persona | `current_user_role()` | `admin_users` row | `current_user_is_owner()` |

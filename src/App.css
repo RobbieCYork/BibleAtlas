@@ -7741,61 +7741,33 @@ a.profile-links-url {
 
 /* --- Seasonal walks (Holy Week / Advent) --- */
 
-/* Slim strip under the header — an invitation pill, deliberately not a modal (the daily verse
- * card owns that moment). */
-.walk-banner {
+/* The in-season walk's row at the top of the map's Options (LayerControls). The invitation itself is
+ * a modal: components/SeasonalWalkPrompt.css. */
+.layer-walk-start {
   display: flex;
   align-items: center;
-  justify-content: center;
-  gap: 4px;
-  padding: 6px 12px;
+  gap: 8px;
+  width: 100%;
+  min-height: 44px;
+  margin: 2px 0 6px;
+  padding: 6px 10px;
+  border: 1px solid var(--accent);
+  border-radius: 10px;
   background: var(--accent-bg);
-  border-bottom: 1px solid var(--border);
-}
-
-.walk-banner-pill {
-  border: none;
-  background: none;
+  color: var(--text-h);
   font: inherit;
-  font-size: calc(13px * var(--tsz, 1));
-  color: var(--text);
+  font-size: calc(14px * var(--tsz, 1));
+  line-height: 1.3;
+  text-align: left;
   cursor: pointer;
-  padding: 3px 8px;
-  border-radius: 100px;
-  min-width: 0;
-  /* Keep the pill to one tidy line on narrow phones — the walk view has the full wording. */
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 
-.walk-banner-pill strong {
+.layer-walk-start strong {
   color: var(--accent);
 }
 
-.walk-banner-pill:hover {
+.layer-walk-start:hover {
   background: var(--panel-bg);
-}
-
-.walk-banner-tagline {
-  color: var(--text-muted);
-}
-
-.walk-banner-dismiss {
-  flex-shrink: 0;
-  border: none;
-  background: none;
-  color: var(--text-muted);
-  font-size: calc(18px * var(--tsz, 1));
-  line-height: 1;
-  padding: 3px 8px;
-  border-radius: 8px;
-  cursor: pointer;
-}
-
-.walk-banner-dismiss:hover {
-  background: var(--border);
-  color: var(--text-h);
 }
 
 /* The step-through card floats above the map (fixed, bottom-right) rather than joining the

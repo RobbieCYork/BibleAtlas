@@ -1,0 +1,179 @@
+/* The seasonal-walk invitation (SeasonalWalkPrompt.tsx). Theme tokens only, so it follows light,
+ * dark, every skin and the reader's text size. */
+
+.walk-prompt {
+  --tsz: var(--text-scale, 1);
+  box-sizing: border-box;
+  width: min(460px, calc(100% - 32px));
+  max-height: calc(100dvh - 32px);
+  margin: auto;
+  padding: 0;
+  border: 1px solid var(--border-strong);
+  border-radius: 18px;
+  overflow: auto;
+  background: var(--panel-bg);
+  color: var(--text);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.5);
+  font-family: var(--sans);
+  line-height: 1.45;
+}
+
+.walk-prompt::backdrop {
+  background: rgba(8, 6, 4, 0.62);
+}
+
+.walk-prompt-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+}
+
+.walk-prompt-figure {
+  margin: 0;
+  background: #120d08;
+}
+
+.walk-prompt-image {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  object-fit: cover;
+}
+
+/* On a short screen the picture gives way first, so the buttons stay in view without scrolling. */
+@media (max-height: 640px) {
+  .walk-prompt-image {
+    aspect-ratio: 16 / 7;
+  }
+}
+
+.walk-prompt-credit {
+  padding: 5px 12px 6px;
+  background: #120d08;
+  font-size: calc(11px * var(--tsz));
+  line-height: 1.35;
+  text-align: right;
+}
+
+/* Fixed light-on-dark: the caption strip is always the painting's dark, whatever the theme. */
+.walk-prompt-credit a {
+  color: #e9dfcc;
+  text-decoration: none;
+}
+
+.walk-prompt-credit a:hover,
+.walk-prompt-credit a:focus-visible {
+  text-decoration: underline;
+}
+
+.walk-prompt-body {
+  padding: 16px 20px 18px;
+}
+
+.walk-prompt-eyebrow {
+  margin: 0 0 4px;
+  font-size: calc(12px * var(--tsz));
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+
+.walk-prompt-title {
+  margin: 0 0 6px;
+  font-family: var(--display);
+  font-size: calc(28px * var(--tsz));
+  font-weight: 600;
+  line-height: 1.15;
+  color: var(--text-h);
+}
+
+.walk-prompt-invite {
+  margin: 0 0 16px;
+  font-family: var(--serif);
+  font-size: calc(17px * var(--tsz));
+  color: var(--text);
+}
+
+.walk-prompt-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.walk-prompt button {
+  box-sizing: border-box;
+  min-height: 44px;
+  font-family: var(--sans);
+  font-size: calc(15px * var(--tsz));
+  line-height: 1.3;
+  border-radius: 10px;
+  cursor: pointer;
+}
+
+.walk-prompt-start {
+  border: 1px solid var(--accent);
+  background: var(--accent);
+  color: var(--accent-contrast);
+  font-weight: 700;
+}
+
+.walk-prompt-start:hover {
+  background: var(--accent-hover);
+  border-color: var(--accent-hover);
+}
+
+.walk-prompt-later {
+  border: 1px solid var(--border-strong);
+  background: var(--panel-bg);
+  color: var(--text-h);
+  font-weight: 600;
+}
+
+.walk-prompt-later:hover {
+  background: var(--accent-bg);
+}
+
+.walk-prompt-never {
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.walk-prompt-never:hover {
+  color: var(--text-h);
+}
+
+.walk-prompt-where {
+  margin: 12px 0 0;
+  font-size: calc(13px * var(--tsz));
+  color: var(--text-muted);
+  text-align: center;
+}
+
+.walk-prompt .walk-prompt-close {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 1;
+  width: 44px;
+  padding: 0;
+  border: 0;
+  background: rgba(18, 13, 8, 0.6);
+  color: #ffffff;
+  font-size: calc(24px * var(--tsz));
+  line-height: 1;
+  border-radius: 50%;
+}
+
+.walk-prompt .walk-prompt-close:hover {
+  background: rgba(18, 13, 8, 0.85);
+}
+
+.walk-prompt button:focus-visible,
+.walk-prompt-credit a:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}

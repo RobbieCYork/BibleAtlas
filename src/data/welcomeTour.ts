@@ -31,7 +31,6 @@ export const TOUR_ANCHORS = {
   bibleControls: "bible-controls",
   listen: "listen",
   map: "map",
-  walkBanner: "walk-banner",
 } as const;
 
 export const tabAnchor = (key: MobileTabKey): `tab-${MobileTabKey}` => `tab-${key}`;
@@ -69,7 +68,7 @@ export interface TourStep {
   features?: FeatureKey[];
   /** ...and at least one of these. */
   anyFeature?: FeatureKey[];
-  /** Shows only while a seasonal walk's banner is on screen. */
+  /** Shows only while a seasonal walk is in season. */
   seasonal?: boolean;
   phone?: TourWhere;
   desktop?: TourWhere;
@@ -165,10 +164,13 @@ export const TOUR_STEPS = [
     title: "{walk}",
     body: "A seasonal walk is on now. Open it to follow the story stop by stop, with the map and the passages.",
     seasonal: true,
-    phone: { path: [{ icon: "calendar", label: "Banner" }], hint: "under the top bar" },
-    desktop: { path: [{ icon: "calendar", label: "Banner" }], hint: "under the top bar" },
-    anchors: { phone: ["walk-banner"], desktop: ["walk-banner"] },
-    names: [{ file: "App.tsx", text: 'className="walk-banner-pill"' }],
+    phone: { path: [{ tab: "map" }, { label: "Options" }], hint: "first row" },
+    desktop: { path: [{ icon: "map", label: "Map" }, { label: "Options" }], hint: "first row" },
+    anchors: { phone: ["tab-map", "menu"], desktop: ["map", "menu"] },
+    names: [
+      { file: "components/LayerControls.tsx", text: "Seasonal walk: <strong>" },
+      { file: "components/LayerControls.tsx", text: "<h3>Options</h3>" },
+    ],
   },
   {
     id: "timeline",

@@ -267,7 +267,7 @@ export default async function (h) {
   h.assert(!(await h.exists(".welcome-tour")), "Done closes it");
 
   // -------------------------------------------------------------------------------------------
-  h.section("3b. a seasonal walk's banner gets its own step while it is up");
+  h.section("3b. a seasonal walk gets its own step while it is in season");
   // The next 10 December, as the page will see it: inside The Road to Bethlehem's season.
   const today = new Date();
   let december = new Date(today.getFullYear(), 11, 10, 12);
@@ -278,7 +278,7 @@ export default async function (h) {
   await h.waitFor(".welcome-tour[open]");
   const season = await walk(async (s) => { if (s.id === "walk") await h.screenshot(`tour-${dev}-walk.png`); });
   const w = season.find((s) => s.id === "walk");
-  h.assert(w && w.title === "The Road to Bethlehem" && w.ringed.includes("walk-banner") && sound(w) && !w.covers, `walk step: ${w?.title}, ringed ${w?.ringed}`);
+  h.assert(w && w.title === "The Road to Bethlehem" && (w.ringed.includes("map") || w.ringed.includes("tab-map")) && sound(w) && !w.covers, `walk step: ${w?.title}, ringed ${w?.ringed}`);
   h.assert(season.length === everyStep.length + 1, `${season.length} steps with it`);
   await escape();
   await h.evaluate(() => localStorage.removeItem("harness-days-later"));

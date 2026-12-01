@@ -64,8 +64,10 @@ import { people } from "./data/people";
 import { topics as baseTopics } from "./data/topics";
 import { beliefTopics } from "./data/beliefs";
 import { timelineEvents } from "./data/timelineEvents";
-import { formatWalkStopReference, getActiveSeasonalWalk, getWalkDismissKey } from "./data/seasonalWalks";
+import { formatWalkStopReference, getActiveSeasonalWalk } from "./data/seasonalWalks";
 import SeasonalWalkPanel from "./components/SeasonalWalkPanel";
+import SeasonalWalkPrompt from "./components/SeasonalWalkPrompt";
+import { rememberWalkAnswer, useSeasonalWalkPrompt } from "./lib/seasonalWalkPrompt";
 import { TestViewStrip } from "./components/FeatureRelease";
 import { useFeature, useFeatureAdmin } from "./lib/features";
 import { useCustomMapAccess } from "./lib/customMapAccess";
@@ -813,7 +815,12 @@ function App() {
     !!session &&
     !session.user.is_anonymous &&
     displayNameCheckedFor === session.user.id;
-  useWelcomeTourFirstRun(tourReady ? session.user : null, openTour);
+  // The first-run decision, once made for this page load: "opened" keeps the seasonal walk
+  // invitation away for the rest of the session, so a new reader is never handed two at once.
+  const [tourDecision, setTourDecision] = useState<"opened" | "not" | null>(null);
+  useWelcomeTourFirstRun(tourReady ? session.user : null, openTour, (opened) =>
+    setTourDecision(opened ? "opened" : "not")
+  );
   // Signing out closes it, so it cannot reappear for whoever signs in next.
   useEffect(() => {
     if (!session) setTourOpen(false);
@@ -1327,17 +1334,11 @@ function App() {
   };
 
   // --- Seasonal walks (Holy Week, Advent) ------------------------------------------------------
-  // A dismissible banner pill under the header — deliberately a banner, not a modal — shown only
-  // while today falls in a walk's season window. Computed once per app load; dismissal persists per
-  // season occurrence (see getWalkDismissKey), so one × keeps it gone until that season next year.
+  // While today falls in a walk's season window: an invitation (a modal with a painting, offered at
+  // most once a session — rules in lib/seasonalWalkPrompt.ts) and a row at the top of the map's
+  // Options, which stays there for anyone who said "later" or "never". Computed once per app load.
   const [activeWalk] = useState(() => getActiveSeasonalWalk());
-  const [walkBannerDismissed, setWalkBannerDismissed] = useState(() =>
-    activeWalk ? localStorage.getItem(getWalkDismissKey(activeWalk)) === "1" : true
-  );
-  const dismissWalkBanner = () => {
-    if (activeWalk) localStorage.setItem(getWalkDismissKey(activeWalk), "1");
-    setWalkBannerDismissed(true);
-  };
+  const [walkPromptOpen, setWalkPromptOpen] = useState(false);
   const [walkOpen, setWalkOpen] = useState(false);
   const [walkStopIndex, setWalkStopIndex] = useState(0);
   /** Focuses a stop on the map (locations and POIs live in separate datasets, so resolve against
@@ -1357,6 +1358,18 @@ function App() {
     goToWalkStop(0);
   };
   const closeWalk = () => setWalkOpen(false);
+  useSeasonalWalkPrompt(
+    activeWalk,
+    tourReady && tourDecision === "not" ? session.user : null,
+    tourOpen || walkOpen,
+    () => setWalkPromptOpen(true)
+  );
+  const answerWalkPrompt = (answer: "start" | "later" | "never" | "close") => {
+    setWalkPromptOpen(false);
+    if (!activeWalk || !session) return;
+    if (answer === "start") openWalk();
+    else if (answer === "later" || answer === "never") void rememberWalkAnswer(activeWalk, session.user, answer);
+  };
   // [lng, lat] waypoints for the active walk's route line, in stop order — memoized so MapView's
   // route effect (keyed on this array's identity) doesn't redraw/refit on every App render. Null
   // whenever the walk view is closed, which empties the map's route source.
@@ -1366,7 +1379,10 @@ function App() {
     activeWalk.stops.forEach((stop) => {
       const target =
         locations.find((l) => l.id === stop.locationId) ?? pois.find((p) => p.id === stop.locationId);
-      if (target) coords.push(target.coordinates);
+      if (!target) return;
+      // Road waypoints only matter once there's a previous stop to come from.
+      if (coords.length > 0) coords.push(...(stop.pathFromPrevious ?? []));
+      coords.push(target.coordinates);
     });
     return coords;
   }, [walkOpen, activeWalk]);
@@ -1914,25 +1930,6 @@ function App() {
       </header>
       {/* Owner-only, and only in Test view — renders nothing for everyone else. */}
       <TestViewStrip />
-      {/* Seasonal walk banner — a slim pill strip under the header (not a modal; see the walk state
-          block above). Hidden while the walk view itself is open to avoid saying it twice. */}
-      {activeWalk && !walkBannerDismissed && !walkOpen && (
-        <div className="walk-banner" data-tour={TOUR_ANCHORS.walkBanner}>
-          <button type="button" className="walk-banner-pill" onClick={openWalk}>
-            {activeWalk.emoji} <strong>{activeWalk.title}</strong>
-            <span className="walk-banner-tagline"> — {activeWalk.tagline.toLowerCase()}</span>
-          </button>
-          <button
-            type="button"
-            className="walk-banner-dismiss"
-            onClick={dismissWalkBanner}
-            aria-label="Dismiss for this season"
-            title="Dismiss for this season"
-          >
-            ×
-          </button>
-        </div>
-      )}
       <div className="app-body">
         {bibleMounted && (
           <BiblePanel
@@ -1991,6 +1988,7 @@ function App() {
               locationsVisible={locationsVisible}
               onToggleLocations={() => setLocationsVisible((v) => !v)}
               defaultMinimized
+              seasonalWalk={activeWalk && !walkOpen ? { title: activeWalk.title, emoji: activeWalk.emoji, onOpen: openWalk } : null}
             />
             <ThenNowToggle mode={mapMode} onChange={setMapMode} />
             {customMap.visible && <CustomMapButton inTesting={customMap.inTesting} onClick={() => setCustomMapOpen(true)} />}
@@ -2325,10 +2323,19 @@ function App() {
           <CustomMapBuilder userId={session.user.id} onClose={() => setCustomMapOpen(false)} />
         </Suspense>
       )}
+      {walkPromptOpen && activeWalk && session && (
+        <SeasonalWalkPrompt
+          walk={activeWalk}
+          onStart={() => answerWalkPrompt("start")}
+          onLater={() => answerWalkPrompt("later")}
+          onNever={() => answerWalkPrompt("never")}
+          onClose={() => answerWalkPrompt("close")}
+        />
+      )}
       {tourOpen && (
         <WelcomeTour
           isMobile={isMobile}
-          walkTitle={activeWalk && !walkBannerDismissed && !walkOpen ? activeWalk.title : null}
+          walkTitle={activeWalk ? activeWalk.title : null}
           onClose={() => setTourOpen(false)}
         />
       )}

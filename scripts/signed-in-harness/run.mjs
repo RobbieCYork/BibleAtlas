@@ -98,6 +98,7 @@ try {
   await tab.send("Emulation.setDeviceMetricsOverride", { width: w, height: h, deviceScaleFactor: 1, mobile: w < 768 });
   // 4. The signed-in state: a session in the client's own storage, seeded once per tab.
   const seed = `(()=>{ try { if (sessionStorage.getItem('__harness_seeded')) return; sessionStorage.setItem('__harness_seeded','1');
+    ${process.env.HARNESS_WALK_PROMPT ? "" : "sessionStorage.setItem('seasonal-walk-prompt-shown','1');"}
     localStorage.setItem('bible-atlas-remember-me','true'); localStorage.setItem('app-theme', ${JSON.stringify(theme)});
     ${backend.session ? `localStorage.setItem(${JSON.stringify(STORAGE_KEY)}, ${JSON.stringify(JSON.stringify(backend.session))});` : ""} } catch (e) {} })()`;
   await tab.send("Page.addScriptToEvaluateOnNewDocument", { source: seed });

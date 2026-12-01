@@ -420,13 +420,14 @@ async function fit(h, dn, data, key, keyWord) {
   const fits = (m) => m.key && m.keys === 28 && m.enterAndDelete && !m.hidden && !m.cut && m.tiles > 0 && m.scroll <= 0 && !m.overlap && m.keyH >= 40 && m.keyW >= 28 && m.tile >= 20;
   const line = (m) => `key ${m.keyHeight}px, tile ${m.tile}px, keys ${m.keyW}x${m.keyH}, ${m.spare}px under the keyboard${fits(m) ? "" : " " + JSON.stringify(m)}`;
 
-  for (const banner of [false, true]) {
+  // No banner since 2026-12-01 (the seasonal walk invites with a modal the harness keeps shut).
+  for (const banner of [false]) {
     for (const size of SIZES) {
       h.section(`Fit — ${size[0]} ${size[1]}x${size[2]} insets ${size[3]}/${size[4]}${banner ? " + seasonal walk banner" : ""}`);
       for (const length of [4, 5, 6, 7, 8, 9]) {
         const word = await open(size, { banner }, length);
         const m = await measure();
-        h.assert(fits(m) && m.banner === banner && m.tiles === 6 * length, `${length} letters, empty: ${line(m)}`);
+        h.assert(fits(m) && !m.banner && m.tiles === 6 * length, `${length} letters, empty: ${line(m)}`);
         if (length === 5 || length === 9) {
           // The worst case under the board: the longest refusal, then a board with guesses on it.
           await keyWord("Z".repeat(length));

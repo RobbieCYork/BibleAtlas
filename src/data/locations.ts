@@ -2337,7 +2337,9 @@ export const locations: Location[] = [
     pronunciation: "EE-jipt",
     category: "nation",
     modernName: "Egypt",
-    coordinates: [29.9192, 31.198],
+    // A generic point in the eastern Nile Delta, not a site: Scripture never says where in Egypt
+    // the Holy Family stayed (Matthew 2:13-15), and Alexandria has its own marker.
+    coordinates: [31.75, 30.85],
     highlightRadiusKm: 250,
     history: {
       founded: "One of the ancient world's oldest civilizations, a Roman province by the NT era",
@@ -2348,7 +2350,7 @@ export const locations: Location[] = [
       ],
     },
     verses: [{ reference: "Matthew 2:13-15", note: "The flight into Egypt" }, { reference: "Acts 2:10" }, { reference: "Acts 7:9-36" }],
-    modernMapUrl: mapsUrl(31.198, 29.9192),
+    modernMapUrl: mapsUrl(30.85, 31.75),
     archaeology: {
       note: "By the Roman period, Egypt held one of the largest Jewish diaspora communities in the ancient world, with Jews occupying two of Alexandria's five quarters. Archaeological evidence including the 2nd-century Catacombs of Kom el-Shoqafa documents this sizeable, Greek-speaking Jewish population. No single site is tied to the biblical flight-into-Egypt narrative itself; later Coptic tradition places holy-family stops at multiple locations, but these are devotional rather than archaeologically confirmed.",
       photos: [

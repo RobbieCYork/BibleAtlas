@@ -50,7 +50,9 @@ export default async function (h) {
   const env = process.env;
   const only = env.FIT_ONLY ? env.FIT_ONLY.split(",") : null;
   const sizes = ALL_SIZES.filter((s) => !env.FIT_SIZES || env.FIT_SIZES.split(",").includes(s[0]));
-  const banners = env.FIT_BANNER === "off" ? [false] : env.FIT_BANNER === "on" ? [true] : [false, true];
+  // The banner was replaced by a one-a-session modal invitation (2026-12-01), which the harness keeps
+  // shut; "on" now only runs inside the season with nothing extra drawn.
+  const banners = env.FIT_BANNER === "on" ? [true] : [false];
   const shots = env.FIT_SHOTS !== "0";
 
   // The seasonal-walk banner only draws inside its season; a switchable fake date brings it up.
@@ -151,7 +153,7 @@ export default async function (h) {
       };
     }, must);
     const short = minH ? Object.entries(r.heights).filter(([sel, v]) => /button|key|input|toggle|choice|move/.test(sel) && v < minH) : [];
-    const ok = !r.missing.length && !r.hidden.length && !r.covered.length && !r.wide.length && r.sideways <= 0 && !short.length && r.banner === variant.banner;
+    const ok = !r.missing.length && !r.hidden.length && !r.covered.length && !r.wide.length && r.sideways <= 0 && !short.length && !r.banner;
     const why = ok ? "" : " " + JSON.stringify({ missing: r.missing, hidden: r.hidden.slice(0, 6), hiddenCount: r.hidden.length, covered: r.covered, wide: r.wide, sideways: r.sideways, short, banner: r.banner });
     h.assert(ok, `${name}: ${r.measured - r.hidden.length}/${r.measured} on screen, ${r.scroll > 0 ? `${r.scroll}px scrolls` : "no scroll"}${why}`);
     if (shots && shot) await h.screenshot(`${variant.id}--${shot}.png`);

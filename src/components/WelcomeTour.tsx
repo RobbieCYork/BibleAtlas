@@ -13,7 +13,7 @@ import "./WelcomeTour.css";
 
 interface WelcomeTourProps {
   isMobile: boolean;
-  /** The seasonal walk whose banner is on screen, or null. */
+  /** The seasonal walk in season right now, or null. */
   walkTitle: string | null;
   onClose: () => void;
 }

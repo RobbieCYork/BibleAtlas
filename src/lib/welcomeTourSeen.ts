@@ -78,10 +78,11 @@ async function fetchFreshUser(): Promise<User | null> {
 
 /** Calls `open` once, for a new account that has not seen the tour. Pass null until the app is ready
  * to be covered: signed in with a real account, no password or display-name prompt waiting, and
- * feature stages loaded. */
-export function useWelcomeTourFirstRun(user: User | null, open: () => void) {
-  const latest = useRef({ user, open });
-  latest.current = { user, open };
+ * feature stages loaded. `onDecided(opened)` reports the outcome once per account per page load, so
+ * other first-screen prompts (the seasonal walk invitation) can wait for it and stand aside. */
+export function useWelcomeTourFirstRun(user: User | null, open: () => void, onDecided?: (opened: boolean) => void) {
+  const latest = useRef({ user, open, onDecided });
+  latest.current = { user, open, onDecided };
   /** The account already decided for during this page load. */
   const decided = useRef<string | null>(null);
   const userId = user?.id ?? null;
@@ -95,6 +96,7 @@ export function useWelcomeTourFirstRun(user: User | null, open: () => void) {
       decided.current = current.id;
       if (local && !onAccount) void writeAccount(local);
       if (onAccount && !local) writeLocal(current.id, onAccount);
+      latest.current.onDecided?.(false);
       return;
     }
     let cancelled = false;
@@ -104,10 +106,12 @@ export function useWelcomeTourFirstRun(user: User | null, open: () => void) {
       const elsewhere = fresh?.user_metadata?.[SEEN_METADATA_KEY] as string | undefined;
       if (elsewhere) {
         writeLocal(current.id, elsewhere);
+        latest.current.onDecided?.(false);
         return;
       }
       const at = new Date().toISOString();
       latest.current.open();
+      latest.current.onDecided?.(true);
       writeLocal(current.id, at);
       void writeAccount(at);
     });
