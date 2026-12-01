@@ -356,3 +356,32 @@ optgroup {
   display: flex;
   flex-direction: column;
 }
+
+/* main.tsx: the moment between signing in on the landing and the app chunk arriving, and the
+ * message if that chunk cannot be loaded. */
+.boot-opening {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  padding: 24px;
+  text-align: center;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--sans);
+}
+
+.boot-opening p {
+  margin: 0;
+}
+
+.boot-opening button {
+  padding: 10px 20px;
+  border: 1px solid var(--accent);
+  border-radius: 10px;
+  background: none;
+  color: var(--text);
+  cursor: pointer;
+}

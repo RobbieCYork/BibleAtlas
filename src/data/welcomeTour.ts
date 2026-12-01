@@ -311,7 +311,7 @@ export const TOUR_STEPS = [
     id: "profile",
     icon: "social",
     title: "My Profile",
-    body: "Your own page. Edit your details here.",
+    body: "Your own page. Edit your details here, including the name other people see.",
     extras: [
       { text: "You can add a photo when you edit it.", anyFeature: ["avatars"] },
       {

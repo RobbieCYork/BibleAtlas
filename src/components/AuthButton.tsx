@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { supabase, setRememberMe } from "../lib/supabase";
+import { availableDisplayName } from "../lib/signupName";
 import { signOutOnThisDevice } from "../lib/offline/signOut";
 import AccountSettingsBody, { TextSizeControl, NavBarControl } from "./AccountSettings";
 import AdminConsole from "./AdminConsole";
@@ -228,19 +229,14 @@ export default function AuthButton({
         setEmail("");
         setPassword("");
       } else {
-        // Checked before the display-name lookup so the reader gets the cheapest failure first, and
-        // before signUp so a password Supabase would reject anyway never costs a round trip. Same
-        // order, and the same reasoning, as AuthGate's copy.
+        // Checked before signUp so a password Supabase would reject anyway never costs a round trip.
+        // Same order, and the same reasoning, as AuthGate's copy.
         if (password.length < MIN_NEW_PASSWORD_LENGTH) {
           setError(`That password is too short — use at least ${MIN_NEW_PASSWORD_LENGTH} characters.`);
           return;
         }
-        const trimmedName = displayName.trim();
-        const { data: available } = await supabase.rpc("is_display_name_available", { p_name: trimmedName });
-        if (available === false) {
-          setError("That display name is taken — try another.");
-          return;
-        }
+        // A taken name gets a short number added rather than refusing the sign-up (lib/signupName.ts).
+        const trimmedName = await availableDisplayName(displayName);
         setRememberMe(true);
         const { error: err } = await supabase.auth.signUp({
           email,

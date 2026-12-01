@@ -90,8 +90,9 @@
          hashed files belonging to the deployment currently promoted. So when this HTML is
          served from an edge cache that outlived the deploy it came from, the bundle and
          stylesheet it names no longer exist and both 404: the app either renders with no
-         styles at all, or — because there is no code splitting, so main.tsx *is* the whole
-         bundle — never boots and shows a blank page. In that second case nothing in src/
+         styles at all, or — because the entry script (main.tsx) is what boots everything —
+         never boots and shows a blank page. (The app chunk main.tsx loads later with import()
+         is not covered here; main.tsx's AppLoadBoundary handles that one.) In that second case nothing in src/
          gets the chance to run, which is why this lives inline in the HTML and not in
          lib/updateCheck.ts.
          A reload is the correct response, because the stale HTML is what has to be

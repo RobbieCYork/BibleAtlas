@@ -7,8 +7,9 @@ import { welcomeTourValidatePlugin } from './vite-plugin-welcome-tour-validate.t
 import { chronologyValidatePlugin } from './vite-plugin-chronology-validate.ts'
 import { biblePacksPlugin } from './vite-plugin-bible-packs.ts'
 import { offlineShellPlugin } from './vite-plugin-offline-shell.ts'
+import { appPreloadPlugin } from './vite-plugin-app-preload.ts'
 
 // https://vite.dev/config/
 export default defineConfig({
-  plugins: [react(), buildIdPlugin(), archaeologyValidatePlugin(), welcomeTourValidatePlugin(), chronologyValidatePlugin(), biblePacksPlugin(), offlineShellPlugin(), seoPlugin()],
+  plugins: [react(), buildIdPlugin(), archaeologyValidatePlugin(), welcomeTourValidatePlugin(), chronologyValidatePlugin(), biblePacksPlugin(), appPreloadPlugin(), offlineShellPlugin(), seoPlugin()],
 })
