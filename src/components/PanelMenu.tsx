@@ -81,14 +81,14 @@ const PANEL_GROUPS: PanelKey[][] = [
  * section rather than covering the work area — which is why `key` is a union rather than a
  * DestinationKey, and why it never carries `aria-current`: there is no state in which the reader is
  * "in" Archaeology and this row means "leave it". Everything else about the row (the leading mark,
- * the blurb, the trailing "→" that reads as travel, the keyboard behaviour) is deliberately
+ * the trailing "→" that reads as travel, the keyboard behaviour) is deliberately
  * identical to its two neighbours, because from the reader's side it does the same thing they do:
  * it takes you somewhere. */
-const GO_TO_ROWS: { key: DestinationKey | "archaeology"; label: string; icon: IconName; blurb: string }[] = [
-  { key: "timeline", label: "Timeline", icon: "timeline", blurb: "Biblical & world history" },
-  { key: "archaeology", label: "Archaeology", icon: "archaeology", blurb: "Discoveries & manuscripts" },
-  { key: "games", label: "Games", icon: "games", blurb: "Live trivia with friends" },
-  { key: "profile", label: "My Profile", icon: "social", blurb: "Details & reading progress" },
+const GO_TO_ROWS: { key: DestinationKey | "archaeology"; label: string; icon: IconName }[] = [
+  { key: "timeline", label: "Timeline", icon: "timeline" },
+  { key: "archaeology", label: "Archaeology", icon: "archaeology" },
+  { key: "games", label: "Games", icon: "games" },
+  { key: "profile", label: "My Profile", icon: "social" },
 ];
 
 /** The desktop header's hamburger.
@@ -102,8 +102,7 @@ const GO_TO_ROWS: { key: DestinationKey | "archaeology"; label: string; icon: Ic
  *    panels rather than joining them. You don't have Timeline open *alongside* Bible — you go to
  *    it. A checkbox would promise a fourth simultaneous panel that cannot exist.
  *
- * So they sit in a separate labelled group below a rule, with a leading icon, a one-line blurb
- * carried over from the footer strip these rows replace, and a trailing "→" that reads as travel.
+ * So they sit in a separate labelled group below a rule, with a leading icon and a trailing "→" that reads as travel.
  * The one on screen is marked `aria-current="page"` and picking it again returns to the panels.
  *
  * Archaeology is the exception to the second bullet and only to it: a "Go to" row that opens a
@@ -240,7 +239,7 @@ export default function PanelMenu({
           <div className="panel-menu-separator panel-menu-separator-strong" role="separator" />
           <div className="panel-menu-group" role="group" aria-label="Go to">
             <p className="panel-menu-heading">Go to</p>
-            {GO_TO_ROWS.filter(({ key }) => (key !== "archaeology" || ARCHAEOLOGY_MENU_ROW_VISIBLE) && goToFeature[key].visible).map(({ key, label, icon, blurb }) => {
+            {GO_TO_ROWS.filter(({ key }) => (key !== "archaeology" || ARCHAEOLOGY_MENU_ROW_VISIBLE) && goToFeature[key].visible).map(({ key, label, icon }) => {
               const isCurrent = key === activeDestination;
               return (
                 <button
@@ -260,7 +259,10 @@ export default function PanelMenu({
                       {label}
                       <TestingMarker show={goToFeature[key].inTesting} />
                     </span>
-                    <span className="panel-menu-link-blurb">{isCurrent ? "On screen — return to panels" : blurb}</span>
+                    {/* No standing subtitle under each row — Robbie, 2026-12-01: "why are there
+                        explanations under Timelines, games and my profile?" Only the on-screen hint
+                        remains, same as the About row below. */}
+                    {isCurrent && <span className="panel-menu-link-blurb">On screen — return to panels</span>}
                   </span>
                   <span className="panel-menu-link-go" aria-hidden="true">
                     {isCurrent ? "✓" : "→"}

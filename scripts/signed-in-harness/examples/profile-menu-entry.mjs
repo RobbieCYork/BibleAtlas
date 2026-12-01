@@ -1,6 +1,7 @@
 /**
- * How a reader reaches My Profile. Desktop: a labelled "My Profile" row first in the account menu and
- * in the main menu's "Go to" list (plus the account menu's name card), working from every screen. Phone:
+ * How a reader reaches My Profile. Desktop: the main menu's "Go to" row (no subtitle) and the account
+ * menu's name card, working from every screen; the account menu itself has NO "My Profile" row
+ * (Robbie, 2026-11-25 and again 2026-12-01). Phone:
  * the bottom-bar tab and the header menu row, with the account menu left as it was.
  *
  *   node scripts/signed-in-harness/run.mjs --persona owner --viewport 1280x800 --script scripts/signed-in-harness/examples/profile-menu-entry.mjs
@@ -84,11 +85,8 @@ export default async function (h) {
       continue;
     }
 
-    const first = await h.evaluate(() => {
-      const row = document.querySelector(".auth-dropdown .auth-menu-item");
-      return { key: row.dataset.menu, text: row.innerText.trim(), icon: !!row.querySelector("svg") };
-    });
-    h.assert(first.key === "profile" && first.text === "My Profile" && first.icon, `first account menu row is My Profile with an icon ${JSON.stringify(first)}`);
+    h.assert(!(await h.exists(ROW)), "account menu has no My Profile row");
+    h.assert(!/My Profile/.test(await h.evaluate(() => [...document.querySelectorAll(".auth-dropdown .auth-menu-item")].map((e) => e.innerText).join("|"))), "no account menu item is named My Profile");
     h.assert(await h.exists(CARD), "the name card is still a link");
     await shot(`${flag}-account-menu`);
 
@@ -101,10 +99,11 @@ export default async function (h) {
     const order = main.keys.filter((k) => ["timeline", "profile", "games"].includes(k));
     h.assert(order.join() === "timeline,games,profile", `Go to order matches the phone menu: ${order}`);
     h.assert(await h.evaluate((s) => !!document.querySelector(`${s} svg`) && document.querySelector(s).innerText.includes("My Profile"), GO), "Go to row is labelled and has an icon");
+    h.assert((await h.count(".panel-menu-group .panel-menu-link-blurb")) === 0, "Go to rows carry no subtitle");
     console.log(`  main menu scrolls: ${main.scrolls}`);
     await shot(`${flag}-main-menu`);
 
-    for (const [name, open] of [["account row", [AVATAR, ROW]], ["name card", [AVATAR, CARD]], ["Go to row", [MENU_BUTTON, GO]]]) {
+    for (const [name, open] of [["name card", [AVATAR, CARD]], ["Go to row", [MENU_BUTTON, GO]]]) {
       for (const screen of SCREENS) {
         await fresh(flag); await goTo(screen);
         await h.click(open[0]); await h.sleep(200); await h.click(open[1]); await h.sleep(700);
@@ -125,7 +124,7 @@ export default async function (h) {
     await h.click(GO); await h.sleep(500);
     h.assert((await onTop()) === "panels", "picking it again returns to the panels");
     // Back button, and leaving for another destination.
-    await h.click(AVATAR); await h.click(ROW); await h.waitFor(".myprofile-root"); await h.sleep(400);
+    await h.click(AVATAR); await h.click(CARD); await h.waitFor(".myprofile-root"); await h.sleep(400);
     await h.click('[aria-label="Close My Profile"]'); await h.sleep(400);
     h.assert((await onTop()) === "panels", "Back closes My Profile");
     for (const screen of ["Timeline", "Games"]) {
@@ -142,7 +141,7 @@ export default async function (h) {
   if (phone) h.assert(await h.exists('.mobile-tab[data-menu="social"]'), "tab still there");
   else {
     await h.click(AVATAR); await h.sleep(200);
-    h.assert(await h.exists(ROW), "account row still there");
+    h.assert(await h.exists(CARD), "name card link still there");
     await fresh("0");
     await h.click(MENU_BUTTON); await h.sleep(200);
     h.assert(await h.exists(GO), "Go to row still there");

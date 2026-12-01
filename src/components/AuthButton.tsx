@@ -323,13 +323,10 @@ export default function AuthButton({
               </div>
             )}
             <div className="auth-settings-divider" />
-            {/* Desktop. Robbie, 2026-11-27: the header above was not recognised as the way in, so My
-                Profile is also named outright. Same icon as the phone's tab. */}
-            {showProfileEntry && (
-              <button type="button" data-menu="profile" className="auth-menu-item" onClick={openProfile}>
-                <Icon name="social" inline /> My Profile
-              </button>
-            )}
+            {/* No "My Profile" row here. Robbie, 2026-11-25: "Take my profile out of here." c0cbc93
+                (2026-11-27) put one back when the header above was not recognised as the way in; on
+                2026-12-01 he objected again. The named desktop entry is the main menu's "Go to" row
+                (PanelMenu); the identity header above still opens My Profile too. */}
             {/* Everyone signed in. A real account gets the full-screen Settings view; a guest gets the
                 same controls inside this dropdown. */}
             <button

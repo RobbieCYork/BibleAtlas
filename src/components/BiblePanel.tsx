@@ -2386,8 +2386,13 @@ export default function BiblePanel({
 
           {chaptersThisMonth !== null && (
             <p className="bible-chapters-read no-print">
-              <Icon name="bible" inline /> {chaptersThisMonth}{" "}
-              {chaptersThisMonth === 1 ? "chapter" : "chapters"} read this month
+              {/* Zero is what every reader sees on the 1st, and "0 chapters read this month" read as
+                  lost progress (Robbie, 2026-12-01: "The read marks reset."). The marks are untouched;
+                  only the month rolled over. So zero is an invitation, not a score. */}
+              <Icon name="bible" inline />{" "}
+              {chaptersThisMonth === 0
+                ? "Start this month's reading"
+                : `${chaptersThisMonth} ${chaptersThisMonth === 1 ? "chapter" : "chapters"} read this month`}
             </p>
           )}
 
