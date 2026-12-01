@@ -1,3 +1,4 @@
+import { lockGamesIfMembersOnly } from "./gamesAccess";
 import { useEffect, useState } from "react";
 import { supabase } from "./supabase";
 import { TQ_SETS, answerFor, type TQAnswer, type TQCategory } from "../data/twentyQuestions";
@@ -126,13 +127,15 @@ export async function createTwentyQRoom(category: TQCategory): Promise<TwentyQRo
     p_entries: entries,
     p_question_ids: questionIds,
   });
-  if (error) throw error;
+  // A free account while the paywall is ON (sql/061 §8): the Games screen turns into the upgrade prompt.
+  if (error) throw lockGamesIfMembersOnly(error);
   return data as TwentyQRoom;
 }
 
 export async function joinTwentyQRoom(code: string): Promise<TwentyQRoom> {
   const { data, error } = await supabase.rpc("join_twenty_q_room", { p_code: code.trim() });
-  if (error) throw error;
+  // A free account while the paywall is ON (sql/061 §8): the Games screen turns into the upgrade prompt.
+  if (error) throw lockGamesIfMembersOnly(error);
   return data as TwentyQRoom;
 }
 

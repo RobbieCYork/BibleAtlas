@@ -39,7 +39,12 @@
 --       update feature_release set live = false, updated_at = now() where feature = 'article_paywall';  -- OFF
 --   * A MISSING row reads as OFF. Deleting it never locks anybody out.
 --
--- WHO GETS A BODY (has_article_access)
+-- GAMES (Robbie, 2026-12-01): once the paywall is ON every game is members-only.
+-- Bible Trivia's questions that quote an article body move to member_trivia,
+-- served by get_games_access(); hosting or joining a multiplayer room is refused
+-- by a trigger on the players tables. Section 8.
+--
+-- WHO GETS A BODY (member_access)
 -- ----------------------------------------------------------------------------
 --   no session (anon)                          -> nothing, ever (no EXECUTE grant)
 --   administrator or owner (user_roles)        -> always
@@ -238,7 +243,47 @@ $$;
 
 
 -- ----------------------------------------------------------------------------
--- 6. get_article_body(kind, id, view_as) — THE ONLY READ PATH.
+-- 6. member_access(view_as) — THE ONE DECISION, used by every read path and
+--    by the games trigger. Internal: no API role may call it.
+--
+-- Returns jsonb { "entitled": bool, "paywall": bool, "view": text }:
+--   staff + 'free'  -> view 'free',   entitled false, paywall true (preview even while OFF)
+--   staff + 'paid'  -> view 'paid',   entitled true
+--   staff otherwise -> view 'admin',  entitled true
+--   anyone else     -> view 'member', entitled = paywall OFF or a paid entitlement
+--                      (p_view_as is IGNORED: it cannot escalate)
+-- ----------------------------------------------------------------------------
+create or replace function public.member_access(p_view_as text default null)
+returns jsonb
+language plpgsql
+stable
+security definer
+set search_path = public, pg_temp
+as $$
+declare
+  v_staff   boolean := public.article_caller_is_staff();
+  v_paywall boolean := public.article_paywall_on();
+begin
+  if p_view_as is not null and p_view_as not in ('free', 'paid', 'admin') then
+    raise exception 'unknown view %', p_view_as using errcode = '22023';
+  end if;
+  if v_staff and p_view_as = 'free' then
+    return jsonb_build_object('entitled', false, 'paywall', true, 'view', 'free');
+  elsif v_staff and p_view_as = 'paid' then
+    return jsonb_build_object('entitled', true, 'paywall', v_paywall, 'view', 'paid');
+  elsif v_staff then
+    return jsonb_build_object('entitled', true, 'paywall', v_paywall, 'view', 'admin');
+  end if;
+  return jsonb_build_object(
+    'entitled', (not v_paywall) or public.caller_has_paid_entitlement(),
+    'paywall', v_paywall,
+    'view', 'member');
+end;
+$$;
+
+
+-- ----------------------------------------------------------------------------
+-- 7. get_article_body(kind, id, view_as) — THE ONLY READ PATH FOR ARTICLES.
 --
 -- Returns jsonb:
 --   { "entitled": false, "paywall": true,  "view": <effective view> }                 locked
@@ -254,12 +299,9 @@ security definer
 set search_path = public, pg_temp
 as $$
 declare
-  v_staff    boolean;
-  v_paywall  boolean := public.article_paywall_on();
-  v_view     text;
-  v_entitled boolean;
-  v_body     jsonb;
-  v_hash     text;
+  v_access jsonb;
+  v_body   jsonb;
+  v_hash   text;
 begin
   if auth.uid() is null then
     raise exception 'sign in required' using errcode = '42501';
@@ -270,45 +312,105 @@ begin
   if p_id is null or length(p_id) not between 1 and 200 then
     raise exception 'bad article id' using errcode = '22023';
   end if;
-  if p_view_as is not null and p_view_as not in ('free', 'paid', 'admin') then
-    raise exception 'unknown view %', p_view_as using errcode = '22023';
-  end if;
 
-  v_staff := public.article_caller_is_staff();
-
-  -- "View as" is honoured for staff only. For anyone else it is ignored: the
-  -- caller is judged as exactly who they are.
-  if v_staff and p_view_as = 'free' then
-    v_view := 'free';
-    v_paywall := true;                -- preview the paywall even while it is off
-    v_entitled := false;
-  elsif v_staff and p_view_as = 'paid' then
-    v_view := 'paid';
-    v_entitled := true;
-  elsif v_staff then
-    v_view := 'admin';
-    v_entitled := true;
-  else
-    v_view := 'member';
-    v_entitled := (not v_paywall) or public.caller_has_paid_entitlement();
-  end if;
-
-  if not v_entitled then
-    return jsonb_build_object('entitled', false, 'paywall', true, 'view', v_view);
+  v_access := public.member_access(p_view_as);
+  if not (v_access ->> 'entitled')::boolean then
+    return v_access;
   end if;
 
   select b.body, b.content_hash into v_body, v_hash
     from public.article_bodies b
    where b.kind = p_kind and b.id = p_id;
 
-  return jsonb_build_object('entitled', true, 'paywall', v_paywall, 'view', v_view,
-                            'body', v_body, 'hash', v_hash);
+  return v_access || jsonb_build_object('body', v_body, 'hash', v_hash);
 end;
 $$;
 
 
 -- ----------------------------------------------------------------------------
--- 7. Owner RPCs for comps (testers, the App Review account, gifts). Audited.
+-- 8. GAMES. Robbie, 2026-12-01: "Lock all games for free users." Once the
+--    paywall is ON, every game is members-only.
+--
+--  member_trivia — the Bible Trivia questions that quote an article body (a
+--    snapshot, a place's notable fact). Kept out of the bundle like the bodies
+--    themselves; generated by the same load. RLS on, no policy, no grants.
+--  get_games_access(view_as) — the Games screen asks this once: may this
+--    account play, and if so, here are the member questions.
+--  enforce_games_access() — a BEFORE INSERT trigger on every multiplayer
+--    players table. Hosting and joining a room both insert the caller's player
+--    row (inside create_*/join_* SECURITY DEFINER functions, which a trigger
+--    still sees), so a free account can neither host nor join while the
+--    paywall is ON, whatever the client does. The existing room functions are
+--    NOT redefined. auth.uid() null (SQL Editor, service role) is let through.
+--    The error is 42501 'members only: games', which the app turns into the
+--    upgrade screen.
+-- ----------------------------------------------------------------------------
+create table if not exists public.member_trivia (
+  id           text        primary key check (length(id) between 1 and 200),
+  question     jsonb       not null check (jsonb_typeof(question) = 'object'),
+  content_hash text        not null check (content_hash ~ '^[0-9a-f]{64}$'),
+  updated_at   timestamptz not null default now()
+);
+
+alter table public.member_trivia enable row level security;
+revoke all on public.member_trivia from public, anon, authenticated;
+
+create or replace function public.get_games_access(p_view_as text default null)
+returns jsonb
+language plpgsql
+stable
+security definer
+set search_path = public, pg_temp
+as $$
+declare
+  v_access jsonb;
+begin
+  if auth.uid() is null then
+    raise exception 'sign in required' using errcode = '42501';
+  end if;
+  v_access := public.member_access(p_view_as);
+  if not (v_access ->> 'entitled')::boolean then
+    return v_access;
+  end if;
+  return v_access || jsonb_build_object(
+    'trivia', coalesce((select jsonb_agg(t.question order by t.id) from public.member_trivia t), '[]'::jsonb));
+end;
+$$;
+
+create or replace function public.enforce_games_access()
+returns trigger
+language plpgsql
+security definer
+set search_path = public, pg_temp
+as $$
+begin
+  if auth.uid() is not null and not (public.member_access(null) ->> 'entitled')::boolean then
+    raise exception 'members only: games' using errcode = '42501';
+  end if;
+  return new;
+end;
+$$;
+
+-- Attach to each multiplayer players table that exists. twenty_q_players comes
+-- from sql/057 (not applied on 2026-12-01): if 057 is applied AFTER this file,
+-- re-run this block (it is idempotent) — sql/README.md says so too.
+do $games$
+declare
+  t text;
+begin
+  foreach t in array array['game_players', 'saving_peter_players', 'twenty_q_players'] loop
+    if to_regclass('public.' || t) is not null then
+      execute format('drop trigger if exists %I on public.%I', t || '_members_only', t);
+      execute format('create trigger %I before insert on public.%I for each row execute function public.enforce_games_access()',
+                     t || '_members_only', t);
+    end if;
+  end loop;
+end
+$games$;
+
+
+-- ----------------------------------------------------------------------------
+-- 9. Owner RPCs for comps (testers, the App Review account, gifts). Audited.
 -- ----------------------------------------------------------------------------
 create or replace function public.grant_comp(p_user_id uuid, p_until timestamptz default null, p_note text default null)
 returns void
@@ -360,7 +462,7 @@ $$;
 
 
 -- ----------------------------------------------------------------------------
--- 8. GRANTS — revoke to zero first (Postgres grants EXECUTE to PUBLIC by
+-- 10. GRANTS — revoke to zero first (Postgres grants EXECUTE to PUBLIC by
 --    default; Supabase's default ACL adds anon and authenticated), then grant
 --    back exactly what the app calls.
 -- ----------------------------------------------------------------------------
@@ -368,21 +470,31 @@ revoke all on function public.article_paywall_on()                          from
 revoke all on function public.article_caller_is_staff()                     from public, anon, authenticated;
 revoke all on function public.caller_has_paid_entitlement()                 from public, anon, authenticated;
 revoke all on function public.get_article_body(text, text, text)            from public, anon, authenticated;
+revoke all on function public.member_access(text)                           from public, anon, authenticated;
+revoke all on function public.get_games_access(text)                        from public, anon, authenticated;
+revoke all on function public.enforce_games_access()                        from public, anon, authenticated;
 revoke all on function public.grant_comp(uuid, timestamptz, text)           from public, anon, authenticated;
 revoke all on function public.revoke_comp(uuid, text)                       from public, anon, authenticated;
 
 grant execute on function public.get_article_body(text, text, text)         to authenticated;
+grant execute on function public.get_games_access(text)                     to authenticated;
 grant execute on function public.grant_comp(uuid, timestamptz, text)        to authenticated;
 grant execute on function public.revoke_comp(uuid, text)                    to authenticated;
--- The three helpers are called only from inside get_article_body (SECURITY
--- DEFINER, so it runs as the function owner, who keeps EXECUTE). No API role
--- can call them directly.
+-- The helpers (article_paywall_on, article_caller_is_staff,
+-- caller_has_paid_entitlement, member_access) and the trigger function are
+-- called only from inside SECURITY DEFINER functions, which run as the
+-- function owner, who keeps EXECUTE. No API role can call them directly.
 
 commit;
 
 -- ============================================================================
 -- REVERSAL (before the app branch ships; after it ships, reverting this file
 -- empties every article):
+--   drop trigger if exists game_players_members_only on public.game_players;
+--   drop trigger if exists saving_peter_players_members_only on public.saving_peter_players;
+--   drop trigger if exists twenty_q_players_members_only on public.twenty_q_players;
+--   drop function public.get_games_access(text), public.enforce_games_access(), public.member_access(text);
+--   drop table public.member_trivia;
 --   drop function public.get_article_body(text, text, text), public.grant_comp(uuid, timestamptz, text),
 --                 public.revoke_comp(uuid, text), public.article_paywall_on(),
 --                 public.article_caller_is_staff(), public.caller_has_paid_entitlement();

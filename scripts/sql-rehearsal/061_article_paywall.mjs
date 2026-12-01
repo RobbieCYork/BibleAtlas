@@ -11,6 +11,10 @@
  * PGlite is not a dependency of this repo; install it outside it and point PGLITE at it. Exit 0 = every
  * check passed.
  *
+ * Also proves the games lock: get_games_access gates the member trivia the same way; the members-only
+ * trigger refuses a free account hosting or joining a room even inside a SECURITY DEFINER join, and lets
+ * an entitled account, an admin and the SQL Editor through.
+ *
  * Proves: the pre-flight refuses a database without 039 and changes nothing; the migration and every
  * generated step apply, twice (idempotent); the verify's every row is true; anon can neither call the
  * function nor read any table; authenticated cannot read article_bodies directly; paywall OFF = every
@@ -67,6 +71,22 @@ const STUB = `
   create table public.user_roles (user_id uuid primary key references auth.users(id) on delete cascade,
     role text not null check (role in ('advisor','administrator','owner')));
   insert into public.user_roles values ('${OWNER}','owner'),('${ADMIN}','administrator'),('${ADVISOR}','advisor');
+  -- The two multiplayer players tables on production (sql/001, sql/011), reduced to the columns the
+  -- room functions insert, and one SECURITY DEFINER "join" shaped like join_game_room: it inserts the
+  -- CALLER's player row. 061's trigger must refuse it for a free account while the paywall is ON.
+  create table public.game_players (room_id uuid not null, user_id uuid not null references auth.users(id), display_name text,
+    primary key (room_id, user_id));
+  create table public.saving_peter_players (room_id uuid not null, user_id uuid not null references auth.users(id), display_name text,
+    primary key (room_id, user_id));
+  alter table public.game_players enable row level security;
+  alter table public.saving_peter_players enable row level security;
+  create function public.join_game_room_stub(p_room uuid) returns void language plpgsql security definer
+    set search_path = public, pg_temp as $$
+  begin insert into game_players (room_id, user_id, display_name) values (p_room, auth.uid(), 'x'); end; $$;
+  create function public.join_saving_peter_room_stub(p_room uuid) returns void language plpgsql security definer
+    set search_path = public, pg_temp as $$
+  begin insert into saving_peter_players (room_id, user_id, display_name) values (p_room, auth.uid(), 'x'); end; $$;
+
   create function public.has_role_at_least(p_role text, p_uid uuid default auth.uid())
   returns boolean language plpgsql stable security definer set search_path = public, pg_temp as $$
   declare v_required integer := role_rank(p_role); v_actual integer;
@@ -119,7 +139,7 @@ for (const round of [1, 2]) {
 const verify = readFileSync(path.join(loadDir, verifyFile), "utf8");
 const vres = await db.exec(verify);
 const vrows = vres[vres.length - 1].rows;
-ok(vrows.length === 15, `verify returned ${vrows.length} checks (expected 15)`);
+ok(vrows.length === 19, `verify returned ${vrows.length} checks (expected 19)`);
 for (const r of vrows) ok(r.ok === true, `verify #${r.n}: ${r.check_name}${r.ok ? "" : ` — ${r.detail}`}`);
 
 // ---------------------------------------------------------------- privileges, directly
@@ -184,6 +204,39 @@ r = await on(PAID); ok(r.entitled === false, "paywall ON: a revoked comp loses a
 await db.exec(`delete from feature_release where feature = 'article_paywall'`);
 r = await body(MEMBER, K, I); ok(r.entitled === true, "a MISSING switch row reads as OFF (never locks everyone out)");
 await db.exec(`insert into feature_release (feature, live) values ('article_paywall', false)`);
+
+// ---------------------------------------------------------------- games (Robbie: "Lock all games for free users")
+const nTrivia = (await db.query(`select count(*)::int as n from member_trivia`)).rows[0].n;
+ok(nTrivia > 300, `member trivia loaded (${nTrivia} questions)`);
+const games = (uid, view) => as(uid, "authenticated", `select public.get_games_access($1) as r`, [view ?? null]).then((x) => x[0].r);
+const join = (uid, fn, room) => as(uid, "authenticated", `select public.${fn}($1)`, [room]);
+const room = () => crypto.randomUUID();
+ok(/permission denied/.test((await err(() => as(null, "anon", `select public.get_games_access()`)))?.message ?? ""), "anon: get_games_access refused");
+ok(/permission denied/.test((await err(() => as(MEMBER, "authenticated", `select * from member_trivia limit 1`)))?.message ?? ""), "member: member_trivia cannot be read directly");
+ok(/permission denied/.test((await err(() => as(MEMBER, "authenticated", `select public.member_access()`)))?.message ?? ""), "member: member_access not callable");
+r = await games(MEMBER);
+ok(r.entitled === true && Array.isArray(r.trivia) && r.trivia.length === nTrivia, "paywall OFF: member may play and gets every member question");
+ok(!(await err(() => join(MEMBER, "join_game_room_stub", room()))), "paywall OFF: member joins a trivia room");
+r = await games(OWNER, "free");
+ok(r.entitled === false && !("trivia" in r), "owner viewing as free: games locked even with the paywall OFF");
+await db.exec(`update feature_release set live = true where feature = 'article_paywall'`);
+r = await games(MEMBER);
+ok(r.entitled === false && !("trivia" in r), "paywall ON: member may NOT play and gets no trivia");
+r = await games(MEMBER, "paid");
+ok(r.entitled === false, "paywall ON: member passing view_as=paid still may not play");
+let e = await err(() => join(MEMBER, "join_game_room_stub", room()));
+ok(e && /members only: games/.test(e.message), "paywall ON: member cannot host/join Bible Trivia (trigger inside the SECURITY DEFINER join)");
+e = await err(() => join(MEMBER, "join_saving_peter_room_stub", room()));
+ok(e && /members only: games/.test(e.message), "paywall ON: member cannot host/join Saving Peter");
+ok(/permission denied|row-level security|members only/.test((await err(() => as(MEMBER, "authenticated", `insert into game_players values ('${room()}', '${MEMBER}', 'x')`)))?.message ?? ""), "paywall ON: a direct insert is refused too");
+await as(OWNER, "authenticated", `select grant_comp('${PAID}')`);
+r = await games(PAID);
+ok(r.entitled === true && r.trivia.length === nTrivia, "paywall ON: comped member may play and gets the trivia");
+ok(!(await err(() => join(PAID, "join_game_room_stub", room()))), "paywall ON: comped member joins");
+ok(!(await err(() => join(ADMIN, "join_saving_peter_room_stub", room()))), "paywall ON: administrator joins");
+ok(!(await err(() => db.query(`insert into game_players values ('${room()}', '${MEMBER}', 'sql editor')`))), "paywall ON: SQL Editor / service (no user id) is not blocked");
+await as(OWNER, "authenticated", `select revoke_comp('${PAID}')`);
+await db.exec(`update feature_release set live = false where feature = 'article_paywall'`);
 
 // ---------------------------------------------------------------- prune
 await db.exec(`insert into article_bodies (kind, id, body, content_hash) values ('person', 'zz-deleted', '{}', repeat('0', 64))`);

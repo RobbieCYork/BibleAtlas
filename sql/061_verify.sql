@@ -26,12 +26,17 @@ declare
   v_count     bigint;
   v_digest    text;
   v_switch    boolean;
+  v_g_off     jsonb;
+  v_g_on      jsonb;
+  v_t_count   bigint;
+  v_t_digest  text;
 begin
   -- 1-3. objects
-  insert into _v061 values (1, 'article_bodies exists, RLS on, NO policies',
-    to_regclass('public.article_bodies') is not null
-      and (select relrowsecurity from pg_class where oid = 'public.article_bodies'::regclass)
-      and not exists (select 1 from pg_policies where schemaname = 'public' and tablename = 'article_bodies'),
+  insert into _v061 values (1, 'article_bodies and member_trivia exist, RLS on, NO policies',
+    to_regclass('public.article_bodies') is not null and to_regclass('public.member_trivia') is not null
+      and (select bool_and(relrowsecurity) from pg_class
+            where oid in ('public.article_bodies'::regclass, 'public.member_trivia'::regclass))
+      and not exists (select 1 from pg_policies where schemaname = 'public' and tablename in ('article_bodies', 'member_trivia')),
     null);
   insert into _v061 values (2, 'entitlements + entitlement_events exist with RLS on',
     coalesce((select bool_and(relrowsecurity) from pg_class
@@ -42,9 +47,9 @@ begin
     v_switch is not null and v_switch = false, 'live = ' || coalesce(v_switch::text, 'MISSING'));
 
   -- 4-5. table privileges
-  insert into _v061 values (4, 'article_bodies: anon and authenticated have NO privilege at all',
+  insert into _v061 values (4, 'article_bodies, member_trivia: anon and authenticated have NO privilege at all',
     not exists (select 1 from information_schema.role_table_grants
-                 where table_schema = 'public' and table_name = 'article_bodies'
+                 where table_schema = 'public' and table_name in ('article_bodies', 'member_trivia')
                    and grantee in ('anon', 'authenticated', 'PUBLIC')),
     null);
   insert into _v061 values (5, 'entitlements/entitlement_events: authenticated SELECT only, anon nothing',
@@ -60,10 +65,16 @@ begin
       or has_function_privilege('anon', 'public.revoke_comp(uuid, text)', 'execute')
       or has_function_privilege('anon', 'public.article_paywall_on()', 'execute')
       or has_function_privilege('anon', 'public.article_caller_is_staff()', 'execute')
-      or has_function_privilege('anon', 'public.caller_has_paid_entitlement()', 'execute')),
+      or has_function_privilege('anon', 'public.caller_has_paid_entitlement()', 'execute')
+      or has_function_privilege('anon', 'public.member_access(text)', 'execute')
+      or has_function_privilege('anon', 'public.get_games_access(text)', 'execute')
+      or has_function_privilege('anon', 'public.enforce_games_access()', 'execute')),
     null);
-  insert into _v061 values (7, 'authenticated may EXECUTE get_article_body, grant_comp, revoke_comp and NOT the three helpers',
+  insert into _v061 values (7, 'authenticated may EXECUTE get_article_body, get_games_access, grant_comp, revoke_comp and NOT the helpers',
     has_function_privilege('authenticated', 'public.get_article_body(text, text, text)', 'execute')
+      and has_function_privilege('authenticated', 'public.get_games_access(text)', 'execute')
+      and not has_function_privilege('authenticated', 'public.member_access(text)', 'execute')
+      and not has_function_privilege('authenticated', 'public.enforce_games_access()', 'execute')
       and has_function_privilege('authenticated', 'public.grant_comp(uuid, timestamptz, text)', 'execute')
       and has_function_privilege('authenticated', 'public.revoke_comp(uuid, text)', 'execute')
       and not has_function_privilege('authenticated', 'public.article_paywall_on()', 'execute')
@@ -76,11 +87,13 @@ begin
        from pg_proc p join pg_namespace ns on ns.oid = p.pronamespace
       where ns.nspname = 'public'
         and p.proname in ('get_article_body', 'grant_comp', 'revoke_comp', 'article_paywall_on',
-                          'article_caller_is_staff', 'caller_has_paid_entitlement'))
+                          'article_caller_is_staff', 'caller_has_paid_entitlement', 'member_access',
+                          'get_games_access', 'enforce_games_access'))
     and (select count(*) from pg_proc p join pg_namespace ns on ns.oid = p.pronamespace
           where ns.nspname = 'public'
             and p.proname in ('get_article_body', 'grant_comp', 'revoke_comp', 'article_paywall_on',
-                              'article_caller_is_staff', 'caller_has_paid_entitlement')) = 6,
+                              'article_caller_is_staff', 'caller_has_paid_entitlement', 'member_access',
+                              'get_games_access', 'enforce_games_access')) = 9,
     null);
 
   -- 9-10. the data
@@ -101,11 +114,13 @@ begin
     perform set_config('request.jwt.claims', json_build_object('sub', v_uid, 'role', 'authenticated')::text, true);
     set local role authenticated;
     v_off := public.get_article_body(v_some_kind, v_some_id);
+    v_g_off := public.get_games_access();
     v_viewas := public.get_article_body(v_some_kind, v_some_id, 'admin');   -- a member asking for the admin view
     reset role;
     update public.feature_release set live = true where feature = 'article_paywall';
     set local role authenticated;
     v_on := public.get_article_body(v_some_kind, v_some_id);
+    v_g_on := public.get_games_access();
     reset role;
     raise exception using errcode = 'P0061', message = 'roll back the probe';
   exception when sqlstate 'P0061' then
@@ -133,6 +148,22 @@ begin
     v_anon_err = 'permission denied', v_anon_err);
   insert into _v061 values (15, 'switch is still OFF after the probe (rollback worked)',
     (select live from public.feature_release where feature = 'article_paywall') = false, null);
+  select count(*), md5(string_agg(id || ':' || content_hash, ',' order by id collate "C"))
+    into v_t_count, v_t_digest from public.member_trivia;
+  insert into _v061 values (16, 'member_trivia holds __EXPECTED_TRIVIA_COUNT__ rows, digest __EXPECTED_TRIVIA_DIGEST__',
+    v_t_count = __EXPECTED_TRIVIA_COUNT__ and v_t_digest = '__EXPECTED_TRIVIA_DIGEST__', v_t_count || ' rows, ' || coalesce(v_t_digest, 'null'));
+  insert into _v061 values (17, 'paywall OFF: a member may play and gets every member trivia question',
+    coalesce((v_g_off ->> 'entitled')::boolean, false) and jsonb_array_length(coalesce(v_g_off -> 'trivia', '[]')) = __EXPECTED_TRIVIA_COUNT__,
+    left(coalesce((v_g_off - 'trivia')::text, 'null'), 120));
+  insert into _v061 values (18, 'paywall ON: a member with no entitlement may NOT play and gets no trivia',
+    (v_g_on ->> 'entitled')::boolean = false and not (v_g_on ? 'trivia'), coalesce(v_g_on::text, 'null'));
+  insert into _v061 values (19, 'hosting/joining is refused for free accounts: members-only trigger on every multiplayer players table that exists',
+    (select bool_and(exists (select 1 from pg_trigger tg
+                              where tg.tgrelid = to_regclass('public.' || t) and tg.tgname = t || '_members_only' and not tg.tgisinternal))
+       from unnest(array['game_players', 'saving_peter_players', 'twenty_q_players']) t
+      where to_regclass('public.' || t) is not null),
+    (select string_agg(t, ', ') from unnest(array['game_players', 'saving_peter_players', 'twenty_q_players']) t
+      where to_regclass('public.' || t) is not null));
 end
 $verify$;
 

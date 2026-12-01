@@ -124,10 +124,48 @@ export function loadArticleBodies(root = REPO_ROOT) {
     }
 
     rows.sort((a, b) => (a.kind === b.kind ? (a.id < b.id ? -1 : a.id > b.id ? 1 : 0) : a.kind < b.kind ? -1 : 1));
-    return { rows, modules, questions: mod.ALL_QUESTIONS, spec };
+
+    // Trivia (Robbie, 2026-12-01: "lock trivia for free users too"). A question that quotes ANY article
+    // body — a person's or topic's snapshot, a place's notable fact — is a MEMBER question: it lives in
+    // `member_trivia` and reaches the app only through get_games_access(). Decided by text overlap, not
+    // by which generator wrote it, so a future generator that quotes a body is caught the same way.
+    const windows = bodyWindows(rows);
+    const freeQuestions = [];
+    const memberQuestions = [];
+    for (const q of mod.ALL_QUESTIONS) {
+      if (overlapsBody(JSON.stringify(q), windows)) {
+        const hash = sha256(canonicalJson(q));
+        memberQuestions.push({ id: q.id, question: q, hash });
+      } else freeQuestions.push(q);
+    }
+    memberQuestions.sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+    return { rows, modules, questions: mod.ALL_QUESTIONS, freeQuestions, memberQuestions, spec };
   })();
   cache.set(root, p);
   return p;
+}
+
+const WINDOW = 48;
+
+const stringsOf = (v, acc = []) => {
+  if (typeof v === "string") acc.push(v);
+  else if (Array.isArray(v)) v.forEach((x) => stringsOf(x, acc));
+  else if (v && typeof v === "object") Object.values(v).forEach((x) => stringsOf(x, acc));
+  return acc;
+};
+
+/** Every 48-character window of every body string, at a stride of 24 — any run of 72+ characters
+ * copied from a body contains at least one of them. */
+export function bodyWindows(rows) {
+  const set = new Set();
+  for (const r of rows) for (const s of stringsOf(r.body)) for (let i = 0; i + WINDOW <= s.length; i += 24) set.add(s.slice(i, i + WINDOW));
+  return set;
+}
+
+/** Does `text` contain any window of `windows`? Checked at every position. */
+export function overlapsBody(text, windows) {
+  for (let i = 0; i + WINDOW <= text.length; i++) if (windows.has(text.slice(i, i + WINDOW))) return true;
+  return false;
 }
 
 /** One digest over every (kind, id, hash), in the same order Postgres sorts them in verify-061: lets
@@ -137,6 +175,28 @@ export function setDigest(rows) {
     .createHash("md5")
     .update(rows.map((r) => `${r.kind}:${r.id}:${r.hash}`).join(","), "utf8")
     .digest("hex");
+}
+
+/** Every string that must NOT be in a built app: a sentence of every article body (except one also in
+ * a free trivia question, which cannot be a body quote by construction) and of every member trivia
+ * question. One list for the build's own check and for check-dist. */
+export function allProbes(result) {
+  const out = probeStrings(result.rows, JSON.stringify(result.freeQuestions));
+  // For a member question: the first run of its text that is copied from an article body (the reason
+  // it is a member question), not its keywords or choices, which repeat header data on purpose.
+  const windows = bodyWindows(result.rows);
+  for (const m of result.memberQuestions) {
+    let text = null;
+    for (const t of stringsOf(m.question)) {
+      for (let i = 0; i + WINDOW <= t.length && !text; i++) {
+        const w = t.slice(i, i + WINDOW);
+        if (windows.has(w) && !/["\\\n]/.test(w)) text = w;
+      }
+      if (text) break;
+    }
+    if (text) out.push({ key: `trivia:${m.id}`, text });
+  }
+  return out;
 }
 
 /**

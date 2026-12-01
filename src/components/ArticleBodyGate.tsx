@@ -27,7 +27,15 @@ export default function ArticleBodyGate({ state, children }: { state: ArticleBod
       </div>
     );
   }
-  if (state.status === "locked") return <LockedTeaser preview={state.preview} />;
+  if (state.status === "locked")
+    return (
+      <MembersOnlyTeaser
+        title="The full article is for members"
+        line="Members get the full article: snapshot, Bible references, deeper study and reflection."
+        shapes={SHAPE_SECTIONS}
+        preview={state.preview}
+      />
+    );
   if (state.status === "missing") {
     return (
       <div className="article-body-message" role="status">
@@ -61,14 +69,26 @@ function Lines({ n }: { n: number }) {
 
 const SHAPE_SECTIONS = ["Snapshot", "Bible References", "Dig Deeper"];
 
-function LockedTeaser({ preview }: { preview: boolean }) {
+/** The members-only card over faded shapes of what a member would see. Used by articles and by the
+ * locked Games screen (GameView). Contains no member content at all. */
+export function MembersOnlyTeaser({
+  title,
+  line,
+  shapes,
+  preview,
+}: {
+  title: string;
+  line: string;
+  shapes: string[];
+  preview: boolean;
+}) {
   const [askedToJoin, setAskedToJoin] = useState(false);
   return (
     <section className="article-locked" aria-labelledby="article-locked-title">
       <div className="article-locked-shapes" aria-hidden="true">
-        {SHAPE_SECTIONS.map((title) => (
-          <div key={title} className="article-locked-shape">
-            <span className="article-locked-shape-title">{title}</span>
+        {shapes.map((t) => (
+          <div key={t} className="article-locked-shape">
+            <span className="article-locked-shape-title">{t}</span>
             <Lines n={2} />
           </div>
         ))}
@@ -77,8 +97,8 @@ function LockedTeaser({ preview }: { preview: boolean }) {
         <span className="article-locked-icon" aria-hidden="true">
           <Icon name="lock" />
         </span>
-        <h4 id="article-locked-title">The full article is for members</h4>
-        <p>Members get the full article: snapshot, Bible references, deeper study and reflection.</p>
+        <h4 id="article-locked-title">{title}</h4>
+        <p>{line}</p>
         {askedToJoin ? (
           <p className="article-locked-soon" role="status">
             Memberships are coming soon. We'll let you know in the app as soon as you can join.

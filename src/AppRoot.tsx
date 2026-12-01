@@ -7,13 +7,13 @@
  * app has to handle (`?code=`, `?invite=`, a library path), or the moment someone signs in.
  *
  * Everything below used to sit in main.tsx and still runs exactly once, before App first renders.
- * The two stylesheets stay AFTER App (and so after App.css) in import { startArticleAccess } from "./lib/articleBodies";
-import order, as before: skins.css's
+ * The two stylesheets stay AFTER App (and so after App.css) in import order, as before: skins.css's
  * overrides must win ties against App.css, and pageBackgrounds.css after that.
  */
 import App from "./App.tsx";
 import { MobileTabsProvider } from "./lib/mobileTabs.tsx";
 import { startFeatureRelease } from "./lib/features";
+import { startArticleAccess } from "./lib/articleBodies";
 import { initOfflineBibles } from "./lib/offline/bibles";
 import { SkinController } from "./lib/skin";
 import { installScreenCapture } from "./lib/screenCapture";

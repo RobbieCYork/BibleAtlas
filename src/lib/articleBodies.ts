@@ -93,6 +93,12 @@ function startAccessWatch() {
   });
 }
 
+/** The whole access snapshot, for other members-only surfaces (lib/gamesAccess.ts). */
+export function useAccessSnapshot(): { staff: boolean; viewAs: ViewAs | null; userId: string | null; epoch: number } {
+  const s = useSyncExternalStore(subscribe, getSnapshot, getSnapshot);
+  return { staff: s.staff, viewAs: s.staff ? s.viewAs : null, userId: s.userId, epoch: s.epoch };
+}
+
 /** The effective "View as" for this session: the stored choice, for an admin only. */
 export function useViewAs(): { staff: boolean; viewAs: ViewAs | null } {
   const s = useSyncExternalStore(subscribe, getSnapshot, getSnapshot);
@@ -170,6 +176,8 @@ export function clearDeviceCache() {
   try {
     for (const k of readIndex()) localStorage.removeItem(CACHE_PREFIX + k);
     localStorage.removeItem(CACHE_INDEX);
+    // Member trivia and the last games answer (lib/gamesAccess.ts) follow the same rule.
+    for (const k of Object.keys(localStorage)) if (k.startsWith("games-access-v1:")) localStorage.removeItem(k);
   } catch {
     /* nothing to clear */
   }

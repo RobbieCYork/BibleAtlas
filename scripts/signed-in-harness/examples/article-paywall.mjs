@@ -229,4 +229,102 @@ export default async (h) => {
   await h.sleep(800);
   const left = await h.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith("article-body-v1")).length);
   h.assert(left === 0, `signing out wiped the device copies (${left} left)`);
+
+  // ------------------------------------------------------------------ games (Robbie: "Lock all games for free users")
+  h.section(`games — ${vp}`);
+  const phone = (await h.evaluate(() => window.innerWidth)) <= 768;
+  const memberIds = new Set(fake.memberQuestions.map((q) => q.id));
+  const openGames = async () => {
+    await h.goto("/");
+    await h.sleep(900);
+    if (phone) await h.click({ css: ".mobile-tab", text: "Games" });
+    else {
+      await h.click('[aria-label^="Menu"]');
+      await h.click({ css: ".panel-menu-link", text: "Games" });
+    }
+    for (let i = 0; i < 40; i++) {
+      if (await h.evaluate(() => !!document.querySelector(".game-center-card, .games-locked .article-locked"))) break;
+      await h.sleep(100);
+    }
+    return h.evaluate(() => ({
+      center: !!document.querySelector(".game-center-card"),
+      locked: !!document.querySelector(".games-locked .article-locked"),
+      preview: !!document.querySelector(".games-locked .article-locked-preview-note"),
+      text: document.body.innerText,
+      overflow: document.documentElement.scrollWidth > window.innerWidth + 1,
+    }));
+  };
+  const created = [];
+  h.backend.setRpc("create_game_room", (a) => {
+    const me = h.backend.persona;
+    if (!fake.access(me, null).entitled) throw { status: 403, code: "42501", message: "members only: games" };
+    created.push(a.p_question_ids);
+    const r = { id: `room-${created.length}`, code: "ABC123", host_id: me.id, status: "lobby", question_ids: a.p_question_ids, current_question_index: -1, current_question_started_at: null, target_score: a.p_target_score, winner_id: null, created_at: new Date().toISOString() };
+    h.backend.setTable("game_rooms", [r]);
+    h.backend.setTable("game_players", [{ room_id: r.id, user_id: me.id, display_name: me.name, score: 0, joined_at: r.created_at }]);
+    h.backend.setTable("game_buzzes", []);
+    return r;
+  });
+  h.backend.setRpc("leave_game_room", () => { h.backend.setTable("game_rooms", []); return null; });
+
+  await h.asPersona("member");
+  setPaywall(false);
+  let g = await openGames();
+  h.assert(g.center && !g.locked, "paywall OFF: member gets Game Center as before");
+  h.assert(fake.gameCalls.at(-1)?.view === null, "…asked get_games_access once, with no view_as");
+  // Host a trivia room: the question pool includes member questions again (they came from the server).
+  await h.evaluate(() => sessionStorage.removeItem("bible-atlas-active-game-room"));
+  await h.click({ css: ".game-center-card", text: "Bible Trivia" });
+  await h.click({ css: ".game-entry-card", text: "Create multiplayer game" });
+  await h.waitFor(".games-difficulty");
+  await h.click(".game-start-button");
+  await h.sleep(1200);
+  const ids = created.at(-1) ?? [];
+  h.assert(ids.length > 0 && ids.some((id) => memberIds.has(id)), `paywall OFF: a hosted round draws member questions too (${ids.filter((id) => memberIds.has(id)).length} of ${ids.length})`);
+  await h.evaluate(() => sessionStorage.removeItem("bible-atlas-active-game-room"));
+
+  setPaywall(true);
+  await h.reload();
+  g = await openGames();
+  h.assert(g.locked && !g.center, "paywall ON: member gets the locked Games screen, not Game Center");
+  h.assert(g.text.includes("Games are part of Capstone Plus"), "…with the pitch line");
+  h.assert(!g.overflow, "…nothing sideways");
+  await shot("member-games-locked");
+  await h.click(".article-locked-join");
+  h.assert((await pageText()).includes("Memberships are coming soon"), "Games: Become a member → coming soon");
+  h.assert(phone ? await h.exists({ css: ".mobile-tab", text: "Games" }) : true, "the Games tab is still in the bar");
+
+  entitled.add(h.backend.persona.id);
+  await h.reload();
+  g = await openGames();
+  h.assert(g.center, "paywall ON: entitled member gets Game Center");
+  entitled.clear();
+
+  // The server refuses a host/join (paywall flipped after Game Center opened): upgrade screen, not an error.
+  setPaywall(false);
+  await h.reload();
+  g = await openGames();
+  setPaywall(true);
+  await h.evaluate(() => sessionStorage.removeItem("bible-atlas-active-game-room"));
+  await h.click({ css: ".game-center-card", text: "Bible Trivia" });
+  await h.click({ css: ".game-entry-card", text: "Create multiplayer game" });
+  await h.waitFor(".games-difficulty");
+  await h.click(".game-start-button");
+  await h.sleep(1200);
+  g = await h.evaluate(() => ({ locked: !!document.querySelector(".games-locked .article-locked"), text: document.body.innerText }));
+  h.assert(g.locked && !/members only/i.test(g.text), "server refuses hosting (members only): the screen becomes the upgrade prompt, no raw error");
+  await shot("member-games-refused-to-upgrade");
+
+  await h.asPersona("administrator");
+  setPaywall(true);
+  g = await openGames();
+  h.assert(g.center, "paywall ON: administrator gets Game Center");
+  await h.evaluate(() => localStorage.setItem("article-view-as-v1", "free"));
+  await h.reload();
+  await h.sleep(1200);
+  g = await openGames();
+  h.assert(g.locked && g.preview, "administrator viewing as Free member: locked Games with the preview note");
+  await shot("admin-view-as-free-games");
+  await h.evaluate(() => localStorage.removeItem("article-view-as-v1"));
+  setPaywall(false);
 };

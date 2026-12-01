@@ -13,13 +13,13 @@ import type { Plugin } from 'vite'
  *    Only what is SHIPPED changes. Bodies reach a reader from `article_bodies` through
  *    get_article_body(), which checks entitlement.
  *
- * 2. Replaces the initialiser of ALL_QUESTIONS in src/data/gameQuestions.ts with the pool generated
- *    from the FULL data at build time. Trivia is generated from summaries and facts that are no longer
- *    in the bundle; precomputing keeps every question exactly as it was (the generator is seeded, so
- *    the result is byte-identical). Residual: those question texts are in the bundle, as they always
- *    were — see the README.
+ * 2. Replaces the initialiser of ALL_QUESTIONS in src/data/gameQuestions.ts with the FREE part of the
+ *    pool generated from the FULL data at build time (the generator is seeded, so every question is
+ *    byte-identical to before). Questions that quote an article body ("member trivia", ~386) are not
+ *    in the bundle: they live in `member_trivia` and arrive through get_games_access()
+ *    (src/lib/gamesAccess.ts adds them to the pool for an entitled account).
  *
- * 3. After bundling, scans every emitted JS chunk for a distinctive sentence of every article body
+ * 3. After bundling, scans every emitted JS chunk for a distinctive sentence of every article body and member trivia question
  *    and FAILS THE BUILD if one is found. A paywall that leaks into the bundle must not deploy.
  */
 export function articleBodiesPlugin(): Plugin {
@@ -43,9 +43,9 @@ export function articleBodiesPlugin(): Plugin {
       const lib = await loadLib()
       const result = await lib.loadArticleBodies(root)
       modules = result.modules
-      questionsJson = JSON.stringify(JSON.stringify(result.questions))
-      probes = lib.probeStrings(result.rows, JSON.stringify(result.questions))
-      this.info(`article-bodies: ${result.rows.length} article bodies kept out of the bundle; ${result.questions.length} trivia questions precomputed`)
+      questionsJson = JSON.stringify(JSON.stringify(result.freeQuestions))
+      probes = lib.allProbes(result)
+      this.info(`article-bodies: ${result.rows.length} article bodies and ${result.memberQuestions.length} member trivia questions kept out of the bundle; ${result.freeQuestions.length} trivia questions precomputed`)
     },
     load(id) {
       if (!modules) return null
@@ -71,9 +71,9 @@ export function articleBodiesPlugin(): Plugin {
         for (const p of probes) if (file.code.includes(p.text)) found.push(`${p.key} in ${file.fileName}`)
       }
       if (found.length > 0) {
-        this.error(`article-bodies: ${found.length} article bodies leaked into the bundle, e.g. ${found.slice(0, 5).join('; ')}`)
+        this.error(`article-bodies: ${found.length} article bodies / member questions leaked into the bundle, e.g. ${found.slice(0, 5).join('; ')}`)
       }
-      this.info(`article-bodies: bundle scanned for ${probes.length} body sentences, none found`)
+      this.info(`article-bodies: bundle scanned for ${probes.length} body and member-trivia sentences, none found`)
     },
   }
 }

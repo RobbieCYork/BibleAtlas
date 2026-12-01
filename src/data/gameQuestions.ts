@@ -1597,6 +1597,18 @@ export const ALL_QUESTIONS: QuizQuestion[] = [
 
 const QUESTIONS_BY_ID = new Map(ALL_QUESTIONS.map((q) => [q.id, q]));
 
+/** Member trivia (sql/061, lib/gamesAccess.ts). In the shipped app ALL_QUESTIONS holds only the
+ * questions that quote no article text (vite-plugin-article-bodies.ts); the ones that quote a
+ * snapshot or a place's fact arrive from get_games_access() for an entitled account and are added
+ * here, before Game Center draws. Idempotent: a question already in the pool is skipped. */
+export function addMemberQuestions(questions: QuizQuestion[]): void {
+  for (const q of questions) {
+    if (!q || typeof q.id !== "string" || QUESTIONS_BY_ID.has(q.id)) continue;
+    ALL_QUESTIONS.push(q);
+    QUESTIONS_BY_ID.set(q.id, q);
+  }
+}
+
 export function getQuestionById(id: string): QuizQuestion | undefined {
   return QUESTIONS_BY_ID.get(id);
 }

@@ -13,6 +13,8 @@ import { twentyQMultiplayerEnabled } from "../lib/twentyQuestionsMultiplayer";
 import type { OpenGameArticle } from "../lib/gameArticles";
 import BackButton from "./BackButton";
 import Icon from "./Icon";
+import { useGamesAccess } from "../lib/gamesAccess";
+import { MembersOnlyTeaser } from "./ArticleBodyGate";
 import "./Game.css";
 
 interface GameViewProps {
@@ -38,7 +40,33 @@ const GAME_FEATURE_KEYS = GAMES.map((g) => g.feature);
  * closes Games mode (unmounting this) the moment the reader taps any other nav tab, so the only way
  * back in is deliberately tapping Games again, and that should land on the list, not silently drop
  * them back into whatever they were playing before they navigated away. */
-export default function GameView({ session, onClose, gameCenterNonce, onOpenArticle }: GameViewProps) {
+/** Games are members-only once the article paywall is ON (sql/061 §8; Robbie, 2026-12-01). The nav entry
+ * stays; a free account lands on this screen instead of Game Center. While the paywall is OFF everyone
+ * gets Game Center exactly as before. */
+export default function GameView(props: GameViewProps) {
+  const access = useGamesAccess();
+  if (access.status === "open") return <GameViewInner {...props} />;
+  return (
+    <div className="game-root games-locked">
+      <div className="games-locked-head">
+        <BackButton onClick={props.onClose} />
+        <h2>Games</h2>
+      </div>
+      {access.status === "loading" ? (
+        <div className="article-body-skeleton" aria-busy="true" aria-label="Loading games" />
+      ) : (
+        <MembersOnlyTeaser
+          title="Games are for members"
+          line="Games are part of Capstone Plus: Bible Trivia with friends, Daily Name, Saving Peter and every other game."
+          shapes={GAMES.slice(0, 3).map((g) => g.title)}
+          preview={access.preview}
+        />
+      )}
+    </div>
+  );
+}
+
+function GameViewInner({ session, onClose, gameCenterNonce, onOpenArticle }: GameViewProps) {
   const [activeGame, setActiveGame] = useState<string | null>(null);
 
   const selectGame = (key: string) => setActiveGame(key);

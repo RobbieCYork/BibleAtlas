@@ -42,7 +42,7 @@ export default function PaywallAdminPanel() {
     if (paywallOn === null) return;
     const next = !paywallOn;
     const question = next
-      ? "Turn the article paywall ON? Every account without a paid membership will see only article headers, starting now."
+      ? "Turn the paywall ON? Every account without a paid membership will see only article headers and will not be able to play games, starting now."
       : "Turn the article paywall OFF? Every signed-in account will read full articles again.";
     if (!window.confirm(question)) return;
     setBusy(true);
@@ -62,7 +62,7 @@ export default function PaywallAdminPanel() {
 
   return (
     <div className="release-panel">
-      <h4 className="admin-block-heading">Article paywall</h4>
+      <h4 className="admin-block-heading">Paywall (articles and games)</h4>
       {missing ? (
         <p className="admin-note">The paywall's database step (sql/061) hasn't been applied yet, so there is no switch to show.</p>
       ) : (
@@ -72,7 +72,7 @@ export default function PaywallAdminPanel() {
             {paywallOn === null
               ? ""
               : paywallOn
-                ? " — members without a paid membership see only each article's header."
+                ? " — members without a paid membership see only each article's header, and Games is locked."
                 : " — every signed-in account reads full articles."}{" "}
             Admins always read everything. The check is made by the database on every article, not by the app.
           </p>
@@ -89,7 +89,7 @@ export default function PaywallAdminPanel() {
 
       <h4 className="admin-block-heading">View as</h4>
       <p className="admin-note">
-        See articles exactly as each kind of account does, on this device only. Works whether the paywall is on or off;
+        See articles and Games exactly as each kind of account does, on this device only. Works whether the paywall is on or off;
         nobody else is affected. A pill stays on screen while you're not viewing as Admin.
       </p>
       <div className="release-view-switch admin-view-as" role="group" aria-label="View articles as">

@@ -32,6 +32,26 @@ owner) always read everything. While ON, only an unexpired `entitlements` row (`
 app_store, play_store, comp, founding) reads bodies. `grant_comp(user_id, until, note)` /
 `revoke_comp(user_id, note)` are owner-only.
 
+## Games (Robbie, 2026-12-01: "Lock all games for free users")
+
+Once the paywall is ON, every game is members-only, on the same entitlement:
+
+- **Screen.** GameView asks `get_games_access(view_as)` once; a free account gets the locked Games screen
+  ("Games are part of Capstone Plus") instead of Game Center. The Games tab and menu row stay.
+- **Server.** A `BEFORE INSERT` trigger (`enforce_games_access`) on `game_players`, `saving_peter_players`
+  and, once sql/057 exists, `twenty_q_players` refuses a free account's player row — so hosting and joining
+  fail inside the existing create_*/join_* functions, which are not redefined. The app turns that refusal
+  ("members only: games") into the upgrade screen, so a free friend a member invites sees the prompt, not
+  an error. **If sql/057 is applied after 061, re-run 061's games trigger block.**
+- **Member trivia.** Bible Trivia questions whose text overlaps any article body (386: person and topic
+  snapshots, place facts, a few roles) are classified by text overlap in `lib.mjs`, removed from the
+  bundle, loaded into `member_trivia` with the last body chunk, and returned by `get_games_access` to an
+  entitled account, which adds them to the pool (`addMemberQuestions`).
+- **Not gated server-side:** solo high-score writes (`game_high_scores`, `saving_peter_high_scores`) and the
+  Scripture-only game data (public-domain Bible text), which stays in the bundle. Their UI is gated.
+- Offline or the request failing: the last answer this account got on this device decides; a device
+  with no answer yet is let in (no member trivia without its copy, and multiplayer needs the server).
+
 ## "View as" (admins)
 
 Admin Console → Paywall → **View as**: Free member / Paid member / Admin. This device only; a pill stays on
@@ -55,9 +75,10 @@ manual step; it needs a Vercel secret, which is Robbie's.)
 
 ## Known residuals — by decision, listed so nobody rediscovers them
 
-- **Trivia** (`ALL_QUESTIONS`) is generated from summaries and first facts. It is precomputed into the
-  bundle, so the question texts — reworded snapshots of ~279 people/topics and 51 places' first facts —
-  are public, as they always were. Removing those question types would close it.
+- **Other overlaps with body text left in the bundle** (a 48-character window scan of the built JS finds
+  42): Scripture verses quoted both in an article and in a game or the reader, the name linker's phrase
+  tables, the Religions records' header `role`, book introductions, and image credits. None is article
+  prose.
 - **Search** no longer matches or shows snapshot text or Bible references (they are not in the bundle);
   names, alternate names, roles and categories still match.
 - **Share cards** made by a reader who can't read the body have no excerpt line; an entitled reader's

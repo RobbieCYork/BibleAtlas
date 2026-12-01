@@ -151,3 +151,28 @@
   font-size: calc(12px * var(--tsz, 1));
   color: var(--text-muted);
 }
+
+/* The locked Games screen (GameView). */
+.games-locked {
+  padding: 12px 16px 24px;
+  box-sizing: border-box;
+  max-width: 640px;
+  margin: 0 auto;
+  width: 100%;
+}
+
+.games-locked-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.games-locked-head h2 {
+  margin: 0;
+  font-family: var(--display);
+  color: var(--text-h);
+}
+
+.games-locked .article-body-skeleton {
+  min-height: 120px;
+}

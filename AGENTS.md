@@ -130,6 +130,9 @@ through `get_article_body()`. Two consequences that will bite:
 - **Editing an article in `src/data/*.ts` and deploying does not change what readers see below the
   header.** The body load has to be regenerated (`npm run bodies:sql -- <dir>`) and run against
   production. See `scripts/article-bodies/README.md`.
+- **Bible Trivia questions that quote an article body are not in the bundle either** — they live in
+  `member_trivia` and reach the app through `get_games_access()`. A new trivia generator that quotes a
+  body is moved there automatically (text overlap), and needs the load re-run like a body edit.
 - **The build fails if a body sentence reaches the bundle.** If a new piece of code reads a body field
   (`summary`, `verses`, `lifeStory`, `sections`, `article`, `description`, `history`...) from a data
   module outside the five article panels, it gets an empty placeholder in the app, not the text. The
