@@ -2451,29 +2451,6 @@ section.article-dig-deeper > h4 + h5 {
   text-align: center;
 }
 
-.auth-appearance-toggle {
-  display: flex;
-  gap: 6px;
-}
-
-.auth-appearance-toggle button {
-  flex: 1;
-  border: 1px solid var(--border);
-  background: transparent;
-  color: var(--text);
-  border-radius: 6px;
-  padding: 6px 10px;
-  font-size: calc(12px * var(--tsz, 1));
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.auth-appearance-toggle button.active {
-  background: var(--accent);
-  border-color: var(--accent);
-  color: var(--accent-contrast);
-}
-
 .auth-settings-divider {
   height: 1px;
   background: var(--border);
@@ -15345,3 +15322,61 @@ img.sn-image,
     font-size: max(16px, calc(16px * var(--text-scale, 1))) !important;
   }
 }
+
+/* --- Utility-page control contrast (Settings, My Profile, Friends and the panels that share them) -----
+ * Every theme set these controls' fill to --surface-sunken or transparent and their edge to --border:
+ * a hair off the page colour (1.1:1 fill, 1.2-1.9:1 edge in the light themes), so on Sky Reader the
+ * dropdowns, the Navigation Bar card and the A-/A+ buttons dissolved into the page. Controls now sit on
+ * the raised surface (--panel-bg) with an edge that clears 3:1 against BOTH the page (--bg) and that
+ * raised surface (WCAG 1.4.11), plus a faint shadow. --ctl-border is text-muted blended toward the page,
+ * so it follows each theme's own hue; Sticker Pop keeps its black outline and hard shadow. Last in the
+ * file so it wins on order. Measured per theme by scripts/signed-in-harness/examples/settings-contrast.mjs. */
+.myprofile-root,
+.friends-panel {
+  --ctl-bg: var(--panel-bg);
+  --ctl-border: color-mix(in srgb, var(--text-muted) 78%, var(--bg));
+  --ctl-shadow: 0 1px 2px color-mix(in srgb, var(--text-h) 20%, transparent);
+}
+html[data-skin="sticker"] .myprofile-root,
+html[data-skin="sticker"] .friends-panel {
+  --ctl-border: var(--input-border);
+  --ctl-shadow: 2px 2px 0 #15110e;
+}
+
+.myprofile-root select,
+.friends-panel select,
+.myprofile-root .auth-tabbar-list,
+.myprofile-root .auth-text-size button,
+.myprofile-root .auth-tabbar-reset,
+.myprofile-root .myprofile-link-row,
+.myprofile-root .auth-settings-section-stacked > button,
+.myprofile-root .myprofile-social-links button,
+.friends-panel .friends-list-item,
+.friends-panel .friends-message-button,
+.friends-panel .friends-invite-link-button,
+.friends-panel .friends-add-form input,
+.friends-panel .friends-decline {
+  background-color: var(--ctl-bg) !important;
+  border: 1px solid var(--ctl-border) !important;
+  box-shadow: var(--ctl-shadow);
+  color: var(--text);
+}
+.myprofile-root .auth-tabbar-reset:disabled { color: var(--text-muted); }
+.myprofile-root .auth-settings-section-stacked > button {
+  min-height: 40px;
+  padding: 9px 14px;
+  border-radius: 8px !important;
+  font-family: var(--sans);
+  font-size: calc(14px * var(--tsz, 1));
+  font-weight: 600;
+  cursor: pointer;
+}
+.myprofile-root .auth-settings-section-stacked > button:disabled { opacity: 0.6; cursor: default; }
+/* The delete-account section is a danger zone: its button keeps a red edge and label. */
+.myprofile-root .delete-account-section > button {
+  border-color: var(--danger) !important;
+  color: color-mix(in srgb, var(--danger) 85%, var(--text-h));
+}
+/* A friend's name card is a row, not a button; its fill was the sunken well, now raised. */
+.friends-panel .friends-list-item-clickable:hover { background-color: var(--accent-bg) !important; }
+.myprofile-root .myprofile-link-row:hover { background-color: var(--accent-bg) !important; }

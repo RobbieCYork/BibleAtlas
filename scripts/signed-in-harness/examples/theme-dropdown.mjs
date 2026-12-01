@@ -7,7 +7,7 @@
  * It also PRINTS (does not assert) two layout facts: the gap under the phone's bottom bar, and the rule
  * between the "Back Up My Data" text and its button.
  */
-const THEMES = { default: "Default", sticker: "Sticker Pop", clarity: "Clarity", midnight: "Midnight Signal", sage: "Sage Study", skyreader: "Sky Reader", trailhead: "Trailhead", highlighter: "Highlighter" };
+const THEMES = { default: "Default", sticker: "Sticker Pop", clarity: "Clarity", midnight: "Midnight Signal", sage: "Sage Study", skyreader: "Sky Reader", trailhead: "Trailhead", highlighter: "Highlighter", slate: "Slate", dark: "Dark" };
 const isPhone = (h) => h.evaluate(() => window.innerWidth <= 768);
 async function openSettings(h) {
   await h.click('[aria-label="Settings and account"]'); await h.sleep(300);
@@ -57,10 +57,10 @@ export default async function (h) {
     h.section(`theme=${id} ${dev}`);
     await choose(h, id); await h.sleep(700);
     let a = await applied(h);
-    h.assert(a.attr === id && a.saved === id && a.value === id, `choosing ${label} applies and saves at once (${JSON.stringify(a)})`);
+    h.assert(a.attr === (id === "dark" ? "default" : id) && a.saved === id && a.value === id, `choosing ${label} applies and saves at once (${JSON.stringify(a)})`);
     await h.reload(); await h.sleep(1600); await openSettings(h);
     a = await applied(h);
-    h.assert(a.attr === id && a.saved === id && a.value === id, `${label} still applied and selected after reload (${JSON.stringify(a)})`);
+    h.assert(a.attr === (id === "dark" ? "default" : id) && a.saved === id && a.value === id, `${label} still applied and selected after reload (${JSON.stringify(a)})`);
     await showSections(h); await h.sleep(500);
     const c = await compare(h);
     for (const [s, name] of [[c.bible, "Bible version"], [c.theme, "Theme"]]) {
@@ -94,8 +94,8 @@ export default async function (h) {
 
   h.section(`Settings labels, ${dev}`);
   const s = await h.evaluate(() => ({ labels: [...document.querySelectorAll(".settings-root .auth-settings-label")].map((e) => e.textContent.trim()), toggle: [...document.querySelectorAll(".settings-root .auth-appearance-toggle button")].map((b) => b.innerText.trim()), text: document.querySelector(".settings-root").innerText }));
-  h.assert(["Light or dark", "Theme", "Bible version"].every((l) => s.labels.includes(l)) && !/appearance/i.test(s.text), `Settings has "Light or dark", Theme and Bible version (${s.labels.join(", ")})`);
-  h.assert(JSON.stringify(s.toggle) === JSON.stringify(["Light", "Dark"]), `Light/Dark still there (${s.toggle})`);
+  h.assert(["Theme", "Bible version"].every((l) => s.labels.includes(l)) && !s.labels.includes("Light or dark") && !/appearance/i.test(s.text), `Settings has Theme and Bible version and no "Light or dark" (${s.labels.join(", ")})`);
+  h.assert(s.toggle.length === 0, `no Light/Dark toggle (${s.toggle})`);
   console.log("  shot:", await h.screenshot(`settings-${dev}.png`));
   await h.click('[aria-label="Close Settings"]'); await h.sleep(500);
   if (await isPhone(h)) await h.click('[data-tour="tab-social"]');

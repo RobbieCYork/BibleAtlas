@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
 import { supabase, CHAPTER_READ_RESET_EVENT, type Profile } from "../lib/supabase";
 import { useTextSize } from "../lib/textSize";
-import { useTheme } from "../lib/theme";
 import { MIN_VISIBLE_TABS, MOBILE_TAB_META, MOBILE_TAB_ORDER, useMobileTabs, LOCKED_TAB } from "../lib/mobileTabs";
 import { useTabStages } from "../lib/tabFeatures";
 import Icon from "./Icon";
@@ -33,29 +32,9 @@ export function TextSizeControl() {
   );
 }
 
-/** Shared with both the logged-in and logged-out dropdown states, same as TextSizeControl — the
- * app's appearance defaults to dark (see lib/theme.tsx) and is a plain local preference, not tied to
- * an account. */
-export function AppearanceControl() {
-  const { theme, setTheme } = useTheme();
-  return (
-    <div className="auth-settings-section">
-      <span className="auth-settings-label">Light or dark</span>
-      <div className="auth-appearance-toggle">
-        <button type="button" className={theme === "light" ? "active" : ""} onClick={() => setTheme("light")}>
-          <Icon name="sun" inline /> Light
-        </button>
-        <button type="button" className={theme === "dark" ? "active" : ""} onClick={() => setTheme("dark")}>
-          <Icon name="moon" inline /> Dark
-        </button>
-      </div>
-    </div>
-  );
-}
-
 /** Lets a reader choose which of the seven destinations the mobile bottom bar shows. Seven buttons
  * on a 375px phone is a crowded row, and not everyone uses all seven — so each can be switched off
- * and back on here, in the same account-menu Settings view as text size and light/dark.
+ * and back on here, in the same account-menu Settings view as text size.
  *
  * CALLED "NAVIGATION BAR" TO THE READER, not "tab bar". The owner's word for it, and the accurate
  * one: it is how you get from one part of the app to another. "Tab bar" is a platform term for a
@@ -306,7 +285,6 @@ export default function AccountSettingsBody({
   return (
     <>
       <TextSizeControl />
-      <AppearanceControl />
       {userId && (
         <>
           <SkinPicker />

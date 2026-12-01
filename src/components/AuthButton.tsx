@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { supabase, setRememberMe } from "../lib/supabase";
 import { signOutOnThisDevice } from "../lib/offline/signOut";
-import AccountSettingsBody, { TextSizeControl, AppearanceControl, NavBarControl } from "./AccountSettings";
+import AccountSettingsBody, { TextSizeControl, NavBarControl } from "./AccountSettings";
 import AdminConsole from "./AdminConsole";
 import ReportIssueSheet from "./ReportIssueSheet";
 import { beginReportScreenshot } from "../lib/reportScreenshots";
@@ -479,7 +479,6 @@ export default function AuthButton({
       {open && (
         <div className="auth-dropdown">
           <TextSizeControl />
-          <AppearanceControl />
           <NavBarControl />
           <div className="auth-settings-divider" />
           <p className="auth-benefits">

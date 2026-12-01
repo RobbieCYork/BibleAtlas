@@ -28,12 +28,13 @@ import { supabase, storedSession } from "./supabase";
  *
  * THEME INTERPLAY
  * ----------------------------------------------------------------------------
- * The app already has light/dark (`data-theme`) and some rules key off it. A skin is one fixed
- * mode, so while it is active the controller pins `data-theme` to the skin's mode (Midnight =
- * dark, the others light) and puts the reader's own choice back the moment the skin goes.
+ * The app's palettes are light/dark (`data-theme`) and some rules key off it. A skin is one fixed
+ * mode, so while it is active the controller pins `data-theme` to the skin's mode (Midnight and Dark
+ * are dark, the others light). There is no separate light/dark setting any more: Default is light, and
+ * Dark is a Theme of its own (`plain`: the app's own dark palette, no data-skin).
  * ========================================================================== */
 
-export type SkinId = "sticker" | "clarity" | "midnight" | "sage" | "skyreader" | "trailhead" | "highlighter" | "slate";
+export type SkinId = "sticker" | "clarity" | "midnight" | "sage" | "skyreader" | "trailhead" | "highlighter" | "slate" | "dark";
 export type SkinChoice = SkinId | "default";
 
 export interface SkinDef {
@@ -42,6 +43,8 @@ export interface SkinDef {
   blurb: string;
   mode: "light" | "dark";
   swatch: [string, string, string];
+  /** No data-skin attribute and no fonts: only the mode is pinned, so the look is exactly the app's own palette in that mode. */
+  plain?: boolean;
 }
 
 export const SKINS: ReadonlyArray<SkinDef> = [
@@ -101,12 +104,20 @@ export const SKINS: ReadonlyArray<SkinDef> = [
     mode: "light",
     swatch: ["#EEF0F2", "#1F4A7A", "#8A3D1C"],
   },
+  {
+    id: "dark",
+    label: "Dark",
+    blurb: "The standard look, in warm dark. Dark.",
+    mode: "dark",
+    swatch: ["#14110E", "#E5B355", "#93A2E8"],
+    plain: true,
+  },
 ];
 
 const STORAGE_KEY = "app-skin";
 
 function isSkinId(v: unknown): v is SkinId {
-  return v === "sticker" || v === "clarity" || v === "midnight" || v === "sage" || v === "skyreader" || v === "trailhead" || v === "highlighter" || v === "slate";
+  return v === "sticker" || v === "clarity" || v === "midnight" || v === "sage" || v === "skyreader" || v === "trailhead" || v === "highlighter" || v === "slate" || v === "dark";
 }
 
 function readStored(): SkinChoice {
@@ -117,6 +128,22 @@ function readStored(): SkinChoice {
     return "default";
   }
 }
+
+/** The old Settings row "Light or dark" (key "app-theme") only ever mattered on the Default look: every
+ * other Theme pins its own mode. Dark is now a Theme of its own, so a reader who had chosen dark with no
+ * Theme gets "Dark" and sees the same screen; anyone with a Theme keeps it. The old key is then cleared,
+ * so choosing Default later means light. Runs once at load; harmless when there is nothing to migrate. */
+function migrateLegacyAppearance() {
+  try {
+    if (localStorage.getItem("app-theme") === "dark" && !isSkinId(localStorage.getItem(STORAGE_KEY))) {
+      localStorage.setItem(STORAGE_KEY, "dark");
+    }
+    localStorage.removeItem("app-theme");
+  } catch {
+    /* blocked storage: nothing to migrate */
+  }
+}
+migrateLegacyAppearance();
 
 let stored: SkinChoice = readStored();
 const listeners = new Set<() => void>();
@@ -178,14 +205,7 @@ export function useActiveSkin(): SkinDef | null {
 }
 
 const FONT_LINK_ID = "skin-fonts";
-
-function readThemePref(): "light" | "dark" {
-  try {
-    return localStorage.getItem("app-theme") === "dark" ? "dark" : "light";
-  } catch {
-    return "light";
-  }
-}
+let appliedPlain = false;
 
 /** Mounts once, renders nothing. Applies / removes data-skin, the skin's fonts and its theme mode. */
 export function SkinController() {
@@ -193,32 +213,38 @@ export function SkinController() {
 
   useEffect(() => {
     const root = document.documentElement;
+    const clearSkin = () => {
+      if (root.hasAttribute("data-skin")) root.removeAttribute("data-skin");
+      document.getElementById(FONT_LINK_ID)?.remove();
+    };
     if (!skin) {
-      // Touch nothing unless a skin was actually applied: for everyone who never had one this
-      // effect is a no-op, so the default look cannot be disturbed by it.
-      if (root.hasAttribute("data-skin")) {
-        root.removeAttribute("data-skin");
-        document.getElementById(FONT_LINK_ID)?.remove();
-        root.setAttribute("data-theme", readThemePref());
-      }
+      // Default look is light. Touch nothing unless a skin (or Dark) was actually applied, so the first
+      // render before the session is read cannot flash a dark reader to light and back.
+      const had = root.hasAttribute("data-skin") || appliedPlain;
+      appliedPlain = false;
+      clearSkin();
+      if (had) root.setAttribute("data-theme", "light");
       return;
     }
 
-    let link = document.getElementById(FONT_LINK_ID) as HTMLLinkElement | null;
-    if (!link) {
-      link = document.createElement("link");
-      link.id = FONT_LINK_ID;
-      link.rel = "stylesheet";
-      document.head.appendChild(link);
+    appliedPlain = !!skin.plain;
+    if (skin.plain) {
+      clearSkin();
+    } else {
+      let link = document.getElementById(FONT_LINK_ID) as HTMLLinkElement | null;
+      if (!link) {
+        link = document.createElement("link");
+        link.id = FONT_LINK_ID;
+        link.rel = "stylesheet";
+        document.head.appendChild(link);
+      }
+      link.href = "/fonts/skins.css";
+      root.setAttribute("data-skin", skin.id);
     }
-    link.href = "/fonts/skins.css";
-
-    root.setAttribute("data-skin", skin.id);
     const pin = () => {
       if (root.getAttribute("data-theme") !== skin.mode) root.setAttribute("data-theme", skin.mode);
     };
     pin();
-    // ThemeProvider rewrites data-theme whenever the reader flips light/dark; keep the skin's mode.
     const mo = new MutationObserver(pin);
     mo.observe(root, { attributes: true, attributeFilter: ["data-theme"] });
     return () => mo.disconnect();

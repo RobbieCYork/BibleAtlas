@@ -886,7 +886,10 @@ html[data-skin="slate"] .mobile-tab-bar { background: var(--panel-bg); border-to
 html[data-skin="slate"] .mobile-tab { position: relative; }
 html[data-skin="slate"] .mobile-tab.active { color: var(--accent); font-weight: 600; }
 html[data-skin="slate"] .mobile-tab.active::after { content: ""; position: absolute; left: 30%; right: 30%; bottom: 3px; height: 3px; border-radius: 3px; background: var(--accent); }
-html[data-skin="slate"] .bible-verses { background: var(--reading-bg); border-color: var(--border); }
+/* The reading card is the same cool grey as the WEB pill above it (--surface-sunken), not the warm beige
+ * --reading-bg, and its edge is the utility-page control edge (text-muted blended toward the page) so the
+ * card stands off the page at 3:1. Text on it: 11.1 body, 5.9 linked names, 7.0 verse numbers, 4.6+ notes. */
+html[data-skin="slate"] .bible-verses { background: var(--surface-sunken); border-color: color-mix(in srgb, var(--text-muted) 78%, var(--bg)); box-shadow: 0 1px 2px rgba(36,43,51, 0.14); }
 html[data-skin="slate"] .bible-verses p { line-height: 1.75; }
 html[data-skin="slate"] .bible-verse-num { color: var(--accent); }
 html[data-skin="slate"] .verse-location-link { color: var(--link); text-decoration: underline dotted; text-decoration-thickness: 0.1em; text-underline-offset: 0.2em; }
