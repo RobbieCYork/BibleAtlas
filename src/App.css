@@ -15248,3 +15248,78 @@ img.sn-image,
   font-size: calc(12px * var(--tsz, 1));
   color: var(--error, #d9534f);
 }
+
+/* --- Themed dropdowns ---------------------------------------------------------------------------
+ * Settings' three selects (Theme, Bible version, Reset "Read" Marks) were never styled: they drew as
+ * the browser's own white box, grey edge, system font and native chevron on every theme. One look for
+ * them, from the theme tokens, plus the same themed chevron on the other app selects that already
+ * had their own box. The chevron is two gradients on --text-muted rather than an image so it follows
+ * the theme (a data-URI SVG cannot read a custom property). Last in the file so it wins on order. */
+.auth-settings-section-stacked > select {
+  width: 100%;
+  box-sizing: border-box;
+  min-height: 40px;
+  padding: 9px 36px 9px 12px;
+  border: 1px solid var(--input-border);
+  border-radius: 8px;
+  background-color: var(--surface-sunken);
+  color: var(--text);
+  font-family: var(--sans);
+  font-size: calc(14px * var(--tsz, 1));
+  line-height: 1.4;
+  cursor: pointer;
+}
+
+.auth-settings-section-stacked > select,
+.report-field select,
+.report-editor select,
+.report-filter-row select,
+.report-dup-search select,
+.report-admin-box select,
+.report-role-row select,
+.mod-queue-form select,
+.games-topic-select,
+.bible-nav-select,
+.profile-link-visibility-select {
+  -webkit-appearance: none;
+  appearance: none;
+  background-image: linear-gradient(45deg, transparent 50%, var(--text-muted) 50%),
+    linear-gradient(135deg, var(--text-muted) 50%, transparent 50%);
+  background-position: calc(100% - 18px) 50%, calc(100% - 13px) 50%;
+  background-size: 5px 5px, 5px 5px;
+  background-repeat: no-repeat;
+  padding-right: 34px;
+  text-overflow: ellipsis;
+}
+
+.auth-settings-section-stacked > select:hover:not(:disabled),
+.report-field select:hover:not(:disabled),
+.games-topic-select:hover:not(:disabled),
+.bible-nav-select:hover:not(:disabled) {
+  border-color: var(--accent);
+}
+
+.auth-settings-section-stacked > select:focus-visible,
+.games-topic-select:focus-visible,
+.bible-nav-select:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.auth-settings-section-stacked > select:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.auth-settings-section-stacked > select option {
+  background: var(--panel-bg);
+  color: var(--text);
+}
+
+/* A description that sits directly above its dropdown: the shared .auth-benefits rule (a rule under the
+ * blurb, for the logged-out form) put a divider between them and left the select looking detached. */
+.auth-settings-section-stacked:has(> select) > .auth-benefits {
+  margin: 0;
+  padding-bottom: 0;
+  border-bottom: none;
+}
