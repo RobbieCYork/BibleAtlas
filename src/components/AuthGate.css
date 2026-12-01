@@ -1000,3 +1000,27 @@
 :root[data-theme="light"] .auth-gate-card .auth-gate-free {
   color: #8a5e12;
 }
+
+/* Code-entry screen shown after sign-up (and for an unconfirmed Log In). */
+.auth-gate-code-form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 12px 0;
+}
+.auth-gate-code-input {
+  width: 100%;
+  box-sizing: border-box;
+  text-align: center;
+  font-size: 1.75rem;
+  letter-spacing: 0.4em;
+  font-variant-numeric: tabular-nums;
+  padding: 12px 8px;
+}
+.auth-gate-check-email .auth-gate-resend-link {
+  align-self: center;
+  margin-bottom: 4px;
+}
+.auth-gate-check-email .auth-gate-resend-link {
+  color: #8a5a00;
+}

@@ -30,6 +30,9 @@ const RESEND_COOLDOWN_SECONDS = 60;
  * means the rule applies to signup only, and that failing it produces a message that stays on screen. */
 const MIN_NEW_PASSWORD_LENGTH = 6;
 
+/** Digits in the email confirmation code (Supabase Auth's default OTP length). */
+const CODE_LENGTH = 6;
+
 /** The front door of the entire app. Drawn two ways: by main.tsx on its own for a signed-out visit
  * to "/" (the fast landing: the app chunk is not downloaded at all), and by App.tsx above every
  * panel, takeover, header and tab bar whenever there is no *real* signed-in session — no session at all, or one that's merely
@@ -113,6 +116,9 @@ export default function AuthGate({ onIntent }: AuthGateProps = {}) {
   const [unconfirmedEmail, setUnconfirmedEmail] = useState<string | null>(null);
   const [resendCooldown, setResendCooldown] = useState(0);
   const [resending, setResending] = useState(false);
+  // The 6-digit code typed on the "enter your code" screen (see handleVerifyCode).
+  const [code, setCode] = useState("");
+  const [verifying, setVerifying] = useState(false);
 
   // Ticks the resend cooldown down to zero once a second.
   const cardRef = useRef<HTMLDivElement>(null);
@@ -160,19 +166,61 @@ export default function AuthGate({ onIntent }: AuthGateProps = {}) {
     setInfo(null);
   };
 
-  const handleResend = async (target: string) => {
+  /** Sends a fresh confirmation email (the project's template carries a 6-digit code; a template that
+   * still sends a link works too, the link path is untouched). `openCodeScreen` is for the Log In
+   * path: an unconfirmed account gets its code and lands on the same entry screen a new sign-up does. */
+  const handleResend = async (target: string, openCodeScreen = false) => {
     resetStatus();
     setResending(true);
     try {
       const { error: err } = await supabase.auth.resend({ type: "signup", email: target });
       if (err) throw err;
-      setInfo("Confirmation email sent again — check your inbox (and your spam or junk folder).");
       setResendCooldown(RESEND_COOLDOWN_SECONDS);
+      setCode("");
+      if (openCodeScreen) {
+        setPendingEmail(target);
+        setUnconfirmedEmail(null);
+      }
+      setInfo("New code sent — check your inbox (and your spam or junk folder).");
     } catch (err) {
       setError(friendlyError(err));
     } finally {
       setResending(false);
     }
+  };
+
+  /** Confirms the account with the 6-digit code from the email. On success supabase-js stores the
+   * session and fires SIGNED_IN, which is exactly what clicking the old link did: main.tsx / App.tsx
+   * react to it and the normal first-run path (welcome tour, saved destination, church card) runs. */
+  const handleVerifyCode = async (target: string, token: string) => {
+    if (verifying || token.length !== CODE_LENGTH) return;
+    resetStatus();
+    setVerifying(true);
+    try {
+      setRememberMe(true);
+      const { error: err } = await supabase.auth.verifyOtp({ email: target, token, type: "signup" });
+      if (err) throw err;
+      markReturningDevice();
+    } catch (err) {
+      const status = errorStatus(err);
+      const lower = (err instanceof Error ? err.message : "").toLowerCase();
+      const errCode = (err as { code?: unknown } | null)?.code;
+      if (errCode === "otp_expired" || lower.includes("expired") || lower.includes("invalid") || status === 403 || status === 422) {
+        setError("That code didn't work. It's either mistyped or has expired (codes last about an hour). Check the digits, or tap Resend code for a new one.");
+      } else {
+        setError(friendlyError(err));
+      }
+      setCode("");
+    } finally {
+      setVerifying(false);
+    }
+  };
+
+  /** Keeps digits only (so a pasted "123 456" or "123-456" works) and submits on the sixth. */
+  const onCodeChange = (target: string, raw: string) => {
+    const digits = raw.replace(/\D/g, "").slice(0, CODE_LENGTH);
+    setCode(digits);
+    if (digits.length === CODE_LENGTH) void handleVerifyCode(target, digits);
   };
 
   /** HTTP status carried by supabase-js's auth errors (AuthApiError and AuthRetryableFetchError both
@@ -202,7 +250,7 @@ export default function AuthGate({ onIntent }: AuthGateProps = {}) {
     if (lower.includes("invalid login credentials"))
       return "Email or password didn't match — check both and try again.";
     if (lower.includes("email not confirmed"))
-      return "Almost there — check your email for a confirmation link before logging in.";
+      return "Almost there — this account needs its email confirmed before you can log in.";
     if (lower.includes("password") && (lower.includes("least") || lower.includes("short") || lower.includes("weak")))
       return `That password's too short — use at least ${MIN_NEW_PASSWORD_LENGTH} characters.`;
     if (lower.includes("rate limit"))
@@ -326,29 +374,55 @@ export default function AuthGate({ onIntent }: AuthGateProps = {}) {
                 * and whether the address they typed is the one the mail is going to. A typo here is
                 * the other reason a confirmation email never arrives, and it can only be caught by
                 * showing it back to them. */}
-              <h2>Account created — check your email</h2>
+              <h2>Enter your 6-digit code</h2>
               <p>
-                Your account is set up, and a confirmation email is on its way to{" "}
-                <strong>{pendingEmail}</strong>. Click the link in it to activate the account, then come
-                back here and log in.
+                We emailed a code to <strong>{pendingEmail}</strong>. Type it below to confirm your
+                account and sign in.
               </p>
+              <form
+                className="auth-gate-code-form"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  void handleVerifyCode(pendingEmail, code);
+                }}
+              >
+                <input
+                  type="text"
+                  name="code"
+                  className="auth-gate-code-input"
+                  inputMode="numeric"
+                  pattern="[0-9]*"
+                  autoComplete="one-time-code"
+                  maxLength={CODE_LENGTH + 4}
+                  placeholder="123456"
+                  aria-label="6-digit confirmation code"
+                  value={code}
+                  onChange={(e) => onCodeChange(pendingEmail, e.target.value)}
+                  autoFocus
+                />
+                <button type="submit" className="auth-gate-submit" disabled={verifying || code.length !== CODE_LENGTH}>
+                  {verifying ? "Checking…" : "Confirm and sign in"}
+                </button>
+              </form>
               <p className="auth-gate-spam-note">
                 Don&rsquo;t see it after a few minutes? Check your spam or junk folder — first-time mail
-                from a new sender often lands there.
+                from a new sender often lands there. If your email has a link instead of a code, open
+                the link on this device and you&rsquo;ll be signed in.
               </p>
               <button
                 type="button"
-                className="auth-gate-submit"
+                className="auth-gate-resend-link"
                 disabled={resending || resendCooldown > 0}
                 onClick={() => handleResend(pendingEmail)}
               >
-                {resending ? "Sending…" : resendCooldown > 0 ? `Resend available in ${resendCooldown}s` : "Resend confirmation email"}
+                {resending ? "Sending…" : resendCooldown > 0 ? `Resend code in ${resendCooldown}s` : "Resend code"}
               </button>
               <button
                 type="button"
                 className="auth-gate-back auth-gate-check-email-back"
                 onClick={() => {
                   setPendingEmail(null);
+                  setCode("");
                   setMode("login");
                   resetStatus();
                 }}
@@ -541,18 +615,14 @@ export default function AuthGate({ onIntent }: AuthGateProps = {}) {
               )}
               {mode === "login" && unconfirmedEmail && (
                 <div className="auth-gate-unconfirmed">
-                  <p>Haven&rsquo;t gotten the confirmation email, or lost it?</p>
+                  <p>This account isn&rsquo;t confirmed yet. We&rsquo;ll email you a 6-digit code to finish.</p>
                   <button
                     type="button"
                     className="auth-gate-resend-link"
-                    disabled={resending || resendCooldown > 0}
-                    onClick={() => handleResend(unconfirmedEmail)}
+                    disabled={resending}
+                    onClick={() => handleResend(unconfirmedEmail, true)}
                   >
-                    {resending
-                      ? "Sending…"
-                      : resendCooldown > 0
-                        ? `Resend available in ${resendCooldown}s`
-                        : "Resend confirmation email"}
+                    {resending ? "Sending…" : "Send me a code"}
                   </button>
                 </div>
               )}
