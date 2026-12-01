@@ -16,8 +16,10 @@ import { supabase, storedSession } from "./supabase";
  * visitors, guests and the sign-in gate are never skinned: they get the default look, whatever a
  * previous visitor left in localStorage.
  *
- * Persistence is per device, in localStorage only. No database column, no migration. Every
- * localStorage access is try/catch'd and an unknown stored value reads as "default" (fail safe).
+ * Persistence is per device, in localStorage; that is what applies the skin. Since sql/062 the choice is
+ * ALSO reported to the server (set_my_skin, own row only) so the Admin Console can count users per Theme;
+ * the server copy is never read back to apply anything. Every localStorage access is try/catch'd and an
+ * unknown stored value reads as "default" (fail safe).
  *
  * FONTS
  * ----------------------------------------------------------------------------
@@ -238,9 +240,38 @@ function mountDefs() {
   document.body.appendChild(svg);
 }
 
+// sql/062 reporting. `reported` is what the server already holds for the current sign-in; `syncOff` flips
+// once the function turns out not to exist (migration not applied), so the app stops asking.
+let reported: SkinChoice | null = null;
+let syncOff = false;
+
+/** Tells the server which Theme this signed-in reader has, on load and whenever it changes. Failure is silent. */
+function useReportSkin() {
+  const isSignedIn = useSyncExternalStore(subscribeAuth, () => signedIn, () => false);
+  const choice = useStoredSkin();
+  useEffect(() => {
+    if (!isSignedIn) {
+      reported = null;
+      return;
+    }
+    if (syncOff || reported === choice) return;
+    const sending = choice;
+    void supabase.rpc("set_my_skin", { p_skin: sending }).then(
+      ({ error }) => {
+        if (!error) reported = sending;
+        else if (error.code === "PGRST202" || error.code === "42883") syncOff = true;
+      },
+      () => {
+        /* offline: the next load reports it */
+      },
+    );
+  }, [isSignedIn, choice]);
+}
+
 /** Mounts once, renders nothing. Applies / removes data-skin, the skin's fonts and its theme mode. */
 export function SkinController() {
   const skin = useActiveSkin();
+  useReportSkin();
 
   useEffect(() => {
     const root = document.documentElement;

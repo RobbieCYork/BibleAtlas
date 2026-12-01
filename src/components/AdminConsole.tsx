@@ -26,6 +26,7 @@ import {
   type AdminUserRow,
 } from "../lib/adminApi";
 import PaywallAdminPanel from "./PaywallAdminPanel";
+import ThemesAdminPanel from "./ThemesAdminPanel";
 import AboutPageEditor from "./AboutPageEditor";
 import AdminAddUser from "./AdminAddUser";
 import GrowthPanel from "./GrowthPanel";
@@ -53,6 +54,7 @@ type AdminSection =
   | "reports"
   | "release"
   | "paywall"
+  | "themes"
   | "about";
 
 /** "Moderation" and "Safety" are deliberately two tabs, not one, because they answer two different
@@ -80,6 +82,8 @@ const SECTION_LABELS: Record<AdminSection, string> = {
   // The article paywall switch and the admin "View as" preview (sql/061). Every admin: the switch is
   // owner-only inside it, "View as" is for any administrator.
   paywall: "Paywall",
+  // How many accounts have each Theme selected (sql/062). Aggregate counts only.
+  themes: "Themes",
   // The words of About Capstone Bible (sql/051). Owner only, like Features — the other site-wide
   // setting this console edits. save_about_page() refuses everyone else, administrators included.
   about: "About page",
@@ -563,6 +567,9 @@ export default function AdminConsole({ reports, initialSection }: { reports?: Ad
 
       {/* -------------------------------------------------------------- PAYWALL */}
       {section === "paywall" && <PaywallAdminPanel />}
+
+      {/* --------------------------------------------------------------- THEMES */}
+      {section === "themes" && <ThemesAdminPanel />}
 
       {/* ------------------------------------------------------------ ABOUT PAGE */}
       {section === "about" && isOwner && <AboutPageEditor />}
