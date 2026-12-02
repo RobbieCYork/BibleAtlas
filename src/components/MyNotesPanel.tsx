@@ -79,6 +79,12 @@ export default function MyNotesPanel({
   onOpenedSermonNote,
 }: MyNotesPanelProps) {
   const [selectedTab, setTab] = useState<NotesTab>("verse");
+  // Tapping the tab that is already active closes any open editor inside it (no Back button there).
+  const [resetSignal, setResetSignal] = useState(0);
+  const pickTab = (t: NotesTab) => {
+    if (t === tab) setResetSignal((n) => n + 1);
+    else setTab(t);
+  };
   // Feature stages (lib/features.ts). A tab whose feature is in Testing is not drawn, and if it was
   // the selected one the panel falls back to My Notes rather than rendering a tab that isn't there.
   const sermonFeature = useFeature("sermon_notes");
@@ -387,17 +393,17 @@ export default function MyNotesPanel({
   return (
     <div className={`my-notes-panel ${expand ? "panel-expand" : ""} ${hidden ? "bible-panel-hidden" : ""}`} style={expand ? undefined : style}>
       <div className="notes-tab-switcher no-print">
-        <button type="button" className={tab === "verse" ? "active" : ""} onClick={() => setTab("verse")}>
+        <button type="button" className={tab === "verse" ? "active" : ""} onClick={() => pickTab("verse")}>
           My Notes
         </button>
         {sermonFeature.visible && (
-          <button type="button" className={tab === "sermon" ? "active" : ""} onClick={() => setTab("sermon")}>
+          <button type="button" className={tab === "sermon" ? "active" : ""} onClick={() => pickTab("sermon")}>
             Sermon Notes
             <TestingMarker show={sermonFeature.inTesting} />
           </button>
         )}
         {prayerFeature.visible && (
-          <button type="button" className={tab === "prayer" ? "active" : ""} onClick={() => setTab("prayer")}>
+          <button type="button" className={tab === "prayer" ? "active" : ""} onClick={() => pickTab("prayer")}>
             Prayer List
             <TestingMarker show={prayerFeature.inTesting} />
           </button>
@@ -410,10 +416,11 @@ export default function MyNotesPanel({
           searchQuery={searchQuery}
           openNoteId={openSermonNoteId}
           onOpenedNote={onOpenedSermonNote}
+          resetSignal={resetSignal}
         />
       )}
 
-      {tab === "prayer" && <PrayerListView userId={userId} searchQuery={searchQuery} />}
+      {tab === "prayer" && <PrayerListView userId={userId} searchQuery={searchQuery} resetSignal={resetSignal} />}
 
       {tab === "verse" && !userId && (
         <p className="bible-status no-print">Log in (or continue as guest) to write and see notes.</p>

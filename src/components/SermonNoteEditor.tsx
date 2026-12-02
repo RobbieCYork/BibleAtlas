@@ -88,7 +88,8 @@ interface SermonNoteEditorProps {
    */
   onSave: (draft: SermonEditorDraft, isNew: boolean) => Promise<boolean>;
 
-  onBack: () => void;
+  /** Omit when the surrounding screen already offers the way out (the My Notes tab bar). */
+  onBack?: () => void;
   backLabel?: string;
 
   /** Shown in the title input when it is empty, and used as the saved title when
@@ -220,7 +221,7 @@ export default function SermonNoteEditor({
 
   const handleBack = () => {
     if (saveTimer.current) clearTimeout(saveTimer.current);
-    onBack();
+    onBack?.();
   };
 
   const handleDelete = async () => {
@@ -246,7 +247,7 @@ export default function SermonNoteEditor({
   return (
     <div className="sermon-notes-editor">
       <div className="sermon-notes-editor-toolbar">
-        <BackButton onClick={handleBack} ariaLabel={backLabel} />
+        {onBack && <BackButton onClick={handleBack} ariaLabel={backLabel} />}
         <span className="sermon-notes-save-status">
           {saveStatus === "saving" ? "Saving…" : saveStatus === "saved" ? "Saved" : ""}
         </span>

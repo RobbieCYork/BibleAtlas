@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from "react";
 import { supabase, type PrayerItem } from "../lib/supabase";
-import BackButton from "./BackButton";
 import RichTextEditor from "./RichTextEditor";
 import { track } from "../lib/analytics";
 import { buildStoredBody, isHtmlEmpty, noteBodyToHtml, noteBodyToPlainText } from "../lib/richText";
@@ -10,6 +9,9 @@ interface PrayerListViewProps {
   /** Free-text filter from the header search bar, shared with the other My Notes tabs. Matched
    * against the item and the notes' plain-text projection, same as SermonNotesView does. */
   searchQuery?: string;
+  /** Bumped by the parent each time the already-active "Prayer List" tab is tapped again; an open
+   * item editor returns to the list. There is no Back button in the editor — the tab is the way out. */
+  resetSignal?: number;
 }
 
 type Screen = "list" | "editor";
@@ -39,8 +41,14 @@ function sortedGroup(entries: PrayerItem[], answered: boolean): PrayerItem[] {
  * the checkbox — toggling "answered" saves immediately, on the list row or inside the editor,
  * the same way MyNotesPanel's public/private toggle does; only the item text and notes autosave
  * on the usual debounce. */
-export default function PrayerListView({ userId, searchQuery }: PrayerListViewProps) {
+export default function PrayerListView({ userId, searchQuery, resetSignal }: PrayerListViewProps) {
   const [screen, setScreen] = useState<Screen>("list");
+  const lastReset = useRef(resetSignal);
+  useEffect(() => {
+    if (lastReset.current === resetSignal) return;
+    lastReset.current = resetSignal;
+    setScreen("list");
+  }, [resetSignal]);
   const [entries, setEntries] = useState<PrayerItem[]>([]);
   const [loading, setLoading] = useState(false);
   const [activeId, setActiveId] = useState<string | null>(null);
@@ -218,7 +226,6 @@ export default function PrayerListView({ userId, searchQuery }: PrayerListViewPr
       userId={userId}
       entry={active}
       newItemSortOrder={minSortOrder - 1}
-      onBack={() => setScreen("list")}
       onSaved={(saved, isNew) => {
         setActiveId(saved.id);
         setActive(saved);
@@ -238,7 +245,6 @@ interface PrayerItemEditorProps {
    * in the list, so it takes top billing in its group. Unused when `entry` is set (an existing
    * item keeps whatever sort_order it already has; only moveItem() changes that). */
   newItemSortOrder: number;
-  onBack: () => void;
   onSaved: (saved: PrayerItem, isNew: boolean) => void;
   onToggleAnswered: (row: PrayerItem) => void;
   /** Absent for a new item — nothing to delete yet. */
@@ -251,7 +257,7 @@ interface PrayerItemEditorProps {
  * a prayer-shaped disguise. What IS shared, on purpose, is the rich-text engine underneath —
  * RichTextEditor and lib/richText.ts's storage format are feature-agnostic, so this gets bold,
  * underline and bullets for free instead of a second implementation of them. */
-function PrayerItemEditor({ userId, entry, newItemSortOrder, onBack, onSaved, onToggleAnswered, onDelete }: PrayerItemEditorProps) {
+function PrayerItemEditor({ userId, entry, newItemSortOrder, onSaved, onToggleAnswered, onDelete }: PrayerItemEditorProps) {
   const [item, setItem] = useState(entry?.item ?? "");
   const [notesHtml, setNotesHtml] = useState(() => noteBodyToHtml(entry?.notes ?? ""));
   const [dirty, setDirty] = useState(false);
@@ -310,15 +316,9 @@ function PrayerItemEditor({ userId, entry, newItemSortOrder, onBack, onSaved, on
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [item, notesHtml, dirty]);
 
-  const handleBack = () => {
-    if (saveTimer.current) clearTimeout(saveTimer.current);
-    onBack();
-  };
-
   return (
     <div className="sermon-notes-editor">
       <div className="sermon-notes-editor-toolbar">
-        <BackButton onClick={handleBack} ariaLabel="Back to prayer list" />
         <span className="sermon-notes-save-status">
           {saveStatus === "saving" ? "Saving…" : saveStatus === "saved" ? "Saved" : ""}
         </span>
