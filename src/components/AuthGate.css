@@ -913,9 +913,11 @@
     align-items: center;
     justify-content: space-between;
     gap: 56px;
-    min-height: min(560px, calc(100vh - 160px));
-    /* Pulls the hero up under the logo; the sections below keep the full column gap. */
-    margin-top: -48px;
+    /* No fixed min-height: the hero is as tall as the card, so "How it works" peeks above the fold
+       on laptop screens. The negative margins pull it up under the logo and the next section up
+       under the card; the other sections keep the full column gap. */
+    margin-top: -24px;
+    margin-bottom: -48px;
   }
 
   .auth-gate-intro {
