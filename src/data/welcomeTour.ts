@@ -454,6 +454,7 @@ export const FEATURE_COVERAGE: Record<FeatureKey, TourCoverage> = {
   library_articles: "articles",
   account_deletion: { skip: "Deleting an account is not something to show a newcomer." },
   avatars: "profile",
+  google_signin: { skip: "A way to sign in, shown before the tour; a reader who is already in never sees the button." },
   game_bible_trivia: "games",
   game_saving_peter: "games",
   game_fill_blank: "games",

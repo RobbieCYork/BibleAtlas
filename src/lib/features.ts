@@ -98,6 +98,7 @@ export type FeatureKey =
   | "library_articles"
   | "account_deletion"
   | "avatars"
+  | "google_signin"
   | GameFeatureKey;
 
 /** One per game in Game Center (components/GameCenter.tsx's GAMES — each entry names its key).
@@ -142,6 +143,12 @@ export const FEATURES: ReadonlyArray<FeatureDef> = [
   },
   { key: "account_deletion", label: "Account deletion", where: "Delete My Account in Settings (also refused by the server once the Edge Function is redeployed)." },
   { key: "avatars", label: "Profile photos", where: "Change Photo when editing My Profile. Existing photos still display." },
+  {
+    key: "google_signin",
+    label: "Google sign-in",
+    where:
+      "The Continue with Google button on the sign-in card. Unlike the others, Testing hides it from everyone, owner and Test view included, and a missing row also means hidden (sql/063 adds the row).",
+  },
   // The individual games — children of games_trivia, in Game Center's own order.
   { key: "game_bible_trivia", label: "Bible Trivia", where: GAME_WHERE("Bible Trivia") + " Covers solo and multiplayer.", parent: "games_trivia" },
   { key: "game_daily_name", label: "Daily Name", where: GAME_WHERE("Daily Name"), parent: "games_trivia" },
@@ -161,7 +168,13 @@ const FEATURE_KEYS = FEATURES.map((f) => f.key);
 
 type LiveMap = Record<FeatureKey, boolean>;
 
-const ALL_LIVE: LiveMap = Object.fromEntries(FEATURE_KEYS.map((k) => [k, true])) as LiveMap;
+/** Keys that default to Testing (hidden), not Live, whenever there is no row or no answer: a sign-in
+ * method that is not ready must never appear by default. The button itself (lib/googleSignIn.ts) reads
+ * the row directly and is hidden on anything but live = true; this default only keeps the owner's
+ * Features tab from showing "Live" for a row that does not exist or a load that failed. */
+const DEFAULT_TESTING: ReadonlySet<FeatureKey> = new Set<FeatureKey>(["google_signin"]);
+
+const ALL_LIVE: LiveMap = Object.fromEntries(FEATURE_KEYS.map((k) => [k, !DEFAULT_TESTING.has(k)])) as LiveMap;
 
 interface FeatureState {
   live: LiveMap;
@@ -320,6 +333,8 @@ export async function setFeatureStage(key: FeatureKey, live: boolean): Promise<v
     if (error.code === "42501") throw new Error("Only the owner can change a feature's stage.");
     if (error.code === "PGRST202" || error.code === "42883")
       throw new Error("The feature-stage migration (sql/039) hasn't been applied to this database yet.");
+    if (error.code === "22023" && /unknown feature/.test(error.message) && key === "google_signin")
+      throw new Error("The Google sign-in row (sql/063) hasn't been applied to this database yet.");
     if (error.code === "22023" && /unknown feature/.test(error.message) && PARENT[key])
       throw new Error(
         key === "game_daily_name" || key === "game_twenty_questions"

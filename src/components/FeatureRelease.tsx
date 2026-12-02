@@ -14,6 +14,7 @@ import { formatWhen } from "../lib/adminApi";
 const MIGRATION_FOR: Partial<Record<FeatureKey, string>> = {
   game_daily_name: "sql/053",
   game_twenty_questions: "sql/053",
+  google_signin: "sql/063",
 };
 
 /** The small orange dot drawn beside a Testing feature's own entry point. It only ever renders for
@@ -111,7 +112,7 @@ export function FeatureStagesPanel() {
     const stage = isLive ? "Live" : "Testing";
     const parentDef = parent ? FEATURES.find((p) => p.key === parent) : undefined;
     const parentTesting = parent !== undefined && live[parent] === false;
-    const missingRow = parent !== undefined && loaded && !loadFailed && !present[key];
+    const missingRow = (parent !== undefined || key === "google_signin") && loaded && !loadFailed && !present[key];
     return (
       <li key={key} className={`release-row${parent ? " release-row-child" : ""}`}>
         <button
@@ -135,7 +136,10 @@ export function FeatureStagesPanel() {
           {parentTesting && isLive && (
             <span className="release-row-where">Hidden from everyone but you anyway, because {parentDef?.label ?? "its section"} is in Testing.</span>
           )}
-          {missingRow && (
+          {missingRow && key === "google_signin" && (
+            <span className="release-row-where">Not stored yet — its row ({MIGRATION_FOR[key]}) hasn't been applied, so the button stays hidden and this can't be switched yet.</span>
+          )}
+          {missingRow && key !== "google_signin" && (
             <span className="release-row-where">Not stored yet — its row in the per-game migration ({MIGRATION_FOR[key] ?? "sql/040"}) hasn't been applied, so this game follows {parentDef?.label ?? "its section"} and can't be switched on its own.</span>
           )}
           {updatedAt[key] && <span className="release-row-when">Changed {formatWhen(updatedAt[key])}</span>}
