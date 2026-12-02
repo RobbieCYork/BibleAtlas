@@ -13,7 +13,7 @@
  *  - the bundle served to the browser holds no body sentence (checked on the real JS);
  *  - paywall OFF: a member reads the whole article, header unchanged, through one rpc per article;
  *  - paywall ON: a member sees the header and the locked teaser, and no body text reaches the page;
- *    "Become a member" says memberships are coming soon; an entitled member reads everything;
+ *    the join button says Capstone Plus is coming soon; an entitled member reads everything;
  *  - an administrator reads everything with the paywall ON; "View as" Free member / Paid member / Admin
  *    from Admin Console → Paywall, the pill, its Back to Admin and Change; a member who plants the
  *    setting gains nothing and never sends it;
@@ -122,14 +122,14 @@ export default async (h) => {
     h.assert(s.locked && !s.snapshot && !s.verses, `${a.name}: locked teaser, no Snapshot, no references`);
     h.assert(!text.includes(probes[ARTICLES.indexOf(a)]), `${a.name}: no body text on the page`);
     h.assert(await h.exists(a.header), `${a.name}: header still shown`);
-    h.assert(text.includes("Members get the full article: snapshot, Bible references, deeper study and reflection"), `${a.name}: teaser line`);
+    h.assert(text.includes("Capstone Plus includes the full article: snapshot, Bible references, deeper study and reflection"), `${a.name}: teaser line`);
     h.assert(!s.overflow, `${a.name}: nothing sideways`);
     if (a.kind === "place" || a.kind === "person" || a.kind === "topic") await shot(`member-locked-${a.id}`);
   }
   const stored = await h.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith("article-body-v1")).length);
   h.assert(stored === 0, `a locked answer wiped the device copies (${stored} left)`);
   await h.click(".article-locked-join");
-  h.assert((await pageText()).includes("Memberships are coming soon"), "Become a member → coming soon");
+  h.assert((await pageText()).includes("Capstone Plus is coming soon"), "Become a member → coming soon");
   await shot("member-locked-coming-soon");
 
   // the member plants "view as paid": ignored, never sent
@@ -291,7 +291,7 @@ export default async (h) => {
   h.assert(!g.overflow, "…nothing sideways");
   await shot("member-games-locked");
   await h.click(".article-locked-join");
-  h.assert((await pageText()).includes("Memberships are coming soon"), "Games: Become a member → coming soon");
+  h.assert((await pageText()).includes("Capstone Plus is coming soon"), "Games: Become a member → coming soon");
   h.assert(phone ? await h.exists({ css: ".mobile-tab", text: "Games" }) : true, "the Games tab is still in the bar");
 
   entitled.add(h.backend.persona.id);

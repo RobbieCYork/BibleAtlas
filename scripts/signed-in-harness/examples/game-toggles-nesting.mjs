@@ -25,6 +25,10 @@ async function gameCenter(h) {
   })));
 }
 
+/* Top-level features on the Features tab: Prayer List, Sermon Notes, Posts & Newsfeed, Timeline, Games & Trivia,
+ * Library & Articles, Account deletion, Profile photos, Google sign-in (9 since sql/063). */
+const TOP = 9;
+
 export default async function (h) {
   h.section("1. Structure of the Features tab");
   await featuresTab(h);
@@ -42,11 +46,11 @@ export default async function (h) {
       totalRows: document.querySelectorAll(".release-row").length,
     };
   });
-  h.assert(tree.top.length === 8 && !GAMES.some((g) => tree.top.includes(g)), `8 top-level features, no game among them (${tree.top.join(", ")})`);
+  h.assert(tree.top.length === TOP && !GAMES.some((g) => tree.top.includes(g)), `${TOP} top-level features, no game among them (${tree.top.join(", ")})`);
   h.assert(JSON.stringify(tree.kids.map((k) => k.label)) === JSON.stringify(GAMES), `Games & Trivia nests exactly the ${N} games, in Game Center's order`);
   h.assert(tree.subAria === "Games & Trivia — individual stages", `sub-list is labelled "${tree.subAria}"`);
   h.assert(tree.kids.every((k) => k.child && k.x > tree.parentX && k.kidsOfKids === 0), "every game row is a .release-row-child, indented past its parent, with nothing nested below it");
-  h.assert(tree.totalRows === 8 + N, `${8 + N} rows in all (8 + ${N}), none duplicated: ${tree.totalRows}`);
+  h.assert(tree.totalRows === TOP + N, `${TOP + N} rows in all (${TOP} + ${N}), none duplicated: ${tree.totalRows}`);
 
   // The two games added after sql/040 have no row in production until sql/053 is applied: they are
   // treated as Live, and the tab says why they cannot be switched yet.

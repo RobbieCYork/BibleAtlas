@@ -10,7 +10,7 @@
 import { MENU_BUTTON } from "../lib/app.mjs";
 
 const SKINS = (process.env.SKINS ?? "default,sticker,clarity,midnight,sage,skyreader,trailhead,highlighter").split(",").filter(Boolean);
-const CATEGORIES = ["Places", "Points of Interest", "People", "Topics", "Archaeology", "Timeline Events"];
+const CATEGORIES = ["Places", "Points of Interest", "People", "Topics", "Archaeology", "Religions and Denominations", "Timeline Events"];
 const SEARCHES = [
   // [category, a name query, a query that only an alias or subtitle can match]
   ["Places", "beth", "Kfar Nahum"],
@@ -109,7 +109,7 @@ export default async function (h) {
 
   h.section("category list");
   let s = await state();
-  h.assert(s.categoryRows === 6 && s.rows === 0 && !s.page, `6 category rows, no inline lists (${s.categoryRows} rows, ${s.rows} entries)`);
+  h.assert(s.categoryRows === CATEGORIES.length && s.rows === 0 && !s.page, `${CATEGORIES.length} category rows, no inline lists (${s.categoryRows} rows, ${s.rows} entries)`);
   h.assert(await h.evaluate(() => !document.querySelector(".articles-panel [aria-expanded]")), "no expandable controls left in the panel");
   h.assert(s.overflowX <= 0 && s.panelOverflowX <= 0, `no horizontal overflow (${s.overflowX}/${s.panelOverflowX})`);
   await shot("01-categories");
@@ -140,7 +140,7 @@ export default async function (h) {
     }));
     h.assert(sorted.every((x) => x.ok), `${label}: alphabetical within each of ${sorted.length} list(s)`);
     const shelves = await h.evaluate(() => [...document.querySelectorAll(".articles-shelf-label")].map((e) => e.innerText.replace(/\s+/g, " ")));
-    h.assert(label === "Archaeology" ? shelves.length === 2 : shelves.length === 0, `${label}: shelf headings ${JSON.stringify(shelves)}`);
+    h.assert(label === "Archaeology" || label === "Religions and Denominations" ? shelves.length === 2 : shelves.length === 0, `${label}: shelf headings ${JSON.stringify(shelves)}`);
     // Header and search stay put while the list scrolls, all the way to the last row.
     await h.evaluate(() => { const e = document.querySelector(".articles-page-scroll"); e.scrollTop = e.scrollHeight; });
     await h.sleep(250);
@@ -164,7 +164,7 @@ export default async function (h) {
     }
     await back();
     s = await state();
-    h.assert(!s.page && s.categoryRows === 6, `${label}: Back returns to the category list`);
+    h.assert(!s.page && s.categoryRows === CATEGORIES.length, `${label}: Back returns to the category list`);
     h.assert(s.focus?.startsWith(label), `${label}: focus returns to its row (${s.focus})`);
   }
 
@@ -222,17 +222,16 @@ export default async function (h) {
     await shot(`07-${label.toLowerCase().replace(/ /g, "-")}-back-search-and-scroll`);
 
     if (phone) {
-      h.section(`${label}: switching tabs keeps the page`);
-      const before = await state();
+      h.section(`${label}: tapping the Articles tab again lands on the home list (App.selectMobilePanelTab bumps articlesHomeNonce)`);
       await h.click({ css: ".mobile-tab", text: "Bible" });
       await h.sleep(500);
       await h.click({ css: ".mobile-tab", text: "Articles" });
       await h.sleep(500);
       s = await state();
-      h.assert(s.page && s.query === "a" && Math.abs(s.scrollTop - before.scrollTop) <= 1, `after Bible and back: "${s.query}" at ${s.scrollTop}`);
+      h.assert(!s.page && s.categoryRows === CATEGORIES.length, `after Bible and back: home list, ${s.categoryRows} categories, no category page`);
     }
 
-    await back();
+    if (!phone) await back();
     await openCategory(label);
     s = await state();
     h.assert(s.query === "" && s.scrollTop === 0, "re-entering from the list starts fresh");
@@ -321,9 +320,11 @@ export default async function (h) {
       await h.sleep(500);
     }
     s = await state();
-    h.assert(s.page && s.title === "Places" && s.query === "beth" && !s.hidden, `Places is still there with "${s.query}"`);
+    /* Phone: tapping the Articles tab lands on the home list (articlesHomeNonce); desktop keeps the page. */
+    if (phone) h.assert(!s.page && s.categoryRows === CATEGORIES.length, "phone: the Articles tab lands on the home list");
+    else h.assert(s.page && s.title === "Places" && s.query === "beth" && !s.hidden, `Places is still there with "${s.query}"`);
   }
-  await back();
+  if (!phone) await back();
 
   h.section("Archaeology menu entry");
   await h.click(MENU_BUTTON);
@@ -350,7 +351,7 @@ export default async function (h) {
     h.assert(s.title === "Archaeology" && s.query === "", "picking it again starts the page afresh");
     await back();
     s = await state();
-    h.assert(!s.page && s.categoryRows === 6, "Back goes to the category list");
+    h.assert(!s.page && s.categoryRows === CATEGORIES.length, "Back goes to the category list");
     if (!phone) {
       await openArticlesPanel(); // untick: closes the panel
       await openArticlesPanel(); // tick: opens it again

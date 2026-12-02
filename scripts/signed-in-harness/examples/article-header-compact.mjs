@@ -15,6 +15,8 @@ export default async function (h) {
     const tag = `${w}px ${theme}`;
     h.section(`Demons article, ${tag}`);
     await h.setViewport(w, ht);
+    /* Dark is a Theme now (lib/skin.tsx migrates "app-theme" once into "app-skin"), so going back to light has to drop it. */
+    await h.evaluate((t) => { if (t === "dark") localStorage.setItem("app-skin", "dark"); else localStorage.removeItem("app-skin"); }, theme);
     await h.setTheme(theme);
     await h.reload();
     await h.sleep(800);

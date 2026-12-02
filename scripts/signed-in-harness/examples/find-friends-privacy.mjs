@@ -58,7 +58,7 @@ export default async function (h) {
     await h.sleep(1200);
     if (!(await h.exists(".myprofile-mode"))) {
       await h.click('[aria-label="Settings and account"]'); await h.sleep(400);
-      await h.click({ css: "button", text: "My Profile" }); await h.sleep(1200);
+      await h.click(".auth-identity-link"); await h.sleep(1200); /* the account menu's identity row opens My Profile */
     }
     if (await h.exists({ css: ".profile-view-toggle", text: "Show About Me" })) {
       await h.click({ css: ".profile-view-toggle", text: "Show About Me" }); await h.sleep(400);
@@ -82,9 +82,9 @@ export default async function (h) {
   await h.reload(); await h.sleep(1500);
   await openProfile();
   h.assert(!(await html()).includes(RAW), "the stored number appears nowhere in the page");
-  h.assert(/Phone added/.test(await body()), "My Profile says Phone added");
-  h.assert(await h.exists({ css: ".phone-setting button", text: "Remove" }), "...with Remove");
-  h.assert(!(await h.exists({ css: ".phone-setting button", text: "Replace" })), "...and no Replace (no scrambled store yet)");
+  h.assert(/Phone number added/.test(await body()), "My Profile says Phone number added");
+  h.assert(await h.exists({ css: ".phone-setting button", text: "Delete phone number" }), "...with Delete phone number");
+  h.assert(!(await h.exists({ css: ".phone-setting button", text: "Change phone number" })), "...and no Change phone number (no scrambled store yet)");
   h.assert(!(await h.exists(".visibility-chip")), "no visibility chips before sql/060");
   const selStar = h.requests.filter((r) => r.method === "GET" && r.path.startsWith("/rest/v1/profiles") && /select=\*(&|$)/.test(r.path) && r.path.includes(`id=eq.${me}`));
   h.assert(selStar.length === 0, `own profile is never read with select=* (${selStar.length})`);
@@ -162,10 +162,10 @@ export default async function (h) {
 
   h.section("AFTER sql/060: phone is opt-in, scrambled wording, never shown back");
   const txt = await body();
-  h.assert(/Phone added/.test(txt) && /used only so friends can find you/.test(txt), "Phone added ✓ · used only so friends can find you");
-  h.assert(txt.includes("Never shown to anyone, not even our team, and stored scrambled. Used only so friends can find you."), "Only me wording");
-  await h.click({ css: ".phone-setting-link", text: "Replace" }); await h.sleep(300);
-  h.assert((await h.evaluate(() => document.querySelector(".phone-setting input[type=tel]")?.value)) === "", "Replace opens an EMPTY field");
+  h.assert(/Phone number added/.test(txt) && /used only so friends can find you/.test(txt), "Phone number added ✓ · used only so friends can find you");
+  h.assert(txt.includes("Never shown to anyone, not even our team. Stored scrambled and used only so friends can find you."), "Only me wording");
+  await h.click({ css: ".phone-setting-btn", text: "Change phone number" }); await h.sleep(300);
+  h.assert((await h.evaluate(() => document.querySelector(".phone-setting input[type=tel]")?.value)) === "", "Change phone number opens an EMPTY field");
   await h.type(".phone-setting input[type=tel]", "(360) 947-1220");
   await h.click({ css: ".phone-setting button[type=submit]" }); await h.sleep(800);
   h.assert(called("set_my_phone").at(-1)?.args?.p_phone === "(360) 947-1220", "the number is sent to set_my_phone once");
@@ -178,10 +178,11 @@ export default async function (h) {
   await h.click({ css: ".visibility-menu-item", text: "Friends" }); await h.sleep(300);
   h.assert(await h.exists(".phone-setting input[type=tel]"), "Friends asks for the number again");
   h.assert((await body()).includes("Shown only to your friends."), "Friends wording");
-  await h.click({ css: ".phone-setting-link", text: "Cancel" }); await h.sleep(200);
-  await h.click({ css: ".phone-setting-link", text: "Remove" }); await h.sleep(600);
-  h.assert(called("clear_my_phone").length === 1, "Remove clears it on the server");
-  h.assert(await h.exists({ css: ".phone-setting-add", text: "Let friends find me by my cell number (optional)" }), "then offers the opt-in again");
+  await h.click({ css: ".phone-setting-btn", text: "Cancel" }); await h.sleep(200);
+  await h.click({ css: ".phone-setting-btn", text: "Delete phone number" }); await h.sleep(300);
+  await h.click({ css: ".phone-setting-confirm .phone-setting-btn-danger", text: "Delete" }); await h.sleep(600);
+  h.assert(called("clear_my_phone").length === 1, "Delete phone number clears it on the server");
+  h.assert(await h.exists({ css: ".phone-setting-add", text: "Add a phone number so friends can find me (optional)" }), "then offers the opt-in again");
 
   h.section("AFTER sql/060: editor, default visibility, one line per row");
   await h.click({ css: ".myprofile-edit-btn" }); await h.sleep(500);

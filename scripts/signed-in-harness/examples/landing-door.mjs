@@ -8,7 +8,7 @@
  *   - "/" draws AuthGate from the entry bundle alone: the app chunk (AppRoot-*.js) and the map/data
  *     chunk are NOT fetched, and the page names no modulepreload for them;
  *   - a new device opens the card on Sign Up; nothing has focus on a phone and nothing scrolled;
- *   - the hero has one main button, the top bar a small Log in; headline, trust line, How it works,
+ *   - the hero has one main button and no top-bar Log in (the card's tabs are the way in); headline, trust line, How it works,
  *     four features, Also inside, Who it's for, Where we stand, Questions, closing button; no
  *     "God's Word. Every day." tagline; no article screenshot (landing-phone-article.webp);
  *   - nothing sideways at this width;
@@ -73,7 +73,7 @@ export default async (h) => {
   h.assert(wide ? s.focused === "INPUT" : s.focused !== "INPUT", `focus: ${s.focused} (desktop focuses the first field, phone focuses nothing)`);
   h.assert(s.scrollTop === 0, `page not scrolled on open: ${s.scrollTop}`);
   h.assert(s.heroButtons.length === 1 && s.heroButtons[0] === "Start reading, free", `one hero button: ${s.heroButtons}`);
-  h.assert(s.topLogin === "Log in", "top bar Log in");
+  h.assert(!s.topLogin, "no top-bar Log in (removed in dacb060; the card's Log In tab is on the first screen)");
   h.assert(s.trust === "Free account. No ads. We don’t sell your data.", `trust line: ${s.trust}`);
   h.assert(s.steps === 3 && s.features.length === 4 && s.also && s.faq === 6 && s.stand, "How it works 3, features 4, Also inside, Where we stand, 6 questions");
   h.assert(!s.tagline, "old tagline gone");
@@ -83,10 +83,10 @@ export default async (h) => {
   h.assert(!s.library, "no 'library' on the landing (library stays behind sign-in)");
   await h.screenshot(`landing-door-top-${h.viewport}.png`);
 
-  // Top bar Log in switches the tab; hero button switches back.
-  await h.click(".auth-gate-topbar-login");
+  // The card's Log In tab switches the tab; hero button switches back.
+  await h.click({ css: ".auth-gate-mode-toggle button", text: "Log In" });
   await h.sleep(600);
-  h.assert((await h.text('.auth-gate-mode-toggle [aria-selected="true"]')) === "Log In", "top bar Log in opens the Log In tab");
+  h.assert((await h.text('.auth-gate-mode-toggle [aria-selected="true"]')) === "Log In", "the card's Log In tab opens Log In");
   await h.click(".auth-gate-intro .auth-gate-cta-primary");
   await h.sleep(600);
   h.assert((await h.text('.auth-gate-mode-toggle [aria-selected="true"]')) === "Sign Up", "Start reading, free opens the Sign Up tab");

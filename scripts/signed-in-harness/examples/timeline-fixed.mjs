@@ -9,6 +9,30 @@
  * wheel events in the page, and Chrome has no Safari gesture* events, so those are synthetic too.
  * It cannot prove anything about iOS Safari itself.
  */
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join, dirname } from "node:path";
+import { fileURLToPath, pathToFileURL } from "node:url";
+import { rolldown } from "rolldown";
+
+const DATA = join(dirname(fileURLToPath(import.meta.url)), "../../../src/data");
+async function loadData(name) {
+  const dir = mkdtempSync(join(tmpdir(), "timeline-data."));
+  const bundle = await rolldown({ input: join(DATA, `${name}.ts`) });
+  await bundle.write({ file: join(dir, "m.mjs"), format: "esm" });
+  const mod = await import(pathToFileURL(join(dir, "m.mjs")).href);
+  rmSync(dir, { recursive: true, force: true });
+  return mod;
+}
+/** What the canvas draws, read from the data (TimelineView.canvasEvents + DEFAULT_LIFESPANS): every
+ * event that is neither collapsed into another nor hiddenOnTimeline, plus every person with a bornYear. */
+async function expectedMarks() {
+  const { timelineEvents } = await loadData("timelineEvents");
+  const { people } = await loadData("people");
+  const drawn = timelineEvents.filter((e) => !e.collapsedInto && !e.hiddenOnTimeline);
+  const lives = people.filter((p) => typeof p.bornYear === "number");
+  return drawn.length + lives.length;
+}
 const CTRL = 2, META = 4;
 const PX_PER_YEAR = 39, STEP_PX = 5 * PX_PER_YEAR;
 /* In the order the bands stack. */
@@ -18,6 +42,7 @@ const REMOVED = ["Crossing of the Red Sea", "Manna, Water, and the Battle with A
 
 export default async function (h) {
   const [W] = h.viewport.split("x").map(Number);
+  const EXPECTED = await expectedMarks();
   const mobile = W < 768;
   const openTimeline = async () => {
     await h.sleep(1500);
@@ -389,7 +414,7 @@ export default async function (h) {
   h.assert(sweep.shortStrips === 0, `the date row runs the full width at every stop (${sweep.shortStrips} short)`);
   h.assert(sweep.problemCount === 0, `no mark or label overlaps another or leaves its band ${JSON.stringify(sweep.problems)}`);
   h.assert(sweep.anonymous === 0, `no bar on screen is ever without its title (${sweep.anonymous} found)`);
-  h.assert(sweep.seen === 398, `every drawn event and lifetime comes on screen (${sweep.seen} of 398)`);
+  h.assert(sweep.seen === EXPECTED, `every drawn event and lifetime comes on screen (${sweep.seen} of ${EXPECTED})`);
   const drawn = sweep.titles.filter((t) => REMOVED.some((r) => t.startsWith(r)));
   h.assert(drawn.length === 0, `none of the five removed events is drawn anywhere ${JSON.stringify(drawn)}`);
   h.assert(sweep.maxShift <= 1024 && sweep.overflow <= 0, `largest transform ${sweep.maxShift}px, marks span at most ${sweep.maxDomPx}px, ${sweep.maxNodes} nodes at most`);

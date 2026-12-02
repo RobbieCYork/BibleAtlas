@@ -17,7 +17,7 @@ import { writeFileSync, readFileSync } from "node:fs";
 import { openAdminConsole, openArticle, MENU_BUTTON } from "../lib/app.mjs";
 
 const SKINS = (process.env.SKINS ?? "default,sticker,clarity,midnight,sage,skyreader,trailhead,highlighter").split(",");
-const SCREENS = (process.env.SCREENS ?? "reader,map,timeline,notes,article,profile,settings,games,admin,plans,library,dialog").split(",");
+const SCREENS = (process.env.SCREENS ?? "reader,map,timeline,notes,article,profile,settings,games,admin,library,dialog")  /* "plans" is left out: READING_PLANS_ENABLED is false in lib/features.ts, so there is no Reading Plans entry to open. Add it back with SCREENS=... when it returns. */.split(",");
 const VERSES = JSON.parse(readFileSync(process.env.MARK8 ?? new URL("./mark8-web.json", import.meta.url), "utf8"));
 
 // bible-api.com is blocked in the harness; answer it in-page with Mark 8:1-12 (WEB, public domain).
@@ -219,7 +219,7 @@ export default async function (h) {
   await openSettings(h);
   h.assert((await h.count("#myprofile-theme")) === 1, "theme select is on Settings");
   const opts = await h.evaluate(() => [...document.querySelectorAll("#myprofile-theme option")].map((o) => o.textContent.trim()));
-  h.assert(JSON.stringify(opts) === JSON.stringify(["Default", "Sticker Pop", "Clarity", "Midnight Signal", "Sage Study", "Sky Reader", "Trailhead", "Highlighter"]), `options: ${opts}`);
+  h.assert(JSON.stringify(opts.slice(0, 8)) === JSON.stringify(["Default", "Sticker Pop", "Clarity", "Midnight Signal", "Sage Study", "Sky Reader", "Trailhead", "Highlighter"]) && new Set(opts).size === opts.length, `options (the eight under test come first; more Themes have been added since): ${opts}`);
   // through the UI's own change event: pick Clarity, check it applies, then back to Default
   await chooseTheme(h, "clarity");
   await h.sleep(500);

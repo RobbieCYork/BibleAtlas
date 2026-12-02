@@ -16,7 +16,7 @@ export default async function (h) {
   console.log(await h.screenshot(`${PREFIX}-settings-${w}.png`));
   await h.click({ css: "button", text: "Back" }); await h.sleep(500);
   if (phone) await h.click('[data-tour="tab-social"]');
-  else { await h.click('[aria-label="Settings and account"]'); await h.sleep(300); await h.click({ css: "button", text: "My Profile" }); }
+  else { await h.click('[aria-label="Settings and account"]'); await h.sleep(300); await h.click(".auth-identity-link"); }
   await h.sleep(900);
   await h.click({ css: ".myprofile-social-links button", text: "Friends" }); await h.sleep(1000);
   console.log("FRIENDS-classes", JSON.stringify(await h.evaluate(() => [...document.querySelectorAll("[aria-label]")].map(e=>e.className+"/"+e.getAttribute("aria-label")).filter(s=>/Friend/i.test(s)).slice(0,6)))); console.log("FRIENDS", JSON.stringify(await sizes(h, ".friends-panel")));

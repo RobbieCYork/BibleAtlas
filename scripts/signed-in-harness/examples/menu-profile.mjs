@@ -114,7 +114,7 @@ export default async function (h) {
     } else { await closeMenus(h); await h.reload(); await h.sleep(1200); }
 
     // ---- My Profile ----
-    if (phone) { await openMenu(h); await h.click({ css: ".mobile-nav-menu-item", text: OFF ? "My Profile" : "Social" }); }
+    if (phone) { await openMenu(h); await h.click({ css: ".mobile-nav-menu-item", text: "My Profile" }); }
     else { await h.click('[aria-label="Settings and account"]'); await h.sleep(300); await h.click(".auth-identity-link"); }
     await h.waitFor(".myprofile-root"); await h.sleep(900);
     const body = await h.evaluate(() => document.querySelector(".myprofile-root").innerText);

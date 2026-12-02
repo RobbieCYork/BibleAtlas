@@ -35,11 +35,11 @@ const REALTIME = `(() => {
   }
   window.WebSocket = function (url, p) { return String(url).includes("/realtime/v1/") ? new Fake() : new Real(url, p); };
   Object.assign(window.WebSocket, { CONNECTING: 0, OPEN: 1, CLOSING: 2, CLOSED: 3 });
-  window.__notify = (topicPart, table, record) => {
+  window.__notify = (topicPart, table, record, type = "INSERT") => {
     for (const c of joined) {
       if (!c.topic.includes(topicPart)) continue;
       const ids = c.bindings.filter((b) => b.table === table).map((b) => b.id);
-      if (ids.length) c.sock.say([null, null, c.topic, "postgres_changes", { ids, data: { type: "INSERT", schema: "public", table, commit_timestamp: new Date().toISOString(), columns: [], record, old_record: {}, errors: null } }]);
+      if (ids.length) c.sock.say([null, null, c.topic, "postgres_changes", { ids, data: { type, schema: "public", table, commit_timestamp: new Date().toISOString(), columns: [], record, old_record: {}, errors: null } }]);
     }
   };
 })()`;
@@ -93,7 +93,7 @@ export default async function (h) {
   const switcher = async (label) => { const over = (await h.exists(".myprofile-mode")) ? ".myprofile-mode " : ""; await h.click({ css: `${over}.myprofile-social-links button`, text: label }); await h.sleep(800); };
   const openProfile = async () => {
     if (phone) await h.click('[data-tour="tab-social"]');
-    else { await h.click('[aria-label="Settings and account"]'); await h.sleep(300); await h.click({ css: "button", text: "My Profile" }); }
+    else { await h.click('[aria-label="Settings and account"]'); await h.sleep(300); await h.click(".auth-identity-link"); }
     await h.sleep(900);
   };
   const styleOf = () => h.evaluate(() => {
@@ -211,7 +211,8 @@ export default async function (h) {
   if (phone) {
     h.section("phone: notification over Games");
     await h.click({ css: ".mobile-tab", text: "Games" }); await h.sleep(900);
-    await h.evaluate((a, m) => window.__notify("notify-friend-requests", "friend_requests", { id: "x", sender_id: a, receiver_id: m, status: "pending" }), ADMIN, MEMBER);
+    /* A new incoming request is the FriendRequestBanner's job now, not a toast; the toast is the sender's "accepted". */
+    await h.evaluate((a, m) => window.__notify("notify-friend-requests", "friend_requests", { id: "x", sender_id: m, receiver_id: a, status: "accepted" }, "UPDATE"), ADMIN, MEMBER);
     await h.waitFor(".notification-toast");
     await h.click(".notification-toast-text"); await h.sleep(900);
     await social("Friends", "notification -> Friends");

@@ -43,6 +43,16 @@ function cards({ p_ids }) {
 }
 
 async function openFriends(h) {
+  /* A phone has no Social panel in the menu: the Social tab is My Profile, and Friends is a button on it
+   * (the same route as examples/find-friends-privacy.mjs). */
+  if ((await h.evaluate(() => window.innerWidth)) < 768) {
+    await h.click('[data-tour="tab-social"]');
+    await h.waitFor(".myprofile-mode .myprofile-social-links");
+    await h.click({ css: ".myprofile-mode .myprofile-social-links button", text: "Friends" });
+    await h.waitFor(".friends-panel");
+    await h.sleep(800);
+    return;
+  }
   await h.click(MENU_BUTTON);
   await h.sleep(200);
   const social = await h.evaluate(() => {

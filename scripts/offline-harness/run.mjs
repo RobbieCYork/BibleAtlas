@@ -127,7 +127,7 @@ try {
   await tab.send("Emulation.setDeviceMetricsOverride", { width: w, height: h, deviceScaleFactor: 1, mobile: w < 768 });
   await tab.send("Page.addScriptToEvaluateOnNewDocument", {
     source: `(()=>{ try { if (sessionStorage.getItem('__seeded')) return; sessionStorage.setItem('__seeded','1');
-      localStorage.setItem('bible-atlas-remember-me','true'); localStorage.setItem('app-theme', ${JSON.stringify(theme)});
+      sessionStorage.setItem('seasonal-walk-prompt-shown','1'); localStorage.setItem('bible-atlas-remember-me','true'); localStorage.setItem('app-theme', ${JSON.stringify(theme)});
       localStorage.setItem(${JSON.stringify(STORAGE_KEY)}, ${JSON.stringify(JSON.stringify(backend.session))}); } catch (e) {} })()`,
   });
   const page = createPage({ tab, backend, ledger, consoleErrors, outDir, meta: { persona: "member", viewport, theme, previewOrigin: origin } });
@@ -151,8 +151,10 @@ try {
   };
   const body = () => page.evaluate(() => document.body.innerText);
   const verseText = (n) => page.evaluate(`(()=>{ const p = [...document.querySelectorAll('.bible-verses p')].find(p => p.querySelector('.bible-verse-num')?.textContent === '${n}'); return p ? p.innerText : null })()`);
-  const heading = () => page.evaluate(() => document.querySelector(".bible-passage-title-label")?.textContent ?? null);
-  const waitHeading = (ref) => until(`document.querySelector('.bible-passage-title-label')?.textContent === ${JSON.stringify(ref)} && document.querySelectorAll('.bible-verses p').length > 0`, ref);
+  /* The label holds the full name and an abbreviation (FitLabel, ba56b8a); the full one is the reference. */
+  const headingJs = `(() => { const l = document.querySelector('.bible-passage-title-label'); return l ? (l.querySelector('.bible-ref-full') ?? l).textContent : null; })()`;
+  const heading = () => page.evaluate(headingJs);
+  const waitHeading = (ref) => until(`${headingJs} === ${JSON.stringify(ref)} && document.querySelectorAll('.bible-verses p').length > 0`, ref);
   const chooseTranslation = (id) => page.evaluate((v) => {
     const s = document.querySelector(".bible-translation-select");
     Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, "value").set.call(s, v);

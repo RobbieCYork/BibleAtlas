@@ -259,7 +259,9 @@ export default async function (h) {
   const social = all.find((s) => s.id === "social");
   h.assert(!!social && /Friends, Groups and Messages/.test(social.text), "the Friends, Groups and Messages step is shown");
   const rest = all.filter((s) => s.id !== "social").map((s) => s.text).join(" ");
-  h.assert(!/friend|\bgroups?\b|\bmessages?\b/i.test(rest), `no other step names Friends / Groups / Messages ${rest.match(/friend|\bgroups?\b|\bmessages?\b/i)?.[0] ?? ""}`);
+  /* The word "friends" itself is fine elsewhere now (20 Questions: "play with friends"; profile privacy: "Public, Friends or Only me"
+   * and "so friends can find you"); what only the social step may describe is Groups, Messages and the feature trio. */
+  h.assert(!/\bgroups?\b|\bmessages?\b|Friends, Groups/i.test(rest), `no other step names Groups / Messages ${rest.match(/\bgroups?\b|\bmessages?\b|Friends, Groups/i)?.[0] ?? ""}`);
   console.log("  COPY:\n" + all.map((s) => `    [${s.id}] ${s.title}: ${s.body}`).join("\n"));
   h.assert((await h.text(".welcome-tour-next")) === "Done", "last step says Done");
   await h.click(".welcome-tour-next");
