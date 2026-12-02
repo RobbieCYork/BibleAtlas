@@ -269,19 +269,22 @@ function PrayerItemEditor({ userId, entry, newItemSortOrder, onSaved, onToggleAn
   const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const isBlank = !item.trim() && isHtmlEmpty(notesHtml);
 
-  useEffect(() => {
-    if (!dirty) return;
-    if (saveTimer.current) clearTimeout(saveTimer.current);
-    if (isBlank && !persisted) return;
-    setSaveStatus("saving");
-    saveTimer.current = setTimeout(async () => {
-      const wasNew = !persisted;
-      const fields = { item: item.trim() || "Untitled", notes: buildStoredBody(notesHtml) };
+  /** Latest field values, read by the save at the moment it runs (a timer, or a flush on the way out). */
+  const latest = useRef({ item, notesHtml, persisted, savedRow, newItemSortOrder, onSaved });
+  latest.current = { item, notesHtml, persisted, savedRow, newItemSortOrder, onSaved };
+  const pending = useRef(false);
+  const chain = useRef<Promise<void>>(Promise.resolve());
+
+  const runSave = () => {
+    chain.current = chain.current.then(async () => {
+      const l = latest.current;
+      const wasNew = !l.persisted;
+      const fields = { item: l.item.trim() || "Untitled", notes: buildStoredBody(l.notesHtml) };
       if (wasNew) {
         track("prayer_item.create");
         const { data, error } = await supabase
           .from("prayer_items")
-          .insert({ user_id: userId, sort_order: newItemSortOrder, ...fields })
+          .insert({ user_id: userId, sort_order: l.newItemSortOrder, ...fields })
           .select()
           .single();
         if (error || !data) {
@@ -289,16 +292,17 @@ function PrayerItemEditor({ userId, entry, newItemSortOrder, onSaved, onToggleAn
           return;
         }
         const saved = data as PrayerItem;
+        latest.current = { ...latest.current, persisted: true, savedRow: saved };
         setPersisted(true);
         setSavedRow(saved);
         setSaveStatus("saved");
-        onSaved(saved, true);
+        l.onSaved(saved, true);
         return;
       }
       const { data, error } = await supabase
         .from("prayer_items")
         .update({ ...fields, updated_at: new Date().toISOString() })
-        .eq("id", savedRow!.id)
+        .eq("id", l.savedRow!.id)
         .select()
         .single();
       if (error || !data) {
@@ -306,15 +310,52 @@ function PrayerItemEditor({ userId, entry, newItemSortOrder, onSaved, onToggleAn
         return;
       }
       const saved = data as PrayerItem;
+      latest.current = { ...latest.current, savedRow: saved };
       setSavedRow(saved);
       setSaveStatus("saved");
-      onSaved(saved, false);
+      l.onSaved(saved, false);
+    });
+  };
+
+  /** Save a pending edit NOW instead of waiting out the debounce. Called on every way out. */
+  const flush = () => {
+    if (!pending.current) return;
+    pending.current = false;
+    if (saveTimer.current) clearTimeout(saveTimer.current);
+    runSave();
+  };
+  const flushRef = useRef(flush);
+  flushRef.current = flush;
+
+  useEffect(() => {
+    if (!dirty) return;
+    if (saveTimer.current) clearTimeout(saveTimer.current);
+    if (isBlank && !persisted) return;
+    setSaveStatus("saving");
+    pending.current = true;
+    saveTimer.current = setTimeout(() => {
+      pending.current = false;
+      runSave();
     }, 800);
     return () => {
       if (saveTimer.current) clearTimeout(saveTimer.current);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [item, notesHtml, dirty]);
+
+  // Leaving by any route (tab tap, panel switch, panel closed) unmounts this; the page being hidden
+  // or unloaded does not, so those are listened for too.
+  useEffect(() => {
+    const onHide = () => flushRef.current();
+    const onVis = () => { if (document.visibilityState === "hidden") flushRef.current(); };
+    window.addEventListener("pagehide", onHide);
+    document.addEventListener("visibilitychange", onVis);
+    return () => {
+      window.removeEventListener("pagehide", onHide);
+      document.removeEventListener("visibilitychange", onVis);
+      flushRef.current();
+    };
+  }, []);
 
   return (
     <div className="sermon-notes-editor">
@@ -367,7 +408,7 @@ function PrayerItemEditor({ userId, entry, newItemSortOrder, onSaved, onToggleAn
           {confirmingDelete ? (
             <>
               <span>Delete this prayer item?</span>
-              <button type="button" className="friends-decline" onClick={onDelete}>
+              <button type="button" className="friends-decline" onClick={() => { pending.current = false; if (saveTimer.current) clearTimeout(saveTimer.current); onDelete(); }}>
                 Yes, delete
               </button>
               <button type="button" onClick={() => setConfirmingDelete(false)}>

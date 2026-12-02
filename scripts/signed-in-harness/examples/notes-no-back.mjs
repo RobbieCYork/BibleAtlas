@@ -59,6 +59,20 @@ export default async (h) => {
   h.assert(!(await editorOpen(h)), "tapping the active Sermon Notes tab returns to the list");
   const s2 = await h.evaluate(() => document.querySelector(".sermon-notes-list")?.innerText ?? "");
   h.assert(/two/.test(s2), "edited sermon title saved: " + JSON.stringify(s2.slice(0, 80)));
+  // flush on leave: type, then leave inside the 800ms debounce (well under 200ms), text must still be saved
+  await h.click(tabBtn("Prayer List")); await h.sleep(500);
+  await h.click({ css: ".prayer-list-item-body", text: "Employees" }); await h.sleep(500);
+  await h.type(".sermon-notes-title-input", "Flushed prayer");
+  await h.click(tabBtn("Prayer List")); await h.sleep(900);
+  const f1 = await h.evaluate(() => document.querySelector(".prayer-list")?.innerText ?? "");
+  h.assert(/Flushed prayer/.test(f1), "prayer edit made <200ms before leaving is saved");
+  await h.click(tabBtn("Sermon Notes")); await h.sleep(500);
+  await h.click({ css: ".sermon-notes-list-item", text: "Sunday sermon" }); await h.sleep(500);
+  await h.type(".sermon-notes-title-input", "Flushed sermon");
+  await h.click(tabBtn("My Notes")); await h.sleep(900);
+  await h.click(tabBtn("Sermon Notes")); await h.sleep(600);
+  const f2 = await h.evaluate(() => document.querySelector(".sermon-notes-list")?.innerText ?? "");
+  h.assert(/Flushed sermon/.test(f2), "sermon edit made <200ms before switching tab is saved");
   // switching tabs still works, and My Notes tab tap is harmless
   await h.click(tabBtn("My Notes")); await h.sleep(400);
   await h.click(tabBtn("My Notes")); await h.sleep(400);
