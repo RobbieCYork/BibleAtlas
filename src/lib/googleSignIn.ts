@@ -22,9 +22,14 @@ import { availableDisplayName } from "./signupName";
  */
 export const GOOGLE_SIGNIN_FEATURE = "google_signin";
 
+/** HARD KILL SWITCH (12/1 incident): Google login fails with "Unable to exchange external code", so the
+ * button is forced off whatever the feature_release row says. Set to false to revert once fixed. */
+export const GOOGLE_SIGNIN_FORCE_OFF = true;
+
 export function useGoogleSignInReady(): boolean {
   const [ready, setReady] = useState(false);
   useEffect(() => {
+    if (GOOGLE_SIGNIN_FORCE_OFF) return;
     let alive = true;
     (async () => {
       try {
@@ -42,7 +47,7 @@ export function useGoogleSignInReady(): boolean {
       alive = false;
     };
   }, []);
-  return ready;
+  return GOOGLE_SIGNIN_FORCE_OFF ? false : ready;
 }
 
 /** Where Google sends the reader back to: this site's front door. The destination a reader was
