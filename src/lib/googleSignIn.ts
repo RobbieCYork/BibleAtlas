@@ -22,9 +22,10 @@ import { availableDisplayName } from "./signupName";
  */
 export const GOOGLE_SIGNIN_FEATURE = "google_signin";
 
-/** HARD KILL SWITCH (12/1 incident): Google login fails with "Unable to exchange external code", so the
- * button is forced off whatever the feature_release row says. Set to false to revert once fixed. */
-export const GOOGLE_SIGNIN_FORCE_OFF = true;
+/** HARD KILL SWITCH (12/1 incident: Google login failed with "Unable to exchange external code" until
+ * the Supabase client secret was replaced). Now false: the feature_release row decides. Set to true to force
+ * the button off whatever the row says. */
+export const GOOGLE_SIGNIN_FORCE_OFF = false;
 
 export function useGoogleSignInReady(): boolean {
   const [ready, setReady] = useState(false);
