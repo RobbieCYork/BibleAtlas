@@ -133,6 +133,13 @@ export async function generateSeo(outDir, { supabase = null } = {}) {
     pages++;
   }
 
+  // The ids that exist behind each article URL (/person/<id> ...), for the front door's not-found
+  // check (src/main.tsx): a junk /topic/zzzz must say "not found" instead of showing the landing page.
+  // Ids only, no text; they are already in the app bundle.
+  const libraryIds = {};
+  for (const k of KINDS) libraryIds[k.item] = sets[k.key].map((r) => r.id);
+  write(outDir, "library-ids.json", JSON.stringify(libraryIds));
+
   const counts = Object.fromEntries(KINDS.map((k) => [k.key, sets[k.key].length]));
   const total = Object.values(counts).reduce((a, b) => a + b, 0);
   if (PUBLISH_LIBRARY) {

@@ -1,10 +1,11 @@
-import { useEffect, useRef, useState } from "react";
+import { Suspense, lazy, useEffect, useRef, useState } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { supabase, setRememberMe } from "../lib/supabase";
 import { availableDisplayName } from "../lib/signupName";
 import { signOutOnThisDevice } from "../lib/offline/signOut";
 import AccountSettingsBody, { TextSizeControl, NavBarControl } from "./AccountSettings";
-import AdminConsole from "./AdminConsole";
+// Admin-only: its own chunk, so the console's internal operations text is not in the public bundle.
+const AdminConsole = lazy(() => import("./AdminConsole"));
 import { OPEN_ADMIN_EVENT } from "./ViewAsPill";
 import ReportIssueSheet from "./ReportIssueSheet";
 import { beginReportScreenshot } from "../lib/reportScreenshots";
@@ -433,7 +434,7 @@ export default function AuthButton({
                 Usage, engagement, and moderation for the whole site. Only accounts listed in <code>admin_users</code>{" "}
                 can load any of it — the database refuses the queries for everyone else, not just this menu.
               </p>
-              <AdminConsole key={adminSection ?? "menu"} initialSection={adminSection} reports={reportsRole && canSeeReports ? { role: reportsRole, viewerId: session.user.id, untriaged } : undefined} />
+              <Suspense fallback={<p className="comment-status">Loading…</p>}><AdminConsole key={adminSection ?? "menu"} initialSection={adminSection} reports={reportsRole && canSeeReports ? { role: reportsRole, viewerId: session.user.id, untriaged } : undefined} /></Suspense>
             </div>
           </div>
         )}

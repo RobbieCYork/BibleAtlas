@@ -56,8 +56,8 @@ export default function GameView(props: GameViewProps) {
         <div className="article-body-skeleton" aria-busy="true" aria-label="Loading games" />
       ) : (
         <MembersOnlyTeaser
-          title="Games are for members"
-          line="Games are part of Capstone Plus: Bible Trivia with friends, Daily Name, Saving Peter and every other game."
+          title="Games are part of Capstone Plus"
+          line="Capstone Plus includes Bible Trivia with friends, Daily Name, Saving Peter and every other game."
           shapes={GAMES.slice(0, 3).map((g) => g.title)}
           preview={access.preview}
         />

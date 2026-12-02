@@ -201,9 +201,10 @@
   color: #6e5f48;
 }
 
-.auth-gate-mode-toggle button.active {
+.auth-gate-mode-toggle button.active,
+:root[data-theme="light"] .auth-gate-mode-toggle button.active {
   background: #e5b355;
-  color: #17120e;
+  color: #17120e; /* 9.5:1 on the gold; the light-theme button colour above used to win here (3.2:1) */
 }
 
 .auth-gate-free {
@@ -246,7 +247,8 @@
   background: rgba(0, 0, 0, 0.25);
   color: #f7f1e3;
   font-family: var(--sans);
-  font-size: calc(15px * var(--tsz, 1));
+  /* 16px floor: iOS Safari zooms the page on focusing a field smaller than that, now that pinch-zoom is on. */
+  font-size: max(16px, calc(15px * var(--tsz, 1)));
 }
 
 .auth-gate-form input::placeholder {
@@ -264,8 +266,23 @@
 }
 
 .auth-gate-form input:focus {
-  outline: none;
   border-color: #e5b355;
+}
+
+/* WCAG 2.4.7: a visible focus indicator on every text field, in every skin (the gate does not take a
+   skin's colours, only light/dark). A 2px outline plus a halo; the light card gets a darker gold so the
+   ring stays 3:1 against the pale field. */
+.auth-gate-form input:focus-visible,
+.auth-gate-form input:focus {
+  outline: 2px solid #e5b355;
+  outline-offset: 2px;
+  box-shadow: 0 0 0 4px rgba(229, 179, 85, 0.25);
+}
+:root[data-theme="light"] .auth-gate-form input:focus-visible,
+:root[data-theme="light"] .auth-gate-form input:focus {
+  outline-color: #8a5e12;
+  border-color: #8a5e12;
+  box-shadow: 0 0 0 4px rgba(138, 94, 18, 0.18);
 }
 
 .auth-gate-password-field {

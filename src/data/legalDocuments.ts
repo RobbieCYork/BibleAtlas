@@ -181,7 +181,7 @@ export const TERMS_OF_SERVICE: LegalDocument = {
     {
       heading: "10. Disclaimers",
       body: [
-        "The Service is provided free of charge, **\"as is\" and \"as available\"**. To the fullest extent the law allows, we disclaim all warranties, express or implied, including warranties of merchantability, fitness for a particular purpose, title, non-infringement and accuracy. We do not promise that the Service will always be available, uninterrupted, secure or free of errors, or that your content will never be lost — please use **Back Up My Data** in My Profile to keep your own copy of your study material.",
+        "The core Service is provided free of charge. Optional paid features, such as a Capstone Plus membership, may be offered on terms shown to you at the time of purchase. The Service is provided **\"as is\" and \"as available\"**. To the fullest extent the law allows, we disclaim all warranties, express or implied, including warranties of merchantability, fitness for a particular purpose, title, non-infringement and accuracy. We do not promise that the Service will always be available, uninterrupted, secure or free of errors, or that your content will never be lost — please use **Back Up My Data** in My Profile to keep your own copy of your study material.",
         "Content posted by other users is theirs, not ours. We do not endorse it and are not responsible for it.",
       ],
     },
@@ -263,7 +263,7 @@ export const PRIVACY_POLICY: LegalDocument = {
         "**Reports.** If you use Report a Problem, the report itself plus technical details to help us fix it: the page and screen you were on, any text you selected, the app version, your browser's user-agent string, your screen size and platform. When you open the report form, the app makes a picture of the screen you were on, on your device; it is sent only if you tick **Include this screenshot**, and it may show anything that was on your screen, such as your notes or messages. If you report a person's content, the reason, any details you add, and a short excerpt (up to 1,000 characters) of the content you reported.",
         "**Usage information.** The app records which features are used — for example that the app was opened, a panel was opened, a chapter was read, a note or post was created, a search was run (whether in places or in Scripture — never what you searched for), or a game was played. Each event is a name from a fixed list the app chose, sometimes with a fixed label such as which panel or game, and never anything you typed: no note, message or post text, no search words, no verse text. Events are grouped into a visit using a random identifier held in your browser tab, with the visit's start and last-active times, so we can see how long the app is used. When you are signed in, these records are linked to your account. Visits to the sign-in screen are recorded without an account.",
         "**Technical information.** Like any website, the services that host the app automatically receive your IP address, browser and device type, and the time of each request, and keep them in their server logs.",
-        "We do not collect payment information, precise location, or your contacts.",
+        "We do not collect precise location or your contacts. If we offer paid features, payments are processed by our payment provider; we do not receive or store your card numbers.",
       ],
     },
     {

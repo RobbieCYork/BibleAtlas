@@ -136,6 +136,66 @@ function Boot({ startOnLanding }: { startOnLanding: boolean }) {
   )
 }
 
+/* ── NOT FOUND ────────────────────────────────────────────────────────────────────────────────────
+ * Article URLs (/topic/<id> ...) are all rewritten to this shell (vercel.json), so a made-up id used to
+ * show the landing page. /library-ids.json (written at build time from the data files, ids only) says
+ * which ids exist; an unknown one gets a not-found screen. If the list cannot be fetched the visit
+ * proceeds as before, so a network blip never blocks a real link. */
+const ARTICLE_URL = /^\/(place|site|person|topic|religion|event)\/([^/]+)\/?$/
+
+function articleUrlParts(): { kind: string; id: string } | null {
+  const m = window.location.pathname.match(ARTICLE_URL)
+  if (!m) return null
+  try {
+    return { kind: m[1], id: decodeURIComponent(m[2]) }
+  } catch {
+    return { kind: m[1], id: '' }
+  }
+}
+
+function NotFoundScreen() {
+  return (
+    <div className="boot-opening" role="main">
+      <img src="/favicon.svg" alt="" width="48" height="48" />
+      <h1 style={{ margin: '12px 0 4px' }}>Page not found</h1>
+      <p>We couldn&rsquo;t find that article. It may have been mistyped or moved.</p>
+      <a className="boot-not-found-link" href="/" style={{ color: 'inherit', fontWeight: 600 }}>
+        Go to Capstone Bible
+      </a>
+    </div>
+  )
+}
+
+/** Wraps Boot: checks an article URL against the id list before drawing anything. */
+function Root({ startOnLanding }: { startOnLanding: boolean }) {
+  const target = articleUrlParts()
+  const [state, setState] = useState<'checking' | 'ok' | 'missing'>(target ? 'checking' : 'ok')
+  useEffect(() => {
+    if (!target) return
+    let live = true
+    const ctrl = new AbortController()
+    const timer = window.setTimeout(() => ctrl.abort(), 4000)
+    fetch('/library-ids.json', { signal: ctrl.signal })
+      .then((r) => (r.ok ? (r.json() as Promise<Record<string, string[]>>) : Promise.reject(new Error('list'))))
+      .then((ids) => {
+        const list = ids[target.kind]
+        if (live) setState(Array.isArray(list) && !list.includes(target.id) ? 'missing' : 'ok')
+      })
+      .catch(() => {
+        if (live) setState('ok')
+      })
+      .finally(() => window.clearTimeout(timer))
+    return () => {
+      live = false
+      ctrl.abort()
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+  if (state === 'checking') return <OpeningApp />
+  if (state === 'missing') return <NotFoundScreen />
+  return <Boot startOnLanding={startOnLanding} />
+}
+
 const startOnLanding = landingOnly()
 // No session on this device: no paid article text or member trivia stays on it (sql/061).
 if (startOnLanding) wipePaidCopies()
@@ -144,7 +204,7 @@ if (!startOnLanding) void loadApp().catch(() => {})
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <TextSizeProvider>
-      <Boot startOnLanding={startOnLanding} />
+      <Root startOnLanding={startOnLanding} />
     </TextSizeProvider>
   </StrictMode>,
 )

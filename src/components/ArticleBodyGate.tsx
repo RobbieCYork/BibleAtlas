@@ -30,8 +30,8 @@ export default function ArticleBodyGate({ state, children }: { state: ArticleBod
   if (state.status === "locked")
     return (
       <MembersOnlyTeaser
-        title="The full article is for members"
-        line="Members get the full article: snapshot, Bible references, deeper study and reflection."
+        title="The full article is part of Capstone Plus"
+        line="Capstone Plus includes the full article: snapshot, Bible references, deeper study and reflection."
         shapes={SHAPE_SECTIONS}
         preview={state.preview}
       />
@@ -101,11 +101,11 @@ export function MembersOnlyTeaser({
         <p>{line}</p>
         {askedToJoin ? (
           <p className="article-locked-soon" role="status">
-            Memberships are coming soon. We'll let you know in the app as soon as you can join.
+            Capstone Plus is coming soon. It isn't available to join yet.
           </p>
         ) : (
           <button type="button" className="article-locked-join" onClick={() => setAskedToJoin(true)}>
-            Become a member
+            About Capstone Plus
           </button>
         )}
         {preview && <p className="article-locked-preview-note">Admin preview: this is what a free member sees.</p>}

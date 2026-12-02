@@ -779,7 +779,7 @@ export default function AuthGate({ onIntent }: AuthGateProps = {}) {
             <h2>Questions</h2>
             <details>
               <summary>Is it really free?</summary>
-              <p>Yes. Creating an account costs nothing, and there are no ads.</p>
+              <p>Yes. The core app is free, creating an account costs nothing, and there are no ads. An optional Capstone Plus membership is coming; it is not required to get started.</p>
             </details>
             <details>
               <summary>Which Bible translations can I read?</summary>
