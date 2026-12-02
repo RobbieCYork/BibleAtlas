@@ -3808,128 +3808,6 @@ a.profile-links-url {
   line-height: 1.4;
 }
 
-/* --- The translation control ---------------------------------------------------------------
- * It used to be a full-width <select> on a band of its own across the top of the reader, with the
- * Listen chip beside it. That band is gone. The control is now a three-letter chip ("WEB") sharing
- * the chapter-navigation row — see .bible-passage-header — which is worth ~34px of every phone
- * screen, on a surface where scripture is the entire product.
- *
- * The chip is drawn here; the control is a real <select> at opacity 0 laid over it. The point of
- * the overlay is the DROPDOWN. A bare <select> shows its selected option's text when closed, so
- * shortening the chip to "WEB" would have shortened the open list to "WEB / KJV / ASV" too, and a
- * reader who does not already know the codes would have had nothing to choose between. This way the
- * closed control is three letters and the open list is still three full names.
- *
- * Do not "simplify" this into a styled <select>. `appearance: none` gets you the chip and not the
- * separation, and the separation is the whole reason it is built this way. Do not replace it with a
- * <div> and a click handler either: what is under the chip takes focus, takes the keyboard and
- * fires `change` because it is the platform's own control. */
-
-.bible-translation-select {
-  width: 100%;
-  padding: 6px 8px;
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  background: var(--surface-sunken);
-  color: var(--text);
-  font-size: calc(13px * var(--tsz, 1));
-  margin-bottom: 6px;
-}
-
-.bible-translation-compact {
-  position: relative;
-  display: inline-flex;
-  flex-shrink: 0;
-}
-
-/* Three letters, whichever translation is on. The floor is measured, not guessed — it exists so the
-   chapter heading beside it does not step sideways every time a reader changes translation, so it
-   has to be the widest of the three codes plus this chip's own padding, and nothing more. Any future
-   code longer than three characters has to fit it, or move this number having measured the new one.
-   Same reasoning, and the same kind of number, as .bible-listen-chip's 70px.
-
-   54 and 6px, down from 58 and 8px. Those 6px are the single largest thing this row could give the
-   chapter name without touching a thumb target, and the count says what they bought: three more of
-   the 66 books on one line at 1.0, and both Thessalonians epistles back from clipped to whole at
-   1.45. See .bible-passage-header for the table.
-
-   Flat 54px, deliberately NOT calc(54px * var(--row-tsz, 1)). A scaled floor holds all three codes
-   to the same width at every size and is the tidier-looking rule, and it was tried and measured and
-   rejected: it takes 2.2px back off the chapter name at 1.8, which is enough to clip
-   "2 Thessalonians 3", and below 1.0 it drops under the natural width so the codes stop matching
-   anyway (WEB 46.4, KJV 43.2 at 0.8). Flat, the widest code overhangs the floor by 0.8px at 1.45
-   and 2.1px at 1.8 — a step the reader has to change translation to see at all, and smaller than
-   the 4px one the 58px floor already had there. Nothing clipping beat it. */
-.bible-translation-compact-label {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 54px;
-  gap: 4px;
-  min-height: 36px;
-  padding: 0 6px;
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  background: var(--surface-sunken);
-  color: var(--text);
-  /* --row-tsz, not --tsz: the code is chrome on a 303px row, and every pixel it grows comes
-     straight off the chapter name beside it. See .bible-passage-header for the arithmetic. */
-  font-size: calc(13px * var(--row-tsz, var(--tsz, 1)));
-  font-weight: 600;
-  line-height: 1;
-  white-space: nowrap;
-}
-
-/* In the accent, not in --text-muted, and not because it looks nicer. The chapter heading beside it
-   shipped once with a small muted caret and came back from an iPhone the same hour as "almost
-   invisible" — it read as decoration and not as a control (see .bible-passage-title-caret). This
-   chip is three letters with no other affordance on it at all, so it is the one mark saying the
-   letters can be tapped. It matches the heading's caret deliberately: two carets in the same colour
-   on the same row read as two controls of the same kind. */
-.bible-translation-compact-caret {
-  font-size: 0.78em;
-  line-height: 1;
-  color: var(--accent);
-}
-
-/* 44px of touch target out of a 36px chip — the same trick, and the same reasoning, as
-   .bible-passage-title-btn::after, except that here the overlay IS the control, so the finger lands
-   on the select itself rather than on a pseudo-element in front of it. The extra 8px comes out of
-   the row's leading and not out of the layout: an absolutely-positioned box contributes no height.
-
-   Held to the chip's own width (left/right: 0) so it cannot swallow taps meant for the ‹ arrow
-   beside it. */
-.bible-translation-compact-select {
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: 50%;
-  width: auto;
-  height: 44px;
-  transform: translateY(-50%);
-  margin: 0;
-  padding: 0;
-  border-width: 0;
-  opacity: 0;
-  cursor: pointer;
-  /* 16px on purpose, and NOT inherited from the 13px chip: iOS Safari zooms the whole page when a
-     form control smaller than 16px takes focus. It is invisible, so this costs the chip nothing —
-     which is also why the mobile 16px rule further down can keep listing .bible-translation-select
-     without any of this having to know about it.
-
-     Flat 16px, deliberately NOT `calc(16px * var(--tsz, 1))` like the rest of the app: nobody
-     reads this control, so there is nothing for the text-size setting to scale, and the ONE thing
-     the number has to do is stay at or above the threshold iOS tests against — which a 0.8 setting
-     would have taken it below. */
-  font-size: 16px;
-}
-
-/* The chip has to show focus, because the thing that actually has focus cannot be seen. */
-.bible-translation-compact:focus-within .bible-translation-compact-label {
-  outline: 2px solid var(--accent);
-  outline-offset: 1px;
-}
-
 .bible-status {
   font-size: calc(13px * var(--tsz, 1));
   color: var(--text-muted);
@@ -4536,7 +4414,7 @@ a.profile-links-url {
 }
 
 /* 44x44 of touch out of a 36px circle — the fourth instance of this row's overlay trick (see
-   .bible-passage-title-btn::after, .bible-translation-compact-select and .bible-listen-chip::after).
+   .bible-passage-title-btn::after and .bible-listen-chip::after).
    Hit-tested on the live DOM rather than read off the CSS: elementFromPoint at the centre of each
    arrow, walked outwards, returned 36x36 for these two while the other three already returned 44.
    The 5px it borrows on each side is the row's own 6px gap, which nothing else claims — the
@@ -4888,8 +4766,7 @@ a.profile-links-url {
      THIS rule rather than in its own so the two font sizes cannot drift apart again. */
   .search-bar-ghost,
   .bible-keyword-search input,
-  .bible-nav-select,
-  .bible-translation-select {
+  .bible-nav-select {
     font-size: max(16px, calc(16px * var(--tsz, 1)));
   }
 
@@ -7981,7 +7858,7 @@ a.profile-links-url {
 }
 
 /* 44px of touch target out of a 36px chip. Third instance of the same trick on this row (see
-   .bible-passage-title-btn::after and .bible-translation-compact-select), and for the same reason:
+   .bible-passage-title-btn::after), and for the same reason:
    an absolutely-positioned overlay contributes no height, so the finger gets Apple's minimum and
    the layout is charged for 36px. */
 .bible-listen-chip::after {
@@ -8975,7 +8852,6 @@ section.article-main-section > h4,
 .auth-form input:not([type="checkbox"]),
 .bible-nav-select,
 .bible-keyword-search input,
-.bible-translation-select,
 .verse-popup-note-editor textarea,
 .verse-popup-note-edit-textarea,
 .my-notes-edit-textarea,

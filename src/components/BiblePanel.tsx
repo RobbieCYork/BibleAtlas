@@ -220,16 +220,8 @@ const SINGLE_CHAPTER_BOOK_LAST_VERSE: Record<string, number> = {
   Jude: 25,
 };
 
-/** `short` is the code shown on the closed control; `label` is the full name, which is what the
- * open list, the accessible name and the tooltip all say. They can differ because the control is
- * a native <select> laid transparently over a chip we draw ourselves — see .bible-translation-compact
- * in App.css. A bare <select> cannot do this: its closed text IS the selected option's text, so
- * shortening the chip would have shortened the list to three codes with no names beside them.
- *
- * The full name never shortens, at any text size. It is rendered by the OS dropdown, which is sized
- * by the OS and not by this 375px panel, so the row's width has no say in it — which is why the
- * old LABEL_SHORTENS_ABOVE threshold (the point at which "American Standard Version (ASV)" stopped
- * fitting the reader's own row) is gone rather than retuned. */
+/** `short` is the code used in the reader's copy ("Read the downloaded WEB"); `label` is the full
+ * name, which is what the Settings > Bible version list, the accessible name and the tooltip all say. */
 
 /* THE CONTROL ROW HAS NO TEXT-SIZE THRESHOLD ANY MORE, AND MUST NOT GROW ONE BACK.
  *

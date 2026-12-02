@@ -155,13 +155,28 @@ try {
   const headingJs = `(() => { const l = document.querySelector('.bible-passage-title-label'); return l ? (l.querySelector('.bible-ref-full') ?? l).textContent : null; })()`;
   const heading = () => page.evaluate(headingJs);
   const waitHeading = (ref) => until(`${headingJs} === ${JSON.stringify(ref)} && document.querySelectorAll('.bible-verses p').length > 0`, ref);
-  const chooseTranslation = (id) => page.evaluate((v) => {
-    const s = document.querySelector(".bible-translation-select");
-    Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, "value").set.call(s, v);
-    s.dispatchEvent(new Event("change", { bubbles: true }));
-  }, id);
-  const openSheet = async () => { await chooseTranslation("__offline__"); await page.waitFor(".offline-sheet .offline-bible"); };
-  const closeSheet = () => page.click(".offline-sheet .share-modal-close");
+  /* The reader no longer has a version pill (d45abc4): the version is Settings > Bible version, and the
+     downloads are Settings > Offline Bibles. Settings is a full-screen page over the mounted reader. */
+  const openSettings = async () => {
+    if (await page.exists(".settings-root")) return;
+    await page.click('[aria-label="Settings and account"]');
+    await sleep(300);
+    await page.click({ css: ".auth-menu-item", text: "Settings" });
+    await page.waitFor(".settings-root");
+  };
+  const closeSettings = async () => { await page.click('.settings-root [aria-label="Close Settings"]'); await until(() => !document.querySelector(".settings-root"), "settings closed"); };
+  const chooseTranslation = async (id) => {
+    await openSettings();
+    await page.waitFor("#myprofile-bible-version");
+    await page.evaluate((v) => {
+      const s = document.querySelector("#myprofile-bible-version");
+      Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, "value").set.call(s, v);
+      s.dispatchEvent(new Event("change", { bubbles: true }));
+    }, id);
+    await closeSettings();
+  };
+  const openSheet = async () => { await openSettings(); await page.waitFor(".settings-root .offline-bibles .offline-bible"); };
+  const closeSheet = () => closeSettings();
   const rowText = (id) => page.evaluate(`document.querySelector('.offline-bible[data-translation="${id}"]')?.innerText.replace(/\\s+/g,' ') ?? ''`);
   const rowButton = (id, label) => page.click({ css: `.offline-bible[data-translation="${id}"] button`, text: label });
   const waitRow = (id, text, timeout) => until(`document.querySelector('.offline-bible[data-translation="${id}"]')?.innerText.includes(${JSON.stringify(text)})`, `${id} row "${text}"`, timeout);
@@ -200,8 +215,10 @@ try {
   page.assert(bibleRequests.some((p) => p.startsWith("/bibles/web/")), "online reading uses our own file");
   let sw = await swState();
   page.assert(sw.registrations === 0 && sw.caches.length === 0, "no service worker and no caches for a reader who has downloaded nothing");
-  const options = await page.evaluate(() => [...document.querySelectorAll(".bible-translation-select option")].map((o) => o.textContent));
+  await openSettings();
+  const options = await page.evaluate(() => [...document.querySelectorAll("#myprofile-bible-version option")].map((o) => o.textContent));
   page.assert(options.includes("Berean Standard Bible (BSB)"), `BSB is in the reader's list: ${options.join(" / ")}`);
+  await closeSettings();
   await openJohn3();
   await until(() => document.querySelector(".verse-note-indicator") !== null, "note indicator online");
   const onlineVerse = await verseText(16);
@@ -229,7 +246,7 @@ try {
   page.assert(sw.registrations === 1 && sw.caches.some((c) => c.startsWith("cb-shell-")), "service worker registered and the app saved");
   await until(() => new Promise((res) => { const o = indexedDB.open("capstone-bible-library"); o.onsuccess = () => { const q = o.result.transaction("kv").objectStore("kv").getAll(); q.onsuccess = () => res(q.result.some((s) => s.syncedAt && s.highlights.length === 1 && s.notes.length === 1)); }; }), "annotations copied to the device");
   page.assert(true, "highlights, notes and tags copied to the device");
-  const fits = await page.evaluate(() => { const s = document.querySelector(".offline-sheet"); return s.scrollWidth <= s.clientWidth + 1 && s.getBoundingClientRect().right <= innerWidth + 1; });
+  const fits = await page.evaluate(() => { const s = document.querySelector(".settings-root .offline-bibles"); return s.scrollWidth <= s.clientWidth + 1 && s.getBoundingClientRect().right <= innerWidth + 1; });
   page.assert(fits, "download window fits the screen width");
   await page.screenshot("downloaded.png");
   await closeSheet();
@@ -320,7 +337,7 @@ try {
   await chooseTranslation("web");
   await until(() => document.querySelector(".bible-translation-credit")?.innerText.startsWith("World English Bible"), "back to WEB");
   await openSheet();
-  page.assert(/Downloading needs a connection/.test(await page.text(".offline-sheet")), "download window says downloading needs a connection");
+  page.assert(/Downloading needs a connection/.test(await page.text(".settings-root .offline-bibles")), "download window says downloading needs a connection");
   page.assert(await page.evaluate(() => document.querySelector('.offline-bible[data-translation="kjv"] button').disabled), "Download is disabled offline");
   await closeSheet();
 
@@ -350,7 +367,7 @@ try {
   await page.waitFor({ css: ".bible-error", text: "isn't downloaded" });
   page.assert(true, "a half-downloaded translation is not read from");
   await page.click({ css: ".offline-switch button", text: "Read the downloaded WEB" });
-  await page.waitFor(".bible-translation-select");
+  await page.waitFor(".bible-passage-title-label");
   const before = bibleRequests.length;
   await goOnline(distV1);
   await openSheet();
@@ -364,7 +381,7 @@ try {
   await until(() => Number(document.querySelector('.offline-bible[data-translation="asv"] progress')?.value) > 500000, "asv part way");
   await page.reload();
   slowBibles = 0;
-  await page.waitFor(".bible-translation-select");
+  await page.waitFor(".bible-passage-title-label");
   await openSheet();
   await waitRow("asv", "Downloaded,", 60000);
   page.assert((await idb("books")).count === 66 * 4, "resumed by itself after reopening; all four complete");
@@ -409,7 +426,7 @@ try {
   const oldShell = (await swState()).caches.filter((c) => c.startsWith("cb-shell-"));
   await goOnline(distV2);
   await page.reload();
-  await page.waitFor(".bible-translation-select");
+  await page.waitFor(".bible-passage-title-label");
   await until(`caches.keys().then(k => k.some(n => n.startsWith('cb-shell-') && !${JSON.stringify(oldShell)}.includes(n)))`, "new shell saved", 30000);
   page.assert(true, "the new app version replaced the saved copy");
   page.assert((await idb("books")).count === 66 * 3, "downloads survived the app update");
@@ -446,7 +463,7 @@ try {
   await goOnline(distV2);
   await page.evaluate((k, s) => { localStorage.setItem(k, s); }, STORAGE_KEY, JSON.stringify(backend.session));
   await page.reload();
-  await page.waitFor(".bible-translation-select");
+  await page.waitFor(".bible-passage-title-label");
   await openSheet();
   for (const id of ["web", "kjv", "bsb"]) {
     await rowButton(id, "Delete");

@@ -342,12 +342,6 @@ html[data-skin="outpost"] .poi-pin-active::after, html[data-skin="linen"] .poi-p
 html[data-skin="kapow"] .map-name-popup .maplibregl-popup-content, html[data-skin="doodle"] .map-name-popup .maplibregl-popup-content,
 html[data-skin="outpost"] .map-name-popup .maplibregl-popup-content, html[data-skin="linen"] .map-name-popup .maplibregl-popup-content { box-shadow: none; }
 
-/* The translation chip's visible face is the inner label (the outer span only positions the invisible
- * native select), so these skins draw the label and clear what skins.css put on the outer span. */
-html[data-skin="kapow"] .bible-translation-compact, html[data-skin="doodle"] .bible-translation-compact,
-html[data-skin="outpost"] .bible-translation-compact, html[data-skin="linen"] .bible-translation-compact { border: 0; box-shadow: none; background: none; }
-html[data-skin="kapow"] .bible-translation-compact-caret, html[data-skin="doodle"] .bible-translation-compact-caret,
-html[data-skin="outpost"] .bible-translation-compact-caret, html[data-skin="linen"] .bible-translation-compact-caret { color: inherit; }
 /* Display-face chapter titles must never break inside the word at large text sizes. */
 html[data-skin="kapow"] .bible-passage-title-btn, html[data-skin="doodle"] .bible-passage-title-btn,
 html[data-skin="outpost"] .bible-passage-title-btn, html[data-skin="linen"] .bible-passage-title-btn { white-space: nowrap; }
@@ -466,7 +460,6 @@ html[data-skin="kapow"] .verse-location-link {
   box-decoration-break: clone;
 }
 html[data-skin="kapow"] .verse-location-link:hover { color: #111111; background: #00aeef; }
-html[data-skin="kapow"] .bible-translation-compact-label,
 html[data-skin="kapow"] .bible-listen-chip,
 html[data-skin="kapow"] .bible-passage-title-btn,
 html[data-skin="kapow"] .clear-selection-button,
@@ -478,7 +471,6 @@ html[data-skin="kapow"] .back-btn {
   font-weight: 400;
   letter-spacing: 0.06em;
 }
-html[data-skin="kapow"] .bible-translation-compact-label { background: #00aeef; color: #111111; font-size: calc(15px * var(--tsz, 1)); transform: rotate(-3deg); }
 html[data-skin="kapow"] .bible-listen-chip { background: #c8102e; color: #ffffff; border-color: #111111; font-size: calc(15px * var(--tsz, 1)); transform: rotate(2.5deg); }
 html[data-skin="kapow"] .bible-passage-title-btn { background: #ffffff; color: #111111; border: 3px solid #111111; box-shadow: 3px 3px 0 #111111; font-size: min(calc(21px * var(--tsz, 1)), 28px); transform: rotate(-1.5deg); }
 html[data-skin="kapow"] .bible-chapter-nav-small { background: #ffd400; color: #111111; border: 2.5px solid #111111; box-shadow: 2px 2px 0 #111111; }
@@ -709,7 +701,6 @@ html[data-skin="doodle"] .verse-location-link {
   box-decoration-break: clone;
 }
 html[data-skin="doodle"] .verse-location-link:hover { color: #a3134c; }
-html[data-skin="doodle"] .bible-translation-compact-label { background: #c9f2e3; color: #3b1e46; border: 2px solid #3b1e46; border-radius: 14px 4px 16px 5px / 5px 15px 4px 14px; font-weight: 800; transform: rotate(-2deg); }
 html[data-skin="doodle"] .bible-listen-chip { background: #c2185b; color: #ffffff; border: 2px solid #3b1e46; border-radius: 14px 4px 16px 5px / 5px 15px 4px 14px; font-weight: 800; transform: rotate(2deg); }
 html[data-skin="doodle"] .bible-passage-title-btn { background: #ffffff; color: #3b1e46; border: 2px dashed #3b1e46; border-radius: 255px 18px 225px 18px / 18px 225px 18px 255px; font-family: var(--display); font-weight: 700; font-size: min(calc(27px * var(--tsz, 1)), 34px); line-height: 1; }
 html[data-skin="doodle"] .bible-chapter-nav-small { background: #fff0b3; color: #3b1e46; border: 2px solid #3b1e46; border-radius: 50% 45% 55% 48%; }
@@ -868,7 +859,6 @@ html[data-skin="outpost"] .verse-location-link {
   text-underline-offset: 0.22em;
 }
 html[data-skin="outpost"] .verse-location-link:hover { color: #4a5a23; }
-html[data-skin="outpost"] .bible-translation-compact-label,
 html[data-skin="outpost"] .bible-listen-chip,
 html[data-skin="outpost"] .then-now-buttons button,
 html[data-skin="outpost"] .clear-selection-button,
@@ -880,7 +870,6 @@ html[data-skin="outpost"] .bible-chapter-nav button {
   text-transform: uppercase;
   letter-spacing: 0.12em;
 }
-html[data-skin="outpost"] .bible-translation-compact-label { background: radial-gradient(circle at 6px 6px, #8A6A2E 1.6px, #E6CC8A 2.1px, transparent 2.6px), radial-gradient(circle at calc(100% - 6px) 6px, #8A6A2E 1.6px, #E6CC8A 2.1px, transparent 2.6px), radial-gradient(circle at 6px calc(100% - 6px), #8A6A2E 1.6px, #E6CC8A 2.1px, transparent 2.6px), radial-gradient(circle at calc(100% - 6px) calc(100% - 6px), #8A6A2E 1.6px, #E6CC8A 2.1px, transparent 2.6px), #4a5a23; color: #f6efe0; border: 2px solid #1f1d16; border-radius: 3px; padding-left: 12px; padding-right: 12px; }
 html[data-skin="outpost"] .bible-listen-chip { background: radial-gradient(circle at 6px 6px, #8A6A2E 1.6px, #E6CC8A 2.1px, transparent 2.6px), radial-gradient(circle at calc(100% - 6px) 6px, #8A6A2E 1.6px, #E6CC8A 2.1px, transparent 2.6px), radial-gradient(circle at 6px calc(100% - 6px), #8A6A2E 1.6px, #E6CC8A 2.1px, transparent 2.6px), radial-gradient(circle at calc(100% - 6px) calc(100% - 6px), #8A6A2E 1.6px, #E6CC8A 2.1px, transparent 2.6px), #b08d3c; color: #1f1d16; border: 2px solid #1f1d16; border-radius: 3px; padding-left: 12px; padding-right: 12px; }
 html[data-skin="outpost"] .bible-passage-title-btn { background: radial-gradient(circle at 6px 6px, #8A6A2E 1.6px, #E6CC8A 2.1px, transparent 2.6px), radial-gradient(circle at calc(100% - 6px) 6px, #8A6A2E 1.6px, #E6CC8A 2.1px, transparent 2.6px), radial-gradient(circle at 6px calc(100% - 6px), #8A6A2E 1.6px, #E6CC8A 2.1px, transparent 2.6px), radial-gradient(circle at calc(100% - 6px) calc(100% - 6px), #8A6A2E 1.6px, #E6CC8A 2.1px, transparent 2.6px), #f6efe0; color: #1f1d16; border: 2px solid #1f1d16; border-radius: 3px; font-family: var(--display); font-weight: 800; font-size: min(calc(22px * var(--tsz, 1)), 28px); letter-spacing: 0.06em; text-transform: uppercase; padding-left: 14px; padding-right: 14px; }
 html[data-skin="outpost"] .bible-chapter-nav-small { background: #4a5a23; color: #f6efe0; border: 2px solid #1f1d16; border-radius: 3px; }
@@ -1033,7 +1022,6 @@ html[data-skin="linen"] .verse-location-link {
   text-underline-offset: 0.3em;
 }
 html[data-skin="linen"] .verse-location-link:hover { color: #2a2421; text-decoration-color: #8a3a47; }
-html[data-skin="linen"] .bible-translation-compact-label,
 html[data-skin="linen"] .bible-listen-chip,
 html[data-skin="linen"] .then-now-buttons button,
 html[data-skin="linen"] .clear-selection-button,
@@ -1045,7 +1033,6 @@ html[data-skin="linen"] .bible-chapter-nav button {
   text-transform: uppercase;
   letter-spacing: 0.16em;
 }
-html[data-skin="linen"] .bible-translation-compact-label { background: transparent; color: #2a2421; border: 1px solid #b9aa97; border-radius: 999px; box-shadow: none; padding-left: 12px; padding-right: 12px; }
 html[data-skin="linen"] .bible-listen-chip { background: #8a3a47; color: #fffdf9; border: 1px solid #8a3a47; border-radius: 999px; box-shadow: none; padding-left: 14px; padding-right: 14px; }
 html[data-skin="linen"] .bible-passage-title-btn { background: transparent; color: #2a2421; border: 0; border-bottom: 1px solid #2a2421; border-radius: 0; font-family: var(--display); font-style: italic; font-weight: 500; font-size: min(calc(23px * var(--tsz, 1)), 30px); }
 html[data-skin="linen"] .bible-chapter-nav-small { background: transparent; color: #2a2421; border: 1px solid #b9aa97; border-radius: 50%; box-shadow: none; }

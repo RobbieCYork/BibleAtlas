@@ -502,7 +502,6 @@ html:root[data-skin="skyreader"] { --sk-bw: 2px; --sk-r: 16px; --sk-r-lg: 24px; 
 /* --- Controls: header buttons, chips, map overlays --- */
 html[data-skin] .panel-menu-button,
 html[data-skin] .mobile-nav-menu-button,
-html[data-skin] .bible-translation-compact,
 html[data-skin] .bible-listen-chip,
 html[data-skin] .then-now-buttons,
 html[data-skin] .release-view-switch {
@@ -558,7 +557,6 @@ html[data-skin="sticker"] .mobile-tab-label { font-size: calc(10px * var(--tsz, 
 html[data-skin="sticker"] .mobile-tab.active { background: var(--sk-sun); border-color: #15110e; box-shadow: 3px 3px 0 #15110e; color: #15110e; }
 html[data-skin="sticker"] .bible-verses { background: #ffffff; }
 html[data-skin="sticker"] .bible-verse-num { color: #15110e; background: var(--sk-sun); border: 2px solid #15110e; border-radius: 50%; display: inline-block; min-width: 1.5em; text-align: center; font-size: 0.7em; line-height: 1.35; vertical-align: 0.4em; margin-right: 6px; }
-html[data-skin="sticker"] .bible-translation-compact { background: var(--sk-mint); color: #15110e; font-weight: 800; }
 html[data-skin="sticker"] .bible-listen-chip { background: var(--sk-tomato); color: #15110e; border-color: #15110e; font-weight: 800; }
 html[data-skin="sticker"] .bible-passage-title-btn { background: #ffffff; border-color: #15110e; }
 html[data-skin="sticker"] .bible-chapter-nav-small { background: var(--sk-pink); border-color: #15110e; color: #15110e; }
@@ -577,7 +575,6 @@ html[data-skin="clarity"] .mobile-tab-bar { background: #ffffff; border-top: 0; 
 html[data-skin="clarity"] .mobile-tab.active { color: var(--accent); font-weight: 600; }
 html[data-skin="clarity"] .bible-verses { background: #ffffff; border-color: var(--border); }
 html[data-skin="clarity"] .bible-verse-num { color: var(--accent); }
-html[data-skin="clarity"] .bible-translation-compact,
 html[data-skin="clarity"] .bible-listen-chip { background: #ffffff; border-color: var(--border); }
 html[data-skin="clarity"] .bible-listen-chip { background: var(--accent); color: var(--accent-contrast); border-color: var(--accent); box-shadow: 0 4px 12px rgba(53, 108, 86, 0.3); }
 html[data-skin="clarity"] .bible-passage-title-btn { background: #ffffff; border-color: var(--border-strong); }
@@ -598,7 +595,6 @@ html[data-skin="midnight"] .mobile-tab.active { color: var(--accent); font-weigh
 html[data-skin="midnight"] .mobile-tab.active::after { content: ""; position: absolute; left: 24%; right: 24%; bottom: 4px; height: 3px; border-radius: 3px; background: #7c5cff; }
 html[data-skin="midnight"] .bible-verses { background: var(--panel-bg); border-color: var(--border); box-shadow: 0 8px 28px rgba(0, 0, 0, 0.35); }
 html[data-skin="midnight"] .bible-verse-num { color: #b6a5ff; }
-html[data-skin="midnight"] .bible-translation-compact,
 html[data-skin="midnight"] .bible-listen-chip { background: var(--panel-bg); border-color: var(--border-strong); }
 html[data-skin="midnight"] .bible-passage-title-btn { background: transparent; border-color: #7c5cff; border-width: 1.5px; }
 html[data-skin="midnight"] .bible-chapter-nav-small { background: transparent; border-color: #7c5cff; color: #b6a5ff; }
@@ -621,7 +617,6 @@ html[data-skin="sage"] .bible-verses { background: #ffffff; border-color: var(--
 html[data-skin="sage"] .bible-verses p { line-height: 1.78; }
 html[data-skin="sage"] .bible-verse-num { color: var(--sk-gold-deep); }
 html[data-skin="sage"] .verse-location-link { color: var(--accent); text-decoration: underline dotted; text-decoration-thickness: 0.1em; text-underline-offset: 0.2em; }
-html[data-skin="sage"] .bible-translation-compact { background: #ffffff; border-color: var(--border-strong); border-radius: 12px; }
 html[data-skin="sage"] .bible-listen-chip { background: #ffffff; color: var(--accent); border-color: var(--border-strong); border-radius: 12px; }
 html[data-skin="sage"] .bible-passage-title-btn { background: #ffffff; border-color: var(--accent); border-radius: 999px; font-family: var(--serif); }
 html[data-skin="sage"] .bible-chapter-nav-small { background: #ffffff; border-color: var(--accent); color: var(--accent); border-radius: 50%; }
@@ -651,7 +646,6 @@ html[data-skin="skyreader"] .bible-verses p.verse-flash { border-left: 5px solid
  * background painted over the line above. Vertical padding is zero: the inline box already fills the leading, so any vertical padding overlaps the chip on the next line
  * (measured: chips on adjacent lines overlap by 0px at 80%, 100% and 180%). */
 html[data-skin="skyreader"] .verse-location-link { color: var(--link); font-weight: 700; background: var(--accent-bg); border-radius: 0.5em; padding: 0 0.3em; margin: 0 -0.1em; -webkit-box-decoration-break: clone; box-decoration-break: clone; text-decoration: underline; text-decoration-color: var(--sk-orange); text-decoration-thickness: 0.12em; text-underline-offset: 0.2em; }
-html[data-skin="skyreader"] .bible-translation-compact { background: #ffffff; border-color: #ffffff; font-weight: 800; }
 html[data-skin="skyreader"] .bible-listen-chip { background: var(--sk-orange); color: var(--sk-navy); border-color: var(--sk-orange); font-weight: 800; }
 html[data-skin="skyreader"] .bible-passage-title-btn { background: var(--accent); color: #ffffff; border-color: var(--accent); border-radius: 999px; font-family: var(--sans); font-weight: 800; }
 /* Baloo 2 has a ~2em ascent+descent; the label clips overflow (FitLabel measures width), so at the default
@@ -708,7 +702,6 @@ html[data-skin="trailhead"] .bible-verses p { font-size: calc(22px * var(--tsz, 
 html[data-skin="trailhead"] .bible-verse-num { color: var(--accent); font-weight: 700; }
 html[data-skin="trailhead"] .bible-verses p.verse-flash { border-left: 5px solid var(--sk-sun); padding-left: 10px; }
 html[data-skin="trailhead"] .verse-location-link { color: var(--link); font-weight: 600; background: #fff0b8; border-radius: 0.5em; padding: 0 0.3em; margin: 0 -0.1em; -webkit-box-decoration-break: clone; box-decoration-break: clone; text-decoration: underline; text-underline-offset: 0.18em; }
-html[data-skin="trailhead"] .bible-translation-compact { background: #ffffff; border-color: var(--border-strong); font-weight: 600; }
 html[data-skin="trailhead"] .bible-listen-chip { background: var(--sk-sun); color: var(--sk-ink); border-color: var(--sk-sun); font-weight: 700; }
 html[data-skin="trailhead"] .bible-passage-title-btn { background: var(--sk-sky); color: var(--sk-ink); border-color: var(--sk-sky); border-radius: 999px; font-weight: 700; }
 html[data-skin="trailhead"] .bible-chapter-nav-small { background: #ffffff; border-color: var(--border-strong); color: var(--accent); border-radius: 50%; }
@@ -733,7 +726,6 @@ html[data-skin="highlighter"] .bible-verses { background: #ffffff; border-color:
 html[data-skin="highlighter"] .bible-verses p { font-size: calc(20.5px * var(--tsz, 1)); line-height: 1.72; }
 html[data-skin="highlighter"] .bible-verse-num { color: var(--accent); }
 html[data-skin="highlighter"] .verse-location-link { color: var(--link); font-weight: 600; background: linear-gradient(transparent 55%, var(--sk-hl) 55%); text-decoration: none; }
-html[data-skin="highlighter"] .bible-translation-compact { background: #ffffff; border-color: var(--border-strong); }
 html[data-skin="highlighter"] .bible-listen-chip { background: var(--accent); color: #ffffff; border-color: var(--accent); }
 html[data-skin="highlighter"] .bible-passage-title-btn { background: #ffffff; border-color: var(--accent); color: var(--accent); }
 html[data-skin="highlighter"] .bible-chapter-nav-small { background: #ffffff; border-color: var(--accent); color: var(--accent); }
@@ -789,8 +781,6 @@ html[data-skin="highlighter"] .map-pin .pin-body { stroke: #ffffff; stroke-width
   html[data-skin="trailhead"] .release-view-option,
   html[data-skin="skyreader"] .auth-back-link,
   html[data-skin="trailhead"] .auth-back-link,
-  html[data-skin="skyreader"] .bible-translation-compact,
-  html[data-skin="trailhead"] .bible-translation-compact,
   html[data-skin="skyreader"] .bible-listen-chip,
   html[data-skin="trailhead"] .bible-listen-chip,
   html[data-skin="skyreader"] .bible-passage-title-btn,
@@ -896,7 +886,6 @@ html[data-skin="slate"] .bible-verses { background: var(--surface-sunken); borde
 html[data-skin="slate"] .bible-verses p { line-height: 1.75; }
 html[data-skin="slate"] .bible-verse-num { color: var(--accent); }
 html[data-skin="slate"] .verse-location-link { color: var(--link); text-decoration: underline dotted; text-decoration-thickness: 0.1em; text-underline-offset: 0.2em; }
-html[data-skin="slate"] .bible-translation-compact,
 html[data-skin="slate"] .bible-listen-chip { background: var(--panel-bg); border-color: var(--border-strong); color: var(--text); }
 html[data-skin="slate"] .bible-passage-title-btn { background: var(--panel-bg); border-color: var(--accent); color: var(--text-h); border-radius: 999px; font-family: var(--serif); }
 html[data-skin="slate"] .bible-chapter-nav-small { background: var(--panel-bg); border-color: var(--accent); color: var(--accent); border-radius: 50%; }
