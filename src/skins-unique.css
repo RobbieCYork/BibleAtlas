@@ -594,9 +594,11 @@ html[data-skin="kapow"] .auth-tabbar-switch input:checked + .auth-tabbar-track::
  *    corners, the popup), hand-jittered line icons, heart pins and flower clusters.
  * ========================================================================== */
 html[data-skin="doodle"] body { background: radial-gradient(circle, #F3CFE0 1.1px, transparent 1.5px) 0 0 / 18px 18px, #fff8fb; }
+/* Never give .app-header a z-index in a skin: it is the stacking context for the hamburger menu and the
+ * search dropdown, so a value under the full-area sheets (60) puts the open menu BEHIND Settings, My Profile,
+ * Admin and articles. The base rule sets 65. Checked by examples/menu-above-sheets.mjs. */
 html[data-skin="doodle"] .app-header {
   position: relative;
-  z-index: 20;
   background: radial-gradient(circle, rgba(255, 255, 255, 0.7) 1.6px, transparent 2px) 0 0 / 22px 22px, #e9e0ff;
   border-bottom: 0;
 }
@@ -817,7 +819,6 @@ html[data-skin="outpost"] .app-header {
   border-bottom: 3px solid #b08d3c;
   box-shadow: 0 3px 0 #1f1d16;
   position: relative;
-  z-index: 20;
 }
 html[data-skin="outpost"] .app-header h1 {
   font-family: var(--display);
