@@ -3264,34 +3264,20 @@ a.profile-links-url {
   transform: translateY(-50%);
 }
 
-/* IT WRAPS, IT DOES NOT TRUNCATE. This used to be nowrap + ellipsis, which was safe while the
-   chapter heading had a whole row to itself: 338px at 375px, minus two arrows, left 246px for a
-   name that never needed more than 203. Sharing the row with the translation chip and Listen leaves
-   it 149, and nine of the sixty-six books want more than that — "1 Corinthians 13" and "Song of
-   Solomon 8" among them. Truncating the one thing on this row that says WHICH CHAPTER YOU ARE
-   READING is not a trade worth making for a line of chrome, and this repo has shipped exactly that
-   bug once already (see .bible-listen-chip's note about "World English Bible (WEB").
-
-   So the long names take a second line, and the row grows by that line and only for those books.
-   Fifty-seven of sixty-six stay on one line and keep the whole 39px this change is worth.
-
-   `overflow-wrap: break-word` is the backstop under the backstop: at a raised text size the column
-   can get narrow enough that a single word ("Deuteronomy") does not fit any line, and a broken word
-   is still readable where a clipped one is a bug. `overflow: hidden` stays so nothing can spill out
-   of the chip's rounded edge. */
+/* ONE LINE, NEVER AN ELLIPSIS, ALWAYS THE CHAPTER NUMBER. This used to wrap to two lines and clamp,
+   which on a bold skin at 390px turned "2 Thessalonians 3" into "2 / Thessal..." with the chapter
+   gone. Now the label is a single nowrap line and <FitLabel> measures it: when the full name is
+   clipped it sets data-compact and the SBL abbreviation ("2 Thess 3") shows instead. The full name
+   stays in the button's aria-label and title, and in the book chooser. */
 .bible-passage-title-btn > .bible-passage-title-label {
-  /* Two lines, then an ellipsis — measured on both sides. Wrapping without a cap is how the reader
-     ended up WORSE than before at the largest text sizes: at 1.8 on a 375px phone the chapter chip
-     is 88px wide, "1 Corinthians 13" took four lines in it, and the row it was supposed to shrink
-     grew past the two rows it replaced. Two lines covers every book at every size a phone can
-     actually give this row; the third line was never buying legibility, only height. */
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  line-clamp: 2;
+  display: block;
+  min-width: 0;
+  white-space: nowrap;
   overflow: hidden;
-  overflow-wrap: break-word;
 }
+.bible-passage-title-label .bible-ref-abbr { display: none; }
+.bible-passage-title-label[data-compact] .bible-ref-full { display: none; }
+.bible-passage-title-label[data-compact] .bible-ref-abbr { display: inline; }
 
 /* Read state: the chip widens just enough for a check and takes a slightly firmer well. No height. */
 .bible-passage-title-btn.is-read {

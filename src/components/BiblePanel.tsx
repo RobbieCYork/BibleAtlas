@@ -4,6 +4,7 @@ import type { ClippedHighlight } from "./VerseText";
 import TagPicker from "./TagPicker";
 import ReferencePicker from "./ReferencePicker";
 import BookIntroView from "./BookIntroView";
+import FitLabel from "./FitLabel";
 import ReadingPlansView from "./ReadingPlansView";
 import { READING_PLANS_ENABLED } from "../lib/features";
 import { BOOKS } from "../data/bibleBooks";
@@ -2279,7 +2280,7 @@ export default function BiblePanel({
                   aria-haspopup="dialog"
                   aria-expanded={referencePickerOpen}
                   aria-label={`${passage.reference}${chapterMarkedRead ? " — read" : ""} — choose a different book, chapter or verse`}
-                  title={chapterMarkedRead ? `${passage.reference} — read` : undefined}
+                  title={chapterMarkedRead ? `${passage.reference} — read` : passage.reference}
                 >
                   {/* Read state lives in the chip itself so it costs no row: the check only exists
                       (and the chip only widens, except for long names, where it is a corner badge so the
@@ -2293,7 +2294,7 @@ export default function BiblePanel({
                       ✓
                     </span>
                   )}
-                  <span className="bible-passage-title-label">{passage.reference}</span>
+                  <FitLabel reference={passage.reference} />
                   <span className="bible-passage-title-caret" aria-hidden="true">
                     ▾
                   </span>
