@@ -9,6 +9,7 @@ import PrayerListView from "./PrayerListView";
 import Icon from "./Icon";
 import { TestingMarker } from "./FeatureRelease";
 import { useFeature } from "../lib/features";
+import "./SocialConfirm.css";
 
 export type NotesTab = "verse" | "sermon" | "prayer";
 
@@ -107,6 +108,9 @@ export default function MyNotesPanel({
    * working copy — the saved note in `notes` is left untouched until Save succeeds, so Cancel is
    * just dropping the draft and a failed save keeps the reader's typing on screen. */
   const [editingNoteId, setEditingNoteId] = useState<string | null>(null);
+  /** The note whose "Delete note" was tapped: deleting waits for "Yes, delete" (there is no undo). */
+  const [confirmDeleteNoteId, setConfirmDeleteNoteId] = useState<string | null>(null);
+  const [deleteNoteError, setDeleteNoteError] = useState<{ id: string; message: string } | null>(null);
   const [editDraft, setEditDraft] = useState("");
   const [savingEdit, setSavingEdit] = useState(false);
   const [editError, setEditError] = useState<string | null>(null);
@@ -206,7 +210,14 @@ export default function MyNotesPanel({
   });
 
   const handleDeleteNote = async (id: string) => {
-    await supabase.from("notes").delete().eq("id", id);
+    setConfirmDeleteNoteId(null);
+    setDeleteNoteError(null);
+    const { error } = await supabase.from("notes").delete().eq("id", id);
+    // The row used to vanish even when the delete failed, so the note came back on the next load.
+    if (error) {
+      setDeleteNoteError({ id, message: "Couldn't delete the note — try again." });
+      return;
+    }
     setNotes((prev) => prev.filter((n) => n.id !== id));
     if (editingNoteId === id) cancelEdit();
   };
@@ -591,19 +602,34 @@ export default function MyNotesPanel({
                             checked={e.note.is_public}
                             onChange={() => handleToggleNotePublic(e.note!)}
                           />
-                          {e.note.is_public ? <><Icon name="globe" inline /> Public — shows on your profile</> : <><Icon name="lock" inline /> Private</>}
+                          {e.note.is_public ? <><Icon name="players" inline /> Friends — shows on your profile to your friends</> : <><Icon name="lock" inline /> Private</>}
                         </label>
-                        <div className="my-notes-actions-buttons">
-                          {editingNoteId !== e.note.id && (
-                            <button type="button" className="my-notes-edit-button" onClick={() => startEdit(e.note!)}>
-                              ✎ Edit
+                        {confirmDeleteNoteId === e.note.id ? (
+                          <div className="my-notes-actions-buttons confirm-inline" role="group" aria-label="Confirm delete">
+                            <span className="confirm-inline-question">Delete this note?</span>
+                            <button type="button" className="confirm-inline-yes" onClick={() => handleDeleteNote(e.note!.id)}>
+                              Yes, delete
                             </button>
-                          )}
-                          <button type="button" className="my-notes-delete" onClick={() => handleDeleteNote(e.note!.id)}>
-                            Delete note
-                          </button>
-                        </div>
+                            <button type="button" className="confirm-inline-no" onClick={() => setConfirmDeleteNoteId(null)}>
+                              Cancel
+                            </button>
+                          </div>
+                        ) : (
+                          <div className="my-notes-actions-buttons">
+                            {editingNoteId !== e.note.id && (
+                              <button type="button" className="my-notes-edit-button" onClick={() => startEdit(e.note!)}>
+                                ✎ Edit
+                              </button>
+                            )}
+                            <button type="button" className="my-notes-delete" onClick={() => setConfirmDeleteNoteId(e.note!.id)}>
+                              Delete note
+                            </button>
+                          </div>
+                        )}
                       </div>
+                    )}
+                    {e.note && deleteNoteError?.id === e.note.id && (
+                      <p className="comment-status">{deleteNoteError.message}</p>
                     )}
                   </div>
                 ))}

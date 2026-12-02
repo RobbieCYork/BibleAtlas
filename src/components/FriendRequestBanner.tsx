@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { supabase, displayFor, fetchProfileCards, type Profile } from "../lib/supabase";
 import Icon from "./Icon";
+import { useHeaderBottom } from "../lib/useHeaderBottom";
 
 interface PendingRequest {
   id: string;
@@ -31,7 +32,7 @@ function writeDismissed(userId: string, ids: Set<string>) {
 /** In-app banner for an incoming friend request, on whatever screen the reader is on — when the
  * request arrives while the app is open, and on the next open for any request still pending.
  *
- * Accept and Deny answer it right here. X only hides this banner: the request stays pending and is
+ * Accept and Decline answer it right here. X only hides this banner: the request stays pending and is
  * still under Requests in Friends. Dismissals are remembered per account in this browser, so a
  * request the reader has waved away does not keep coming back. */
 export default function FriendRequestBanner({
@@ -45,6 +46,7 @@ export default function FriendRequestBanner({
   const [pending, setPending] = useState<PendingRequest[]>([]);
   const [senders, setSenders] = useState<Record<string, Profile>>({});
   const [dismissed, setDismissed] = useState<Set<string>>(new Set());
+  const headerBottom = useHeaderBottom(pending.length > 0);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -116,7 +118,12 @@ export default function FriendRequestBanner({
   };
 
   return (
-    <div className="friend-request-banner" role="status" aria-live="polite">
+    <div
+      className="friend-request-banner"
+      role="status"
+      aria-live="polite"
+      style={headerBottom ? ({ "--fr-banner-top": `${headerBottom}px` } as React.CSSProperties) : undefined}
+    >
       <button type="button" className="friend-request-banner-who" onClick={() => onOpenFriends("friends")}>
         <span className="auth-avatar" aria-hidden="true">
           {sender?.avatar_url ? <img src={sender.avatar_url} alt="" /> : <Icon name="players" />}
@@ -130,7 +137,7 @@ export default function FriendRequestBanner({
           Accept
         </button>
         <button type="button" className="friend-request-banner-deny" disabled={busy} onClick={() => respond("declined")}>
-          Deny
+          Decline
         </button>
         <button
           type="button"

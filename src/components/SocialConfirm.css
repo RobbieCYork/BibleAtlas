@@ -1,0 +1,189 @@
+/* Friends search results, friend-profile relationship controls, and the inline "are you sure?" rows
+ * used by Delete note and post Remove (2026-12-01, launch fix lane A). Kept in its own file so it
+ * does not collide with the many hands in App.css. Colours are the app's tokens only, so every skin
+ * carries them. */
+
+/* --- Friends > Search: one row per person, nothing sent until confirmed ------------------------ */
+.friends-panel .friends-search-results {
+  margin-bottom: 12px;
+}
+
+.friends-panel .friends-list-item.friends-search-result {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+}
+
+.friends-search-result-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.friends-search-result-who {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 36px;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.friends-search-result-who:hover .friends-search-result-name {
+  text-decoration: underline;
+}
+
+.friends-search-result-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.friends-search-result-standing {
+  flex: 0 0 auto;
+  font-size: calc(12px * var(--tsz, 1));
+  color: var(--text-muted);
+}
+
+.friends-search-result-add {
+  flex: 0 0 auto;
+  min-height: 36px;
+  padding: 6px 12px;
+  border: 1px solid var(--accent);
+  border-radius: 8px;
+  background: var(--accent);
+  color: var(--accent-contrast);
+  font: inherit;
+  font-size: calc(13px * var(--tsz, 1));
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.friends-search-result-add:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.friends-search-result-confirm {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--border);
+  color: var(--text);
+}
+
+.friends-search-result-confirm-actions {
+  display: flex;
+  gap: 8px;
+  margin-left: auto;
+}
+
+.friends-panel .friends-search-result-confirm .friends-decline {
+  min-height: 36px;
+  padding: 6px 12px;
+  border-radius: 8px;
+  font: inherit;
+  font-size: calc(13px * var(--tsz, 1));
+  cursor: pointer;
+}
+
+/* --- Friend profile: Add friend / Accept / Cancel / Remove ------------------------------------- */
+.friend-profile-actions {
+  flex-wrap: wrap;
+}
+
+.friend-profile-secondary-button {
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--text);
+  border-radius: 8px;
+  padding: 8px 14px;
+  font: inherit;
+  font-size: calc(13px * var(--tsz, 1));
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.friend-profile-secondary-button:hover {
+  border-color: var(--text-muted);
+}
+
+.friend-profile-message-button:disabled,
+.friend-profile-secondary-button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.friend-profile-private-note {
+  margin-top: 4px;
+}
+
+.friend-profile-remove {
+  margin-top: 24px;
+}
+
+/* --- Inline "are you sure?" -------------------------------------------------------------------- */
+.confirm-inline {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.confirm-inline-question {
+  font-size: calc(13px * var(--tsz, 1));
+  color: var(--text);
+  font-weight: 600;
+}
+
+.confirm-inline-yes,
+.confirm-inline-no {
+  min-height: 32px;
+  padding: 4px 12px;
+  border-radius: 8px;
+  font: inherit;
+  font-size: calc(13px * var(--tsz, 1));
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.confirm-inline-yes {
+  border: 1px solid var(--danger);
+  background: var(--danger);
+  color: #fff;
+}
+
+.confirm-inline-no {
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--text);
+}
+
+.confirm-inline-yes:focus-visible,
+.confirm-inline-no:focus-visible,
+.friends-search-result-add:focus-visible,
+.friends-search-result-who:focus-visible,
+.friend-profile-secondary-button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* --- My Profile: who can see your reading progress --------------------------------------------- */
+.reading-visibility-note {
+  margin: 4px 0 8px;
+  font-size: calc(12px * var(--tsz, 1));
+  color: var(--text-muted);
+}

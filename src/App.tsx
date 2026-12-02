@@ -36,6 +36,7 @@ import SettingsView from "./components/SettingsView";
 import AboutView from "./components/AboutView";
 import { ABOUT_TITLE } from "./data/aboutPage";
 import FriendProfileView from "./components/FriendProfileView";
+import FriendInviteNotice from "./components/FriendInviteNotice";
 import PeopleSearchBar from "./components/PeopleSearchBar";
 import FriendRequestBanner from "./components/FriendRequestBanner";
 import UnifiedSearchBar from "./components/UnifiedSearchBar";
@@ -470,24 +471,9 @@ function App() {
     }
   }, []);
 
-  // Once a real (non-guest) session exists, apply any pending invite — sending a friend request from
-  // the inviter rather than requiring the new user to manually look them up. Silently no-ops if
-  // they're already connected (e.g. the invite link was opened more than once).
-  useEffect(() => {
-    if (!SOCIAL_CONNECTIONS_ENABLED) return;
-    if (!session || session.user.is_anonymous) return;
-    const inviterId = localStorage.getItem("pending-invite-from");
-    if (!inviterId || inviterId === session.user.id) {
-      if (inviterId) localStorage.removeItem("pending-invite-from");
-      return;
-    }
-    supabase
-      .from("friend_requests")
-      .insert({ sender_id: inviterId, receiver_id: session.user.id, status: "pending" })
-      .then(() => {
-        localStorage.removeItem("pending-invite-from");
-      });
-  }, [session]);
+  // Once a real (non-guest) session exists, the pending invite is applied by <FriendInviteNotice />,
+  // which also tells the new user what happened (see that component for why the request goes from
+  // the new account to the inviter, not the other way round).
 
   // Same pending-through-signup persistence as the friend invite link above, for a group's "Copy
   // invite link" (?joinGroup=<group id>) — except this always creates a pending join_request rather
@@ -1834,6 +1820,7 @@ function App() {
       {/* Admin "View as" reminder (Admin Console → Paywall). Renders nothing for anyone else. */}
       <ViewAsPill />
       {SOCIAL_CONNECTIONS_ENABLED && <FriendRequestBanner session={session} onOpenFriends={openFriendsFromProfile} />}
+      {SOCIAL_CONNECTIONS_ENABLED && <FriendInviteNotice session={session} />}
       {passwordRecovery && session && <ResetPasswordGate onDone={() => setPasswordRecovery(false)} />}
       {!passwordRecovery && needsDisplayName && session && (
         <DisplayNameGate userId={session.user.id} onSaved={() => setNeedsDisplayName(false)} />

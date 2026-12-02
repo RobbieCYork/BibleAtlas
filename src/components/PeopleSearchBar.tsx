@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { isSearchablePeopleQuery, searchPeopleByName, type PersonMatch } from "../lib/supabase";
+import { rememberSearchCard } from "../lib/friendships";
 import Icon from "./Icon";
 import InviteActions from "./InviteActions";
 import { contactKindOf, lookupPersonByContact } from "../lib/profilePrivacy";
@@ -88,6 +89,7 @@ export default function PeopleSearchBar({ viewerId, onSelect }: PeopleSearchBarP
   }, [query, viewerId]);
 
   const handleSelect = (person: PersonMatch) => {
+    rememberSearchCard(person);
     onSelect(person.id);
     setOpen(false);
     setQuery("");

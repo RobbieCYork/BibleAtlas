@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import Chevron from "./Chevron";
 import { supabase, formatJoinDate, type Profile } from "../lib/supabase";
 import ReadingProgressGrid from "./ReadingProgressGrid";
+import "./SocialConfirm.css";
 import PostsFeed from "./PostsFeed";
 import Newsfeed from "./Newsfeed";
 import AvatarCropModal from "./AvatarCropModal";
@@ -711,6 +712,11 @@ export default function MyProfileView({ userId, onDisplayNameSaved, onClose, onG
           )}
           <div className="auth-settings-section auth-settings-section-stacked">
             <span className="auth-settings-label">My Reading</span>
+            {/* RLS lets accepted friends read chapter_reads ("select own or friends"). There is no
+              * setting to turn that off yet (it would need a migration), so it is at least said. */}
+            {SOCIAL_CONNECTIONS_ENABLED && (
+              <p className="reading-visibility-note">Your friends can see your reading progress.</p>
+            )}
             <ReadingProgressGrid userId={userId} isOwn />
           </div>
           {postsFeature.visible && (

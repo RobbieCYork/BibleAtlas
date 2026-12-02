@@ -420,7 +420,7 @@ export default function Newsfeed({ userId, onGoToVerse }: NewsfeedProps) {
             />
             <label className="my-notes-public-toggle">
               <input type="checkbox" checked={responsePublic} onChange={(e) => setResponsePublic(e.target.checked)} />
-              {responsePublic ? "🌐 Share publicly on my profile" : "🔒 Keep private"}
+              {responsePublic ? "👥 Share with my friends on my profile" : "🔒 Keep private"}
             </label>
             <button type="submit" className="daily-verse-response-submit" disabled={!responseDraft.trim() || responseBusy}>
               {responseBusy ? "Posting…" : responsePublic ? "Post to Newsfeed" : "Save privately"}
@@ -450,7 +450,7 @@ export default function Newsfeed({ userId, onGoToVerse }: NewsfeedProps) {
             )}
             <div className="my-notes-actions friend-post-visibility">
               <span className="comment-status">
-                {myResponse.is_public ? "🌐 Posted to your profile" : "🔒 Saved privately"} —{" "}
+                {myResponse.is_public ? "👥 Shared with your friends" : "🔒 Saved privately"} —{" "}
                 {formatPostDate(myResponse.created_at)}
               </span>
               <div className="my-notes-actions-buttons">
@@ -481,7 +481,7 @@ export default function Newsfeed({ userId, onGoToVerse }: NewsfeedProps) {
 
       {items === null && <p className="comment-status">Loading newsfeed…</p>}
       {items !== null && items.length === 0 && (
-        <p className="comment-status">{SOCIAL_CONNECTIONS_ENABLED ? "No public posts from friends yet — add friends to see their posts here." : "No public posts yet."}</p>
+        <p className="comment-status">{SOCIAL_CONNECTIONS_ENABLED ? "No posts from friends yet — add friends to see their posts here." : "No posts yet."}</p>
       )}
       {items !== null && items.length > 0 && (
         <div className="friend-posts">

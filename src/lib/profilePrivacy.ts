@@ -231,7 +231,7 @@ export function inviteLinkFor(userId: string): string {
 }
 
 export function inviteMessageFor(link: string): string {
-  return `I'm using Capstone Bible to read and study the Bible. Join me and we'll be connected as friends: ${link}`;
+  return `I'm using Capstone Bible to read and study the Bible. Join me — sign up with this link and you'll send me a friend request: ${link}`;
 }
 
 /** sms: and mailto: links for a contact the search did not find. Both open the user's own app with

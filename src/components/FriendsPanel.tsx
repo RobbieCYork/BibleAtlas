@@ -24,6 +24,8 @@ import Icon from "./Icon";
 import InviteActions from "./InviteActions";
 import ChurchFriendFinding from "./ChurchFriendFinding";
 import { contactKindOf, inviteLinkFor, lookupPersonByContact, type ContactKind } from "../lib/profilePrivacy";
+import { friendRequestErrorMessage, rememberSearchCard } from "../lib/friendships";
+import "./SocialConfirm.css";
 
 interface ConversationSummary {
   friendId: string;
@@ -94,6 +96,8 @@ export default function FriendsPanel({
     null
   );
   const [adding, setAdding] = useState(false);
+  /** The search result whose "Add friend" was tapped: nothing is sent until the reader confirms who. */
+  const [confirmAddId, setConfirmAddId] = useState<string | null>(null);
   const [inviteStatus, setInviteStatus] = useState<string | null>(null);
   /** Set when a search finds nobody: what was typed, so "Send them an invite" can pre-fill the
    * text or email on the user's own device. Cleared as soon as the box changes. */
@@ -229,14 +233,13 @@ export default function FriendsPanel({
       return 0;
     });
 
-  /** Sends a friend request to `foundId`, sharing the not-found/self/duplicate handling between the
-   * manual email-or-phone form and an auto-applied invite link. */
+  /** Sends a friend request to `foundId`. Only ever called from a confirmed "Add friend". */
   const sendRequestTo = async (foundId: string): Promise<string> => {
-    if (foundId === userId) return "That's your own contact info.";
+    if (foundId === userId) return "That's you.";
     const { error: insertErr } = await supabase
       .from("friend_requests")
       .insert({ sender_id: userId, receiver_id: foundId, status: "pending" });
-    if (insertErr) return "You already have a pending or accepted connection with this person.";
+    if (insertErr) return friendRequestErrorMessage(insertErr);
     fetchRequestsAndProfiles();
     return "Friend request sent!";
   };
@@ -249,6 +252,7 @@ export default function FriendsPanel({
     setAddStatus(null);
     setNameMatches(null);
     setNotFound(null);
+    setConfirmAddId(null);
 
     // An email address or a phone number is an EXACT lookup (sql/060: lower-cased email, phone to
     // E.164 and compared as a keyed hash). It returns the person's name and photo only — never the
@@ -268,13 +272,14 @@ export default function FriendsPanel({
         if (result.person.id === userId) {
           setAddStatus("That's you.");
         } else {
-          const outcome = await sendRequestTo(result.person.id);
-          setAddStatus(
-            outcome === "Friend request sent!" && result.person.display_name
-              ? `Friend request sent to ${result.person.display_name}!`
-              : outcome
-          );
-          setAddContact("");
+          // Shown as a result to confirm, never sent straight away: the reader sees who it is first.
+          setNameMatches([
+            {
+              id: result.person.id,
+              display_name: result.person.display_name ?? "A Capstone member",
+              avatar_url: result.person.avatar_url,
+            },
+          ]);
         }
       } else if (result.status === "error") {
         setAddStatus("Couldn't search just now — try again.");
@@ -287,7 +292,8 @@ export default function FriendsPanel({
     }
 
     // Name search: governed on the other side by profiles.discoverable_by_name, so this can turn up
-    // zero, one, or several people — only auto-sends the request when there's exactly one match.
+    // zero, one, or several people. Always a list to choose from, even with one match: a request goes
+    // only after "Add friend" and a confirmation that names the person.
     // Goes through searchPeopleByName() so this surface gets the same minimum-query and
     // LIKE-wildcard guard the header search bar has; a one-character or "%%" query is not a search.
     if (!isSearchablePeopleQuery(query)) {
@@ -302,20 +308,35 @@ export default function FriendsPanel({
       setAdding(false);
       return;
     }
-    if (rows.length === 1) {
-      setAddStatus(await sendRequestTo(rows[0].id));
-      setAddContact("");
-      setAdding(false);
-      return;
-    }
     setNameMatches(rows);
     setAdding(false);
   };
 
-  const handlePickNameMatch = async (id: string) => {
-    setAddStatus(await sendRequestTo(id));
-    setNameMatches(null);
-    setAddContact("");
+  const handleConfirmAdd = async (match: PersonMatch) => {
+    setAdding(true);
+    const outcome = await sendRequestTo(match.id);
+    setAdding(false);
+    setConfirmAddId(null);
+    if (outcome === "Friend request sent!") {
+      setAddStatus(`Friend request sent to ${match.display_name}.`);
+      setNameMatches(null);
+      setAddContact("");
+    } else {
+      setAddStatus(outcome);
+    }
+  };
+
+  const handleViewMatch = (match: PersonMatch) => {
+    rememberSearchCard(match);
+    setActiveProfileFriendId(match.id);
+  };
+
+  /** What a search result already is to the reader, so "Add friend" is not offered twice. */
+  const standingOf = (id: string): string | null => {
+    if (friends.some((r) => friendIdFor(r) === id)) return "Friends";
+    if (outgoingPending.some((r) => r.receiver_id === id)) return "Request sent";
+    if (incomingPending.some((r) => r.sender_id === id)) return "Sent you a request";
+    return null;
   };
 
   const handleCopyInviteLink = async () => {
@@ -576,6 +597,7 @@ export default function FriendsPanel({
         onBack={() => setActiveProfileFriendId(null)}
         // The profile stays underneath, so Back from the conversation returns to it.
         onMessage={() => setActiveFriendId(activeProfileFriendId)}
+        onRelationChanged={fetchRequestsAndProfiles}
         expand={expand}
         style={style}
         hidden={hidden}
@@ -640,27 +662,55 @@ export default function FriendsPanel({
                 setAddContact(e.target.value);
                 setNameMatches(null);
                 setNotFound(null);
+                setConfirmAddId(null);
               }}
               placeholder="Search People"
               aria-label="Search people by name, email or phone"
               required
             />
             <button type="submit" disabled={adding || !addContact.trim()}>
-              {adding ? "…" : "Add"}
+              {adding ? "…" : "Search"}
             </button>
           </form>
           {addStatus && <p className="comment-status">{addStatus}</p>}
           {notFound && userId && <InviteActions userId={userId} contact={notFound.query} kind={notFound.kind} />}
           {nameMatches && (
-            <ul className="friends-list">
-              {nameMatches.map((m) => (
-                <li key={m.id} className="friends-list-item friends-list-item-clickable" onClick={() => handlePickNameMatch(m.id)}>
-                  <span className="auth-avatar" aria-hidden="true">
-                    {m.avatar_url ? <img src={m.avatar_url} alt="" /> : m.display_name.charAt(0).toUpperCase()}
-                  </span>
-                  <span>{m.display_name}</span>
-                </li>
-              ))}
+            <ul className="friends-list friends-search-results" aria-label="People found">
+              {nameMatches.map((m) => {
+                const standing = standingOf(m.id);
+                return (
+                  <li key={m.id} className="friends-list-item friends-search-result">
+                    <div className="friends-search-result-row">
+                      <button type="button" className="friends-search-result-who" onClick={() => handleViewMatch(m)}>
+                        <span className="auth-avatar" aria-hidden="true">
+                          {m.avatar_url ? <img src={m.avatar_url} alt="" /> : m.display_name.charAt(0).toUpperCase()}
+                        </span>
+                        <span className="friends-search-result-name">{m.display_name}</span>
+                      </button>
+                      {standing ? (
+                        <span className="friends-search-result-standing">{standing}</span>
+                      ) : confirmAddId !== m.id ? (
+                        <button type="button" className="friends-search-result-add" onClick={() => setConfirmAddId(m.id)}>
+                          Add friend
+                        </button>
+                      ) : null}
+                    </div>
+                    {confirmAddId === m.id && (
+                      <div className="friends-search-result-confirm" role="group" aria-label={`Confirm friend request to ${m.display_name}`}>
+                        <span>Send a friend request to {m.display_name}?</span>
+                        <div className="friends-search-result-confirm-actions">
+                          <button type="button" className="friends-search-result-add" disabled={adding} onClick={() => handleConfirmAdd(m)}>
+                            Send request
+                          </button>
+                          <button type="button" className="friends-decline" onClick={() => setConfirmAddId(null)}>
+                            Cancel
+                          </button>
+                        </div>
+                      </div>
+                    )}
+                  </li>
+                );
+              })}
             </ul>
           )}
 
@@ -678,8 +728,8 @@ export default function FriendsPanel({
           </button>
           {inviteStatus && <p className="comment-status">{inviteStatus}</p>}
           <p className="friends-invite-hint">
-            Not on the app yet? Send them your invite link instead — opening it and logging in connects you
-            automatically.
+            Not on the app yet? Send them your invite link instead. When they open it and sign in, you'll get a
+            friend request from them to accept.
           </p>
 
           {loading && <p className="comment-status">Loading…</p>}

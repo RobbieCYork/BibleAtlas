@@ -6,7 +6,7 @@
  * BEFORE sql/060 (every new rpc answers 404 PGRST202):
  *   - My Profile never draws the stored phone number; it says "Phone added" and offers Remove only.
  *   - No visibility chips; the old globe toggles in the editor.
- *   - Friends: an email search uses the old exact-match rpc and sends a request; "No one found" offers
+ *   - Friends: an email search uses the old exact-match rpc and, once confirmed, sends a request; "No one found" offers
  *     Text / Email invites pre-filled with the invite link; a half-typed address sends nothing.
  * AFTER sql/060 (stateful fakes of the new rpcs):
  *   - a chip beside each field; its menu offers Public / Friends / Only me; a pick is sent at once and
@@ -96,8 +96,13 @@ export default async function (h) {
   h.section("BEFORE sql/060: Friends search by email, not found, invites");
   await openFriends();
   await search("fay@harness.invalid");
+  // Since launch fix lane A (2026-12-01) a match is shown first and sent only after Add friend and
+  // Send request: see examples/social-launch-fixes.mjs.
+  h.assert(h.writes.filter((w) => w.table === "friend_requests" && w.op === "insert").length === 0, "an exact email match sends nothing by itself");
+  await h.click({ css: ".friends-search-result-add", text: "Add friend" }); await h.sleep(200);
+  await h.click({ css: ".friends-search-result-add", text: "Send request" }); await h.sleep(800);
   const fr = h.writes.filter((w) => w.table === "friend_requests" && w.op === "insert");
-  h.assert(fr.length === 1 && fr[0].rows[0].receiver_id === FAY && fr[0].rows[0].status === "pending", "an exact email match sends one pending request");
+  h.assert(fr.length === 1 && fr[0].rows[0].receiver_id === FAY && fr[0].rows[0].status === "pending", "Add friend, then Send request, sends one pending request");
   h.assert(/Friend request sent/.test(await body()), "and says so");
   await search("nobody@harness.invalid");
   h.assert(/No one found/.test(await body()), "an unknown email: No one found");
@@ -218,7 +223,7 @@ export default async function (h) {
   ]);
   await h.goto("/"); await h.sleep(1800);
   h.assert(/Pat Pending sent you a friend request/.test(await h.text(".friend-request-banner")), "a pending request shows the banner on the opening screen");
-  h.assert(await h.exists({ css: ".friend-request-banner button", text: "Accept" }) && await h.exists({ css: ".friend-request-banner button", text: "Deny" }), "with Accept and Deny");
+  h.assert(await h.exists({ css: ".friend-request-banner button", text: "Accept" }) && await h.exists({ css: ".friend-request-banner button", text: "Decline" }), "with Accept and Decline");
   const bannerRect = await h.rect(".friend-request-banner");
   const bl = bannerRect.x ?? bannerRect.left;
   h.assert(bl >= 0 && bl + bannerRect.width <= vw, "fits the screen");

@@ -335,7 +335,7 @@ export const TOUR_STEPS = [
     id: "social",
     icon: "players",
     title: "Friends, Groups and Messages",
-    body: "Add friends by name, email or phone number, or send an invite if they are not here yet. A new friend request pops up with Accept and Deny. Start a group and send messages, all from your profile. Every message, post and profile has a flag control to report it or block the person. Safety & Contact, in the account menu, explains how.",
+    body: "Add friends by name, email or phone number, or send an invite if they are not here yet. A new friend request pops up with Accept and Decline. Start a group and send messages, all from your profile. Every message, post and profile has a flag control to report it or block the person. Safety & Contact, in the account menu, explains how.",
     extras: [
       {
         text: "Joined your church here? Turn on \u201cLet people from my church find me\u201d and Friends lists the others from your church who did the same. It is off until you turn it on.",

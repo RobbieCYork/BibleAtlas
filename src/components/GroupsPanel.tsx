@@ -90,6 +90,8 @@ export default function GroupsPanel({
   const [addingMember, setAddingMember] = useState(false);
   const [inviteStatus, setInviteStatus] = useState<string | null>(null);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
+  const [confirmingLeave, setConfirmingLeave] = useState(false);
+  const [leaveError, setLeaveError] = useState<string | null>(null);
 
   const [friendOptions, setFriendOptions] = useState<Profile[]>([]);
   const [newName, setNewName] = useState("");
@@ -193,6 +195,8 @@ export default function GroupsPanel({
     setDetailTab("chat");
     setEditingInfo(false);
     setConfirmingDelete(false);
+    setConfirmingLeave(false);
+    setLeaveError(null);
     setScreen("detail");
     const g = groups.find((x) => x.group_id === groupId);
     fetchGroupDetail(groupId, g?.my_role === "owner" || g?.my_role === "admin");
@@ -419,7 +423,13 @@ export default function GroupsPanel({
 
   const handleLeaveGroup = async () => {
     if (!activeGroupId || !userId) return;
-    await supabase.from("group_members").delete().eq("group_id", activeGroupId).eq("user_id", userId);
+    setLeaveError(null);
+    const { error } = await supabase.from("group_members").delete().eq("group_id", activeGroupId).eq("user_id", userId);
+    if (error) {
+      setLeaveError("Couldn't leave the group — try again.");
+      return;
+    }
+    setConfirmingLeave(false);
     setScreen("list");
     setActiveGroupId(null);
     fetchGroups();
@@ -709,17 +719,53 @@ export default function GroupsPanel({
             </div>
 
             <div className="group-danger-zone">
-              <button type="button" className="friends-decline" onClick={handleLeaveGroup}>
-                Leave Group
-              </button>
-              {isOwner && (
+              {confirmingLeave ? (
+                <>
+                  <p className="comment-status">
+                    {isOwner
+                      ? "Leave this group? You own it: once you leave, no one can delete it or change who its admins are. To end the group, delete it instead."
+                      : "Leave this group? You'll stop seeing its messages. To come back, you'll need an admin to add you or approve a request."}
+                  </p>
+                  <button type="button" className="church-action-btn church-action-btn--danger is-confirming" onClick={handleLeaveGroup}>
+                    Yes, leave group
+                  </button>
+                  <button type="button" className="church-action-btn" onClick={() => setConfirmingLeave(false)}>
+                    Cancel
+                  </button>
+                </>
+              ) : (
                 <button
                   type="button"
-                  className="friends-decline"
-                  onClick={() => (confirmingDelete ? handleDeleteGroup() : setConfirmingDelete(true))}
+                  className="church-action-btn"
+                  onClick={() => {
+                    setConfirmingDelete(false);
+                    setConfirmingLeave(true);
+                  }}
                 >
-                  {confirmingDelete ? "Confirm Delete Group" : "Delete Group"}
+                  Leave group
                 </button>
+              )}
+              {leaveError && <p className="comment-status">{leaveError}</p>}
+              {isOwner && !confirmingLeave && (
+                <>
+                  {confirmingDelete && (
+                    <p className="comment-status">
+                      Delete this group for everyone? Its messages and members list go with it. This can't be undone.
+                    </p>
+                  )}
+                  <button
+                    type="button"
+                    className={`church-action-btn church-action-btn--danger${confirmingDelete ? " is-confirming" : ""}`}
+                    onClick={() => (confirmingDelete ? handleDeleteGroup() : setConfirmingDelete(true))}
+                  >
+                    {confirmingDelete ? "Yes, delete group" : "Delete group"}
+                  </button>
+                  {confirmingDelete && (
+                    <button type="button" className="church-action-btn" onClick={() => setConfirmingDelete(false)}>
+                      Cancel
+                    </button>
+                  )}
+                </>
               )}
             </div>
           </div>
