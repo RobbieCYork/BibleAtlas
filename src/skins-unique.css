@@ -140,8 +140,11 @@ html:root[data-skin="doodle"] {
   color-scheme: light;
 }
 html:root[data-skin="outpost"] {
-  --display: "Big Shoulders Stencil Display", "Impact", "Arial Narrow", sans-serif;
-  --sans: "Barlow Semi Condensed", "Arial Narrow", system-ui, sans-serif;
+  /* Only the wordmark and page titles keep the stencil face (--display-title). Everything else, labels and
+     small caps included, is Bitter: a normal-width slab that reads sturdy, not tall and skinny. */
+  --display-title: "Big Shoulders Stencil Display", "Impact", "Arial Narrow", sans-serif;
+  --display: "Bitter", "Rockwell", Georgia, serif;
+  --sans: "Bitter", "Rockwell", Georgia, serif;
   --serif: "Bitter", "Rockwell", Georgia, serif;
   --tracking-label: 0.14em;
   --text: #1f1d16;
@@ -821,7 +824,7 @@ html[data-skin="outpost"] .app-header {
   position: relative;
 }
 html[data-skin="outpost"] .app-header h1 {
-  font-family: var(--display);
+  font-family: var(--display-title);
   font-weight: 800;
   font-size: calc(30px * var(--tsz, 1));
   letter-spacing: 0.07em;
@@ -838,7 +841,7 @@ html[data-skin="outpost"] .app-logo-button {
 html[data-skin="outpost"] .app-logo-button .app-logo { border-radius: 50%; filter: hue-rotate(172deg) saturate(0.55) brightness(0.78); }
 html[data-skin="outpost"] .panel-menu-button,
 html[data-skin="outpost"] .mobile-nav-menu-button { background: radial-gradient(circle at 6px 6px, #8A6A2E 1.6px, #E6CC8A 2.1px, transparent 2.6px), radial-gradient(circle at calc(100% - 6px) 6px, #8A6A2E 1.6px, #E6CC8A 2.1px, transparent 2.6px), radial-gradient(circle at 6px calc(100% - 6px), #8A6A2E 1.6px, #E6CC8A 2.1px, transparent 2.6px), radial-gradient(circle at calc(100% - 6px) calc(100% - 6px), #8A6A2E 1.6px, #E6CC8A 2.1px, transparent 2.6px), #f6efe0; color: #1f1d16; border: 2px solid #1f1d16; border-radius: 3px; box-shadow: none; }
-html[data-skin="outpost"] .search-bar input { background: #f6efe0; border: 2px solid #1f1d16; border-radius: 3px; box-shadow: inset 0 2px 0 rgba(31, 29, 22, 0.12); font-family: var(--sans); font-weight: 600; letter-spacing: 0.04em; color: #1f1d16; }
+html[data-skin="outpost"] .search-bar input { background: #f6efe0; border: 2px solid #1f1d16; border-radius: 3px; box-shadow: inset 0 2px 0 rgba(31, 29, 22, 0.12); font-family: var(--sans); font-weight: 600; letter-spacing: 0; color: #1f1d16; }
 html[data-skin="outpost"] .search-bar-icon { color: #4a5a23; }
 html[data-skin="outpost"] .header-social .social-links-item,
 html[data-skin="outpost"] .header-report { color: #d9b865; }
@@ -938,7 +941,7 @@ html[data-skin="outpost"] .map-name-pill:focus-visible { outline-color: #1f1d16;
 /* Phone tab bar */
 html[data-skin="outpost"] .mobile-tab-bar { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 240 100' width='240' height='100'%3E%3Cg fill='none' stroke='%23D9B865' stroke-opacity='.16' stroke-width='1'%3E%3Cpath d='M-10 40 C40 10 80 70 130 40 S220 10 250 40'/%3E%3Cpath d='M-10 52 C40 22 80 82 130 52 S220 22 250 52'/%3E%3Cpath d='M-10 64 C42 36 82 92 130 64 S218 36 250 64'/%3E%3Cpath d='M-10 76 C44 50 84 102 130 76 S216 50 250 76'/%3E%3Cpath d='M-10 28 C40 -2 80 58 130 28 S220 -2 250 28'/%3E%3Cpath d='M-10 16 C40 -14 80 46 130 16 S220 -14 250 16'/%3E%3Cpath d='M-10 88 C46 64 86 112 130 88 S214 64 250 88'/%3E%3C/g%3E%3C/svg%3E") 0 0 / 240px 100px, #2f3519; border-top: 3px solid #b08d3c; }
 html[data-skin="outpost"] .mobile-tab { color: #e9ddc4; padding-left: 0; padding-right: 0; border-radius: 0 0 4px 4px; }
-html[data-skin="outpost"] .mobile-tab-label { font-family: var(--sans); font-weight: 700; font-size: min(calc(11px * var(--tsz, 1)), 12.5px); letter-spacing: 0.01em; }
+html[data-skin="outpost"] .mobile-tab-label { font-family: var(--sans); font-weight: 700; font-size: min(calc(11px * var(--tsz, 1)), 11px); letter-spacing: -0.01em; }
 html[data-skin="outpost"] .mobile-tab.active { background: #b08d3c; color: #1f1d16; box-shadow: inset 0 3px 0 #1f1d16; }
 /* Menus and dialogs */
 html[data-skin="outpost"] .panel-menu-dropdown,
@@ -946,14 +949,14 @@ html[data-skin="outpost"] .auth-dropdown { border: 2px solid #1f1d16; border-rad
 html[data-skin="outpost"] .ref-picker { background: linear-gradient(rgba(74, 90, 35, 0.11) 1px, transparent 1px) 0 0 / 22px 22px, linear-gradient(90deg, rgba(74, 90, 35, 0.11) 1px, transparent 1px) 0 0 / 22px 22px, #f6efe0; border-top: 3px solid #b08d3c; border-radius: 0; box-shadow: 0 -3px 0 #1f1d16; }
 html[data-skin="outpost"] .ref-picker-head { background: #2f3519; color: #f3e9d2; border-bottom: 2px solid #b08d3c; }
 html[data-skin="outpost"] .ref-picker-head button { color: #f3e9d2; }
-html[data-skin="outpost"] .ref-picker-title { color: #f3e9d2; font-family: var(--display); font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; font-size: calc(20px * var(--tsz, 1)); }
+html[data-skin="outpost"] .ref-picker-title { color: #f3e9d2; font-family: var(--display-title); font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; font-size: calc(20px * var(--tsz, 1)); }
 html[data-skin="outpost"] .ref-picker-section { font-family: var(--sans); font-weight: 700; letter-spacing: 0.2em; color: #4a5a23; }
 html[data-skin="outpost"] .ref-picker-book.is-current { background: #4a5a23; color: #f6efe0; border-radius: 2px; }
 html[data-skin="outpost"] .ref-picker-cell { border: 1.5px solid #1f1d16; border-radius: 2px; background: #f6efe0; font-family: var(--sans); font-weight: 700; }
 html[data-skin="outpost"] .ref-picker-cell.is-current { background: #4a5a23; color: #f6efe0; }
 /* Settings */
 html[data-skin="outpost"] .myprofile-header { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 240 100' width='240' height='100'%3E%3Cg fill='none' stroke='%23D9B865' stroke-opacity='.16' stroke-width='1'%3E%3Cpath d='M-10 40 C40 10 80 70 130 40 S220 10 250 40'/%3E%3Cpath d='M-10 52 C40 22 80 82 130 52 S220 22 250 52'/%3E%3Cpath d='M-10 64 C42 36 82 92 130 64 S218 36 250 64'/%3E%3Cpath d='M-10 76 C44 50 84 102 130 76 S216 50 250 76'/%3E%3Cpath d='M-10 28 C40 -2 80 58 130 28 S220 -2 250 28'/%3E%3Cpath d='M-10 16 C40 -14 80 46 130 16 S220 -14 250 16'/%3E%3Cpath d='M-10 88 C46 64 86 112 130 88 S214 64 250 88'/%3E%3C/g%3E%3C/svg%3E") 0 0 / 240px 100px, #2f3519; border-bottom: 3px solid #b08d3c; }
-html[data-skin="outpost"] .myprofile-title { color: #f3e9d2; font-family: var(--display); font-weight: 800; text-transform: uppercase; letter-spacing: 0.08em; font-size: calc(26px * var(--tsz, 1)); }
+html[data-skin="outpost"] .myprofile-title { color: #f3e9d2; font-family: var(--display-title); font-weight: 800; text-transform: uppercase; letter-spacing: 0.08em; font-size: calc(26px * var(--tsz, 1)); }
 html[data-skin="outpost"] .back-btn { font-family: var(--sans); font-weight: 700; letter-spacing: 0.06em; background: radial-gradient(circle at 6px 6px, #8A6A2E 1.6px, #E6CC8A 2.1px, transparent 2.6px), radial-gradient(circle at calc(100% - 6px) 6px, #8A6A2E 1.6px, #E6CC8A 2.1px, transparent 2.6px), radial-gradient(circle at 6px calc(100% - 6px), #8A6A2E 1.6px, #E6CC8A 2.1px, transparent 2.6px), radial-gradient(circle at calc(100% - 6px) calc(100% - 6px), #8A6A2E 1.6px, #E6CC8A 2.1px, transparent 2.6px), #f6efe0; color: #1f1d16; border: 2px solid #1f1d16; border-radius: 3px; padding-left: 12px; padding-right: 12px; }
 html[data-skin="outpost"] .myprofile-body { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .32  0 0 0 0 .22  0 0 0 0 .1  0 0 0 .2 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"), #d8c49f; }
 html[data-skin="outpost"] .auth-settings-label { font-family: var(--sans); font-weight: 700; letter-spacing: 0.16em; text-transform: uppercase; color: #1f1d16; font-size: calc(14px * var(--tsz, 1)); }
