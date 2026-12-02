@@ -223,6 +223,9 @@ function App() {
   // Avoids re-yanking the reader back to their saved spot on every token refresh — only restore
   // once per signed-in user per app load.
   const restoredForUserId = useRef<string | null>(null);
+  // True once a deep link (/person/..., an article URL) has opened its destination for this sign-in, so
+  // the saved-reading-position restore below fills the Bible panel quietly instead of taking the screen.
+  const deepLinkOpened = useRef(false);
   // True once the saved-reading-position lookup below has settled for the current session (or
   // immediately, if there's no session to look one up for) — see bibleInitializing.
   const [restoreChecked, setRestoreChecked] = useState(false);
@@ -867,8 +870,10 @@ function App() {
         if (position) {
           goToReference(`${position.book} ${position.chapter}`);
           setRestoreTranslation(position.translation);
-          if (isMobile) setMobileActivePanel("bible");
-          else openPanel("bible");
+          if (!deepLinkOpened.current) {
+            if (isMobile) setMobileActivePanel("bible");
+            else openPanel("bible");
+          }
         }
         setRestoreChecked(true);
       });
@@ -1014,6 +1019,7 @@ function App() {
     let dest: LibraryDest | null = null;
     try { dest = JSON.parse(raw) as LibraryDest; } catch { return; }
     if (!dest) return;
+    deepLinkOpened.current = true;
     if (dest.kind === "index") { if (isMobile) setMobileActivePanel("articles"); else openPanel("articles"); return; }
     if (dest.kind === "place") { if (locations.some((l) => l.id === dest.id)) handleSelect(dest.id); }
     else if (dest.kind === "site") { if (pois.some((p) => p.id === dest.id)) handleSelectPoi(dest.id); }

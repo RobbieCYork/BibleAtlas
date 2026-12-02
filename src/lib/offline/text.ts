@@ -65,34 +65,74 @@ export interface LocalHit {
 
 const searchIndex = new Map<string, (LocalHit & { plain: string })[]>();
 
+const escapeRe = (w: string) => w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+/** Whole-word matcher: "love" matches "love," and "Love's" but not "Beloved" or "loved". */
+const wholeWord = (w: string) => new RegExp(`(?<![\\p{L}\\p{N}])${escapeRe(w)}(?![\\p{L}\\p{N}])`, "u");
+
+function searchRows(index: (LocalHit & { plain: string })[], query: string, limit: number): LocalHit[] {
+  const phrase = plain(query).trim();
+  const words = phrase.split(" ").filter(Boolean);
+  if (!words.length) return [];
+  const phraseRe = wholeWord(phrase);
+  const wordRes = words.map(wholeWord);
+  const exact: LocalHit[] = [];
+  const all: LocalHit[] = [];
+  for (const row of index) {
+    if (phraseRe.test(row.plain)) exact.push(row);
+    else if (wordRes.every((re) => re.test(row.plain))) all.push(row);
+    if (exact.length >= limit) break;
+  }
+  return [...exact, ...all].slice(0, limit).map(({ book, chapter, verse, text }) => ({ book, chapter, verse, text }));
+}
+
+function indexBook(into: (LocalHit & { plain: string })[], book: BookFile) {
+  book.chapters.forEach((verses, c) => {
+    for (const [verse, text] of verses) into.push({ book: book.book, chapter: c + 1, verse, text, plain: plain(text) });
+  });
+}
+
 /** Word search over a downloaded translation: verses with the exact phrase first, then verses with
- * every word, each in Bible order. Null when the translation is not downloaded. */
+ * every word, each in Bible order. Whole words only. Null when the translation is not downloaded. */
 export async function searchDownloaded(translation: string, query: string, limit: number): Promise<LocalHit[] | null> {
   const pack = await installedPack(translation);
   if (!pack) return null;
   const key = `${translation}/${pack.version}`;
   let index = searchIndex.get(key);
   if (!index) {
-    index = [];
+    const built: (LocalHit & { plain: string })[] = [];
     for (const { n } of pack.books) {
       const book = await readDownloadedBook(translation, n);
       if (!book) return null;
-      book.chapters.forEach((verses, c) => {
-        for (const [verse, text] of verses) index!.push({ book: n, chapter: c + 1, verse, text, plain: plain(text) });
-      });
+      indexBook(built, book);
     }
+    index = built;
     searchIndex.clear(); // one translation at a time is plenty to keep in memory
     searchIndex.set(key, index);
   }
-  const phrase = plain(query).trim();
-  const words = phrase.split(" ").filter(Boolean);
-  if (!words.length) return [];
-  const exact: LocalHit[] = [];
-  const all: LocalHit[] = [];
-  for (const row of index) {
-    if (row.plain.includes(phrase)) exact.push(row);
-    else if (words.every((w) => row.plain.includes(w))) all.push(row);
-    if (exact.length >= limit) break;
+  return searchRows(index, query, limit);
+}
+
+/** The same search over the text this site ships (/bibles/...), for readers who have not downloaded
+ * the translation. Null when the build ships no file for it; throws when a file cannot be had. */
+export async function searchHosted(translation: string, query: string, limit: number, signal?: AbortSignal): Promise<LocalHit[] | null> {
+  const pack = packFor(translation);
+  if (!pack) return null;
+  const key = `hosted:${translation}/${pack.version}`;
+  let index = searchIndex.get(key);
+  if (!index) {
+    const books = await Promise.all(pack.books.map(({ n }) => hostedBook(translation, n, signal)));
+    const built: (LocalHit & { plain: string })[] = [];
+    for (const b of books) if (b) indexBook(built, b);
+    index = built;
+    searchIndex.clear();
+    searchIndex.set(key, index);
   }
-  return [...exact, ...all].slice(0, limit).map(({ book, chapter, verse, text }) => ({ book, chapter, verse, text }));
+  return searchRows(index, query, limit);
+}
+
+/** Whole-word test for hits that come back from the online search service, which matches inside
+ * words ("love" in "Beloved") even when asked not to. Strips the service's <mark> tags first. */
+export function hitMatchesWholeWords(text: string, query: string): boolean {
+  const p = plain(text.replace(/<\/?mark>/g, ""));
+  return plain(query).trim().split(" ").filter(Boolean).every((w) => wholeWord(w).test(p));
 }

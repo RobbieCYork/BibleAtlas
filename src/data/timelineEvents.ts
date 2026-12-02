@@ -5289,7 +5289,8 @@ It is this same Augustus whom Luke names at the opening of his account of Christ
     category: "world",
     era: "Roman Empire",
     startYear: 14,
-    dateLabel: "AD 14",
+    endYear: 37,
+    dateLabel: "AD 14-37",
     dateCertainty: "firm",
     summary: `Augustus's stepson Tiberius became Rome's second emperor in AD 14 and reigned until AD 37 — meaning it was 'in the fifteenth year of the reign of Tiberius Caesar' (Luke 3:1) that John the Baptist began his ministry, and it was under Tiberius's ultimate authority that Jesus was tried and crucified by the Roman governor Pontius Pilate.`,
     article: `Tiberius, Augustus's adopted successor, had proven himself a capable general, but he came to the throne reluctantly and ruled with a guarded, often suspicious temperament very different from his predecessor's public warmth. Increasingly withdrawn as his reign wore on, he eventually retired to the island of Capri for the last decade of his rule, governing the empire at a distance while a series of ambitious subordinates jockeyed for influence back in Rome.

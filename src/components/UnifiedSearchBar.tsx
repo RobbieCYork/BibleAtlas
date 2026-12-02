@@ -4,12 +4,15 @@ import { BOOKS } from "../data/bibleBooks";
 import { shouldNavigate, suggestReference } from "../lib/bibleReference";
 import Icon, { type IconName } from "./Icon";
 import type { IndexEntry, RecordKind, RecordSection } from "../lib/unifiedSearch";
-import { searchDownloaded } from "../lib/offline/text";
+import { searchDownloaded, searchHosted, hitMatchesWholeWords } from "../lib/offline/text";
 import { getStoredTranslation } from "../lib/bibleTranslation";
 
 type UnifiedModule = typeof import("../lib/unifiedSearch");
 type SectionKey = "scripture" | RecordSection;
 type Filter = "all" | SectionKey;
+
+/** Sentence case for the descriptor pill: only the first letter is raised. */
+const sentenceCase = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
 
 interface ScriptureHit {
   book: number;
@@ -194,11 +197,15 @@ export default function UnifiedSearchBar({
         (navigator.onLine ? null : await searchDownloaded(getStoredTranslation() ?? "web", sq, SCRIPTURE_CAP).catch(() => null));
       if (ctl.signal.aborted) return;
       if (local) return done(local);
-      const r = await fetch(`https://bolls.life/find/WEB/?search=${encodeURIComponent(sq)}&match_case=false&match_whole=false`, {
+      // Not downloaded: search the WEB text this site ships. Only if that cannot be had, ask bolls.life.
+      const shipped = await searchHosted("web", sq, SCRIPTURE_CAP, ctl.signal).catch(() => null);
+      if (ctl.signal.aborted) return;
+      if (shipped) return done(shipped);
+      const r = await fetch(`https://bolls.life/find/WEB/?search=${encodeURIComponent(sq)}&match_case=false&match_whole=true`, {
         signal: ctl.signal,
       });
       if (!r.ok) throw new Error("search failed");
-      done((await r.json()) as ScriptureHit[]);
+      done(((await r.json()) as ScriptureHit[]).filter((h) => hitMatchesWholeWords(h.text, sq)));
     })().catch((e) => {
       if (e?.name !== "AbortError") setScripture({ q: sq, status: "error", hits: [] });
     });
@@ -301,7 +308,7 @@ export default function UnifiedSearchBar({
               </span>
               <span className="unified-text">
                 <span className="search-result-name">{highlight(e.name, words)}</span>
-                <span className="search-result-category">{e.typeLabel}</span>
+                <span className="search-result-category" title={e.typeLabel}>{sentenceCase(e.typeLabel)}</span>
                 {e.summary && mod && <span className="unified-snippet">{highlight(mod.snippet(e.summary, q), words)}</span>}
               </span>
             </>

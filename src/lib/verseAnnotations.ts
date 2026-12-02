@@ -2668,6 +2668,10 @@ const NAME_CONTEXT_RULES: Record<string, NameContextRule[]> = {
   // was my faithful martyr" (KJV). Reaches the panel path, which passes no verse; the reader path is
   // also covered by VERSE_NAME_OVERRIDES.antipas.
   antipas: [{ after: /^\s+(?:was\s+)?my\s+(?:witness|faithful)\b/, to: null }],
+  // "Theophilus of Alexandria" (patriarch, d. 412; the rival bishop in the John Chrysostom article) is not
+  // Luke's Theophilus, the Acts addressee. Scripture never writes "Theophilus of", so this reaches only our
+  // own prose. No record exists for the patriarch, so the mention is suppressed rather than mislinked.
+  theophilus: [{ after: /^\s+of\s+Alexandria\b/, to: null }],
   john: [
     // ── A phrase pin, and it must stay ahead of the pattern rules below, which is why it is here
     // rather than appended. Willibald's eighth-century itinerary, quoted verbatim in

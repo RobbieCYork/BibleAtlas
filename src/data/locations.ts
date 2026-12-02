@@ -2837,8 +2837,8 @@ export const locations: Location[] = [
     archaeology: {
       note: "Robert Koldewey's excavations (1899-1917) uncovered the Neo-Babylonian city built largely by Nebuchadnezzar II, including the glazed-brick Ishtar Gate and Processional Way, the outline of the ziggurat Etemenanki (linked by tradition to the Tower of Babel), and the foundations of the Southern Palace. Portions of the site, including a partial reconstruction of the Ishtar Gate, remain visible at the ruins near Al Hillah, Iraq, though war and looting have damaged parts of the site in recent decades.",
       photos: [
-        { url: "https://upload.wikimedia.org/wikipedia/commons/9/9d/Pergamon_Museum_Ishtar_Gate_02.jpg", caption: "Reconstructed Ishtar Gate of Babylon, Pergamon Museum, Berlin", sourceUrl: "https://commons.wikimedia.org/wiki/File:Pergamon_Museum_Ishtar_Gate_02.jpg" },
-        { url: "https://upload.wikimedia.org/wikipedia/commons/3/3f/Babylon_ruins_2016.jpg", caption: "Ruins of ancient Babylon near Al Hillah, Iraq", sourceUrl: "https://commons.wikimedia.org/wiki/File:Babylon_ruins_2016.jpg" },
+        { url: "https://upload.wikimedia.org/wikipedia/commons/1/1c/Pergamon_museum_Ishtar_Gate.jpg", caption: "Reconstructed Ishtar Gate of Babylon, Pergamon Museum, Berlin", sourceUrl: "https://commons.wikimedia.org/wiki/File:Pergamon_museum_Ishtar_Gate.jpg" },
+        { url: "https://upload.wikimedia.org/wikipedia/commons/a/a4/Ruins_of_Babylon%2C_Mesopotamia%2C_Iraq.jpg", caption: "Ruins of ancient Babylon near Al Hillah, Iraq", sourceUrl: "https://commons.wikimedia.org/wiki/File:Ruins_of_Babylon%2C_Mesopotamia%2C_Iraq.jpg" },
       ],
     },
     sources: [
@@ -2880,7 +2880,7 @@ export const locations: Location[] = [
     archaeology: {
       note: "Leonard Woolley's excavations at Tell el-Muqayyar (1922-1934) uncovered the Royal Cemetery of Ur, with its spectacular grave goods now split between the British Museum, the Penn Museum, and the Iraq Museum, along with residential quarters some have (speculatively) associated with Abraham's era. The Great Ziggurat of Ur, built under Ur-Nammu and partially restored in the 20th century (with further restoration by Saddam Hussein's government), still dominates the site.",
       photos: [
-        { url: "https://upload.wikimedia.org/wikipedia/commons/0/09/Ur_Ziggurat.jpg", caption: "The Great Ziggurat of Ur, partially reconstructed", sourceUrl: "https://commons.wikimedia.org/wiki/File:Ur_Ziggurat.jpg" },
+        { url: "https://upload.wikimedia.org/wikipedia/commons/c/c5/Ziggurat_of_Ur_Site_in_Nasiriyah_14.jpg", caption: "The Great Ziggurat of Ur, partially reconstructed", sourceUrl: "https://commons.wikimedia.org/wiki/File:Ziggurat_of_Ur_Site_in_Nasiriyah_14.jpg" },
       ],
     },
     sources: [
@@ -2925,7 +2925,7 @@ export const locations: Location[] = [
     archaeology: {
       note: "Excavations at Harran, Turkey have uncovered remains spanning from the Bronze Age through the Islamic period, including the ruins of the Ulu Cami (Great Mosque), one of the oldest mosques in Anatolia, built atop earlier occupation layers, and the city's famous beehive-domed mudbrick houses, a traditional building style still visible in the modern village.",
       photos: [
-        { url: "https://upload.wikimedia.org/wikipedia/commons/6/6e/Harran_beehive_houses.jpg", caption: "Traditional beehive-domed mudbrick houses at Harran", sourceUrl: "https://commons.wikimedia.org/wiki/File:Harran_beehive_houses.jpg" },
+        { url: "https://upload.wikimedia.org/wikipedia/commons/a/a5/Harran_Beehive_houses_192b.jpg", caption: "Traditional beehive-domed mudbrick houses at Harran", sourceUrl: "https://commons.wikimedia.org/wiki/File:Harran_Beehive_houses_192b.jpg" },
       ],
     },
     sources: [
@@ -3058,7 +3058,7 @@ export const locations: Location[] = [
     archaeology: {
       note: "Direct excavation atop the Temple Mount platform is not permitted due to its religious sensitivity, so most archaeological evidence comes from surrounding excavations (the Western Wall tunnels, the Ophel, and the City of David) rather than the summit itself. The massive Herodian ashlar stones of the retaining walls, including the Western Wall, are visible today and date to Herod's expansion of the platform around 20 BC.",
       photos: [
-        { url: "https://upload.wikimedia.org/wikipedia/commons/8/85/Jerusalem_Temple_Mount_Dome_of_the_Rock_2010.jpg", caption: "The Temple Mount platform and Dome of the Rock, Jerusalem", sourceUrl: "https://commons.wikimedia.org/wiki/File:Jerusalem_Temple_Mount_Dome_of_the_Rock_2010.jpg" },
+        { url: "https://upload.wikimedia.org/wikipedia/commons/8/8b/Jerusalem-2013%282%29-Temple_Mount-Dome_of_the_Rock_%28SE_exposure%29.jpg", caption: "The Temple Mount platform and Dome of the Rock, Jerusalem", sourceUrl: "https://commons.wikimedia.org/wiki/File:Jerusalem-2013%282%29-Temple_Mount-Dome_of_the_Rock_%28SE_exposure%29.jpg" },
       ],
     },
     sources: [
@@ -3099,7 +3099,7 @@ export const locations: Location[] = [
     archaeology: {
       note: "Excavations at Tel Be'er Sheva (led by Yohanan Aharoni beginning in the 1960s) uncovered a well-preserved Iron Age fortified city with a distinctive circular street plan, a large four-horned sacrificial altar (dismantled and reused in a storehouse wall, reflecting later centralization of worship in Jerusalem), and a deep water system cut into bedrock. The site is inscribed as part of the UNESCO World Heritage 'Biblical Tels' listing.",
       photos: [
-        { url: "https://upload.wikimedia.org/wikipedia/commons/1/17/Tel_Beer_Sheva_04.jpg", caption: "Ruins of the Iron Age city at Tel Be'er Sheva", sourceUrl: "https://commons.wikimedia.org/wiki/File:Tel_Beer_Sheva_04.jpg" },
+        { url: "https://upload.wikimedia.org/wikipedia/commons/6/62/Tel_Be%27er_Sheva_Overview_2007041.JPG", caption: "Ruins of the Iron Age city at Tel Be'er Sheva", sourceUrl: "https://commons.wikimedia.org/wiki/File:Tel_Be%27er_Sheva_Overview_2007041.JPG" },
       ],
     },
     sources: [
@@ -3145,7 +3145,7 @@ export const locations: Location[] = [
     archaeology: {
       note: "The Cave of the Patriarchs (Ibrahimi Mosque) complex in Hebron encloses the traditional Cave of Machpelah within a massive rectangular enclosure wall built by Herod the Great in the 1st century BC, using the same monumental Herodian ashlar masonry style as the Jerusalem Temple Mount walls. Separate excavations at nearby Tel Hebron (Tell er-Rumeida) have uncovered Bronze and Iron Age fortification walls consistent with a substantial ancient city.",
       photos: [
-        { url: "https://upload.wikimedia.org/wikipedia/commons/6/6a/Cave_of_the_Patriarchs_2014.jpg", caption: "The Cave of the Patriarchs / Ibrahimi Mosque enclosure, Hebron, with Herodian-era walls", sourceUrl: "https://commons.wikimedia.org/wiki/File:Cave_of_the_Patriarchs_2014.jpg" },
+        { url: "https://upload.wikimedia.org/wikipedia/commons/e/eb/Cave_of_the_Patriarchs%2C_Hebron_2007.jpg", caption: "The Cave of the Patriarchs / Ibrahimi Mosque enclosure, Hebron, with Herodian-era walls", sourceUrl: "https://commons.wikimedia.org/wiki/File:Cave_of_the_Patriarchs%2C_Hebron_2007.jpg" },
       ],
     },
     sources: [

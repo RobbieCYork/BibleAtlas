@@ -879,10 +879,11 @@
 }
 
 .tl-event-label-year {
-  font-size: calc(8.5px * var(--tsz, 1));
+  font-size: calc(11px * var(--tsz, 1));
   font-weight: 500;
-  line-height: 1.2;
-  color: var(--text-muted);
+  /* 1, not 1.2: the title pill must stay inside the 26px event row (EVENT_ROW_H in timelineLayout.ts). */
+  line-height: 1;
+  color: var(--text);
 }
 
 /* Buttons used as markers/bars need their native chrome stripped. */

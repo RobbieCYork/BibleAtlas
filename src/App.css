@@ -497,7 +497,7 @@ body.resizing-panels {
 .search-result-category {
   font-size: calc(12px * var(--tsz, 1));
   color: var(--text-muted);
-  text-transform: capitalize;
+  /* Sentence case: the first letter is raised in the component, never every word. */
 }
 
 /* People results (My Profile mode's header search) carry an avatar ahead of the name rather than a
@@ -735,6 +735,15 @@ body.resizing-panels {
 }
 
 /* --- Layer controls --- */
+
+/* Map credits stay clear of the Options card at the bottom-left of the map: on a wide map the credit
+   strip wraps to a second line rather than running left underneath it (a phone lifts it instead, see
+   the max-width: 768px block below). */
+@media (min-width: 769px) {
+  .map-container .maplibregl-ctrl-bottom-right {
+    max-width: calc(100% - 230px);
+  }
+}
 
 .layer-controls {
   position: absolute;
@@ -1170,7 +1179,6 @@ body.resizing-panels {
 .articles-result-sublabel {
   font-size: calc(12px * var(--tsz, 1));
   color: var(--text-muted);
-  text-transform: capitalize;
 }
 
 /* Details articles use the shared .back-btn (BackButton.tsx) instead of a bespoke style — it sits
@@ -4940,6 +4948,13 @@ a.profile-links-url {
   .then-now-buttons button {
     padding: 8px 10px;
     font-size: calc(12px * var(--tsz, 1));
+  }
+
+  /* Map credits (OpenFreeMap / OpenStreetMap / Esri) are a licence requirement, so they must never
+     sit under the Options card or the Map/Satellite toggle: lift the credit strip above that row. */
+  .map-container .maplibregl-ctrl-bottom-right,
+  .map-container .maplibregl-ctrl-bottom-left {
+    bottom: 56px;
   }
 
   .layer-controls {
@@ -13725,10 +13740,20 @@ img.sn-image,
 .search-result-category {
   padding: 1px 9px;
   border: 1px solid var(--border-strong);
-  border-radius: 999px;
+  border-radius: 12px;
   background: var(--surface-sunken);
   font-weight: 600;
-  white-space: nowrap;
+  /* Long descriptors wrap inside the card and stop at two lines with an ellipsis, rather than being
+     cut off at the card edge. The full text is in the title attribute. */
+  white-space: normal;
+  max-width: 100%;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
 }
 
 /* --- Unified "Search anything" results --- */

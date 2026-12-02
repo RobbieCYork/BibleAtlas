@@ -47,7 +47,7 @@ import { TRANSLATIONS, getStoredTranslation, translationFor, useBibleTranslation
 import { PACKS } from "../lib/offline/catalog";
 import { useDownloadSummary } from "../lib/offline/bibles";
 import { useOnline } from "../lib/offline/useOnline";
-import { searchDownloaded } from "../lib/offline/text";
+import { searchDownloaded, searchHosted, hitMatchesWholeWords } from "../lib/offline/text";
 import { saveChapter, savedChapter, savedTags, saveTags, type ChapterAnnotations } from "../lib/offline/annotations";
 import { saveLastPosition } from "../lib/offline/lastPosition";
 import { OfflineBiblesSheet } from "./OfflineBibles";
@@ -1925,11 +1925,18 @@ export default function BiblePanel({
         setSearchResults(null);
         return;
       }
-      const url = `https://bolls.life/find/${translation.toUpperCase()}/?search=${encodeURIComponent(q)}&match_case=false&match_whole=false`;
+      // Not downloaded: the text this site ships first; bolls.life only if that cannot be had.
+      const shipped = await searchHosted(translation, q, MAX_SEARCH_RESULTS).catch(() => null);
+      if (shipped) {
+        setSearchResults(shipped);
+        setSearchedQuery(q);
+        return;
+      }
+      const url = `https://bolls.life/find/${translation.toUpperCase()}/?search=${encodeURIComponent(q)}&match_case=false&match_whole=true`;
       const res = await fetch(url);
       if (!res.ok) throw new Error("Search failed");
       const data: SearchHit[] = await res.json();
-      setSearchResults(data.slice(0, MAX_SEARCH_RESULTS));
+      setSearchResults(data.filter((h) => hitMatchesWholeWords(h.text, q)).slice(0, MAX_SEARCH_RESULTS));
       setSearchedQuery(q);
     } catch {
       setSearchError("Couldn't search right now — try again in a moment.");
@@ -2385,7 +2392,7 @@ export default function BiblePanel({
             </p>
           )}
 
-          {chaptersThisMonth !== null && (
+          {READING_PLANS_ENABLED && chaptersThisMonth !== null && (
             <p className="bible-chapters-read no-print">
               {/* Zero is what every reader sees on the 1st, and "0 chapters read this month" read as
                   lost progress (Robbie, 2026-12-01: "The read marks reset."). The marks are untouched;

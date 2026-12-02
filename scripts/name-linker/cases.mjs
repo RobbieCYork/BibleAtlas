@@ -279,6 +279,13 @@ export const CASES = [
   { text: "a small fragment containing a few verses from John chapter 18",
     surface: "John", expect: null, status: "guard",
     why: "'John chapter 18' — a citation, not a man." },
+  { text: "his rival, the bishop Theophilus of Alexandria, convened the Synod of the Oak",
+    surface: "Theophilus", owner: "john-chrysostom", expect: null, status: "guard",
+    why: "The patriarch of Alexandria (d. 412), not Luke's Theophilus, the Acts addressee, and he has " +
+         "no record, so the mention is suppressed rather than mislinked (launch audit 2026-12-01)." },
+  { text: "Luke dedicates his Gospel to most excellent Theophilus",
+    surface: "Theophilus", expect: "theophilus", status: "guard",
+    why: "The counterweight: Luke's Theophilus keeps his link; only 'of Alexandria' is suppressed." },
   { text: "Antipas, wary of John's popularity, imprisoned him instead",
     surface: "John", owner: "herod-antipas", expect: "john-the-baptist", status: "guard",
     why: "The counterweight to the three cases above, and the reason the possessive rule tests " +

@@ -243,6 +243,14 @@ style = {
     "layers": layers,
 }
 
+# Apolitical Bible atlas: no modern country or territory/state-border names ("Palestinian
+# Territories", "West Bank", "Israel"...). Ancient-place pins are our own and unaffected. Modern
+# city/town labels stay, for orientation.
+HIDDEN_MODERN_LABELS = {"label_country_1", "label_country_2", "label_country_3", "label_state"}
+for l in layers:
+    if l["id"] in HIDDEN_MODERN_LABELS:
+        l.setdefault("layout", {})["visibility"] = "none"
+
 with open(OUT, "w") as f:
     json.dump(style, f, indent=1)
     f.write("\n")
