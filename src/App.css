@@ -4386,24 +4386,32 @@ a.profile-links-url {
   container-type: inline-size;
   container-name: bible-row;
 
-  display: flex;
-  align-items: center;
-  /* IT DOES NOT WRAP. This is the whole change: when the row runs out of width the chapter name
-     wraps inside its own chip, and the controls stay where they are. */
-  flex-wrap: nowrap;
-  /* 5px. Measured: at 375px the row has 338px and the three fixed controls want 178 of it, so every
-     pixel of gap comes straight off the chapter name — the two gaps here are worth 2px of it, which
-     is 2px of "Thessalonians". 5px still reads as three separate controls; the 8px this was briefly
-     tried at cost "Matthew 21" its last two letters. */
-  gap: 5px;
   margin-bottom: 10px;
+}
+
+/* The row's grid. Three columns: an empty left one, the ‹ heading › group, and Listen on the right.
+   The two outer columns are equal (1fr), so the group is centred in the row whether or not Listen
+   is showing — the Bible version picker that used to fill the left column is gone (Settings has it).
+   The floor on the outer columns keeps the Listen chip off the › arrow: 46px when the chip is icon
+   only (row <= 360px, see .bible-listen-word), 100px when it carries its word (Outpost's, the widest, is 95px). It lives on an inner
+   element because the row that measures itself (container-type, above) cannot query its own width. */
+.bible-passage-grid {
+  display: grid;
+  grid-template-columns: minmax(46px, 1fr) auto minmax(46px, 1fr);
+  align-items: center;
+  /* 5px, as before: every pixel of gap comes straight off the chapter name. */
+  gap: 5px;
+}
+
+@container bible-row (min-width: 361px) {
+  .bible-passage-grid { grid-template-columns: minmax(100px, 1fr) auto minmax(100px, 1fr); }
 }
 
 /* Takes whatever the two chips leave and centres the heading in it. `min-width: 0` is what lets the
    heading's own ellipsis do the shrinking instead of the row overflowing the panel — without it a
    flex item refuses to go below its content's width and the chips get pushed off the edge. */
 .bible-passage-nav {
-  flex: 1 1 auto;
+  grid-column: 2;
   min-width: 0;
   display: flex;
   align-items: center;
@@ -7957,6 +7965,8 @@ a.profile-links-url {
  * live site. Any future label here has to fit 70px — and the row is TIGHTER now than it was then,
  * because the chapter navigation shares it too. */
 .bible-listen-chip {
+  grid-column: 3;
+  justify-self: end;
   position: relative;
   display: inline-flex;
   align-items: center;

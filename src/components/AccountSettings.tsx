@@ -285,12 +285,9 @@ export default function AccountSettingsBody({
   return (
     <>
       <TextSizeControl />
-      {userId && (
-        <>
-          <SkinPicker />
-          <BibleVersionSetting />
-        </>
-      )}
+      {userId && <SkinPicker />}
+      {/* Guests read the Bible too, and this is now the only place to choose the version. */}
+      <BibleVersionSetting />
       <NavBarControl />
       {userId && (
         <>

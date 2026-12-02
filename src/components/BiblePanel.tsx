@@ -133,7 +133,6 @@ interface PassageResult {
 }
 
 /** The translation select's last entry, which opens the downloads window instead of choosing. */
-const OFFLINE_OPTION = "__offline__";
 
 const annotationKey = (userId: string, book: string, chapter: number, translationId: string) =>
   JSON.stringify([userId, book, chapter, translationId]);
@@ -1831,14 +1830,6 @@ export default function BiblePanel({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [translation]);
 
-  const handleTranslationChange = async (next: string) => {
-    setTranslation(next);
-    if (currentBook && currentChapter !== null) {
-      const ok = await loadChapter(currentBook, currentChapter, next);
-      if (!ok) setError(navigator.onLine ? "Couldn't load this passage in that translation." : offlineMessage(next));
-    }
-  };
-
   /** Offline, with a passage that cannot be had in the chosen translation: open it in one that is on
    * the device. */
   const readDownloaded = async (id: string) => {
@@ -2226,42 +2217,10 @@ export default function BiblePanel({
               further, and the type on the row grows sub-linearly with the reader's setting so that
               it can. The controls never drop to a line of their own. See .bible-passage-header. */}
           <div className="bible-passage-header" data-tour={TOUR_ANCHORS.bibleControls}>
-            {/* A native <select> at opacity 0, laid over a chip we draw ourselves. The chip says
-                "WEB"; the list the select opens still says "World English Bible (WEB)", because the
-                OS draws that list at its own size and this 375px row has no say in it. A plain
-                <select> cannot separate the two — its closed text is the selected option's text —
-                so the row could only have been paid for by cutting the list down to three codes.
-
-                The select is the real control: it takes focus, it takes the keyboard, it fires
-                change. Nothing here is a div pretending to be a button. The chip is aria-hidden so
-                a screen reader hears the select's own full-name label once, not twice.
-
-                Its hit area is 44px tall against a 36px chip — the same trick, and the same
-                reasoning, as .bible-passage-title-btn::after: the finger gets Apple's minimum, the
-                layout is charged for the chip. */}
-            <span className="bible-translation-compact">
-              <span className="bible-translation-compact-label" aria-hidden="true">
-                {TRANSLATIONS.find((t) => t.id === translation)?.short ?? translation.toUpperCase()}
-                <span className="bible-translation-compact-caret">▾</span>
-              </span>
-              <select
-                className="bible-translation-select bible-translation-compact-select"
-                value={translation}
-                onChange={(e) =>
-                  e.target.value === OFFLINE_OPTION ? setOfflineSheetOpen(true) : handleTranslationChange(e.target.value)
-                }
-                /* The full name, so neither a screen reader nor a hover ever gets only the code. */
-                aria-label={`Translation: ${TRANSLATIONS.find((t) => t.id === translation)?.label ?? translation}`}
-                title={TRANSLATIONS.find((t) => t.id === translation)?.label}
-              >
-                {TRANSLATIONS.map((t) => (
-                  <option key={t.id} value={t.id}>
-                    {t.label}
-                  </option>
-                ))}
-                {offlineOffered && <option value={OFFLINE_OPTION}>Download for offline reading…</option>}
-              </select>
-            </span>
+          <div className="bible-passage-grid">
+            {/* The Bible version picker that used to sit at the left of this row now lives only in
+                Settings (Bible version, and Offline Bibles for downloads). Removing it is what lets
+                the ‹ heading › group below sit truly centred. */}
 
             {/* The ‹ heading › cluster, boxed so it can be centred in what the two chips leave. It
                 is the only part of the row allowed to shrink — see .bible-passage-nav. */}
@@ -2364,6 +2323,7 @@ export default function BiblePanel({
                 )}
               </button>
             )}
+          </div>
           </div>
 
           {/* Under the chapter heading, in the sentence it has always been — the owner's call, made
