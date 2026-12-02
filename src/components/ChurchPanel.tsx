@@ -806,14 +806,19 @@ export default function ChurchPanel({
                 })}
               </ul>
               {isChurchAdmin && (
-                <p className="comment-status">
-                  {CHURCH_ROLE_BLURBS.staff} {CHURCH_ROLE_BLURBS.admin}
+<>
+                <p className="comment-status church-role-blurb">
+                  <strong>Pastor/Writer:</strong> {CHURCH_ROLE_BLURBS.staff}
                 </p>
+                <p className="comment-status church-role-blurb">
+                  <strong>Church admin:</strong> {CHURCH_ROLE_BLURBS.admin}
+                </p>
+                </>
               )}
             </div>
 
             <div className="group-danger-zone">
-              <button type="button" className="friends-decline" onClick={() => userId && handleRemove(userId)}>
+              <button type="button" className="church-action-btn" onClick={() => userId && handleRemove(userId)}>
                 Leave this church
               </button>
               <p className="comment-status">
@@ -971,7 +976,7 @@ export default function ChurchPanel({
               <div className="group-danger-zone">
                 <button
                   type="button"
-                  className="friends-decline"
+                  className={`church-action-btn church-action-btn--danger${confirmingClose ? " is-confirming" : ""}`}
                   onClick={() => (confirmingClose ? handleCloseChurch() : setConfirmingClose(true))}
                 >
                   {confirmingClose ? "Confirm — close this church" : "Close this church"}

@@ -306,8 +306,12 @@ export function humanizeChurchError(err: unknown): string {
   }
   if (raw.startsWith("church_name_required:")) return "A church needs a name.";
   if (raw.startsWith("guest_account:")) {
-    return "You're signed in as a guest. Churches need a real account — sign up and you can register or join one.";
+    return "Guest accounts can't do that. Sign up for a free account and you can register, join and manage a church.";
   }
+  if (raw.startsWith("not_friend:")) {
+    return "You can only add your friends. Send everyone else the invite link.";
+  }
+  if (raw.startsWith("member_invalid:")) return "You can't add yourself.";
   if (raw.startsWith("not_signed_in:")) return "Sign in first.";
   if (raw.startsWith("not_church_admin:")) {
     return "Only a church admin can do that. If that's a surprise, your role may have changed since this screen loaded — reload and try again.";

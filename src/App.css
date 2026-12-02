@@ -15366,3 +15366,74 @@ html[data-skin="sticker"] .friends-panel {
 /* A friend's name card is a row, not a button; its fill was the sunken well, now raised. */
 .friends-panel .friends-list-item-clickable:hover { background-color: var(--accent-bg) !important; }
 .myprofile-root .myprofile-link-row:hover { background-color: var(--accent-bg) !important; }
+
+/* --- Church panel polish (launch) -------------------------------------------
+ * Members rows: the name gets the room it needs and the role picker / Remove wrap
+ * below it on a narrow panel instead of squeezing it to "Harness Fri…". The role
+ * badge sits inline with the name and is never clipped. */
+.friends-panel .group-member-item {
+  flex-wrap: wrap;
+  align-items: center;
+  row-gap: 6px;
+}
+.friends-panel .group-member-item > span:first-child {
+  flex: 1 1 11em;
+  min-width: 0;
+  overflow: visible;
+  text-overflow: clip;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.friends-panel .group-member-item .group-role-badge {
+  display: inline-block;
+  margin-top: 2px;
+  white-space: nowrap;
+}
+.friends-panel .group-member-item .friends-request-actions {
+  flex: 0 0 auto;
+  flex-wrap: wrap;
+}
+.church-role-blurb {
+  margin: 4px 0 0;
+}
+.church-role-blurb strong {
+  color: var(--text);
+}
+
+/* Leave / Close: real buttons. Colours come from the --ctl-* tokens each skin already sets on
+ * .friends-panel (Default, Kapow, Doodle, Outpost, Linen, Slate...), --danger for Close. */
+.friends-panel .church-action-btn {
+  width: 100%;
+  min-height: 42px;
+  padding: 10px 14px;
+  border-radius: var(--sk-r, 8px);
+  border: var(--sk-bw, 1px) solid var(--ctl-border, var(--border));
+  background: var(--ctl-bg, var(--panel-bg, var(--surface-sunken)));
+  box-shadow: var(--ctl-shadow, none);
+  color: var(--text);
+  font-family: var(--sans, inherit);
+  font-size: calc(14px * var(--tsz, 1));
+  font-weight: 600;
+  cursor: pointer;
+}
+.friends-panel .church-action-btn:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.friends-panel .church-action-btn--danger {
+  border-color: var(--danger);
+  color: var(--danger);
+}
+.friends-panel .church-action-btn--danger:hover {
+  background: var(--danger);
+  border-color: var(--danger);
+  color: #fff;
+}
+.friends-panel .church-action-btn--danger.is-confirming {
+  background: var(--danger);
+  color: #fff;
+}
+.friends-panel .church-action-btn:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
