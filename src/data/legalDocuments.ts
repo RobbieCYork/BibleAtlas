@@ -29,7 +29,7 @@
 // that NO mailing address is published: contact is by email only. Never put a person's own name,
 // home address or personal email in this file.
 export const LEGAL_ENTITY: { name: string } = {
-  name: "CAPSTONE DIGITAL LLC, a Washington limited liability company",
+  name: "Capstone Digital LLC, a Washington limited liability company",
 };
 
 export const LEGAL_CONTACT_EMAIL = "admin@capstonebible.com";
@@ -40,7 +40,7 @@ export const LEGAL_CONTACT_EMAIL = "admin@capstonebible.com";
 // kept only as a keyed hash plus an optional encrypted friends copy, and Public / Friends / Only me
 // per field. It is untrue before 060 is applied, so the branch carrying it ships only after 060 —
 // and PRIVACY_EFFECTIVE_DATE moves to that ship date in the same commit if it is not today.
-export const TERMS_EFFECTIVE_DATE = "November 30, 2026";
+export const TERMS_EFFECTIVE_DATE = "December 1, 2026";
 export const PRIVACY_EFFECTIVE_DATE = "December 1, 2026";
 
 export interface LegalSection {
