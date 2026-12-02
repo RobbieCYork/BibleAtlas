@@ -22,6 +22,7 @@ import SocialHeader from "./SocialHeader";
 import ModerationMenu from "./ModerationMenu";
 import Icon from "./Icon";
 import InviteActions from "./InviteActions";
+import ChurchFriendFinding from "./ChurchFriendFinding";
 import { contactKindOf, inviteLinkFor, lookupPersonByContact, type ContactKind } from "../lib/profilePrivacy";
 
 interface ConversationSummary {
@@ -661,6 +662,15 @@ export default function FriendsPanel({
                 </li>
               ))}
             </ul>
+          )}
+
+          {userId && (
+            <ChurchFriendFinding
+              mode="friends"
+              userId={userId}
+              onSendRequest={sendRequestTo}
+              onOpenChurch={onSelectView ? () => onSelectView("church") : undefined}
+            />
           )}
 
           <button type="button" className="friends-invite-link-button" onClick={handleCopyInviteLink}>

@@ -215,7 +215,7 @@ interface PostgrestLikeError {
  * surface — its roster, its outlines, the thing the congregation is looking at
  * — for the rest of the session. Only the errors that specifically mean "no
  * such relation / no such function" count. */
-function isMissingSchema(error: PostgrestLikeError | null | undefined): boolean {
+export function isMissingSchema(error: PostgrestLikeError | null | undefined): boolean {
   if (!error) return false;
   // PGRST205: table not found in the schema cache. PGRST202: function not found.
   // 42P01 / 42883: Postgres' own undefined_table / undefined_function, which is

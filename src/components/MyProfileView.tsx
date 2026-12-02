@@ -24,6 +24,7 @@ import { TestingMarker } from "./FeatureRelease";
 import { useFeature, SOCIAL_CONNECTIONS_ENABLED } from "../lib/features";
 import VisibilityChip from "./VisibilityChip";
 import PhoneLookupSetting from "./PhoneLookupSetting";
+import ChurchFriendFinding from "./ChurchFriendFinding";
 import {
   fetchMyFieldVisibility,
   levelFor,
@@ -149,10 +150,13 @@ function MyProfileControl({
   userId,
   onDisplayNameSaved,
   onGoToVerse,
+  onOpenChurch,
 }: {
   userId: string;
   onDisplayNameSaved: (name: string) => void;
   onGoToVerse: (reference: string) => void;
+  /** Opens Social → Church (to register a church from the church search). */
+  onOpenChurch?: () => void;
 }) {
   const [saved, setSavedFields] = useState<ProfileFields>(EMPTY_PROFILE_FIELDS);
   const [draft, setDraft] = useState<ProfileFields>(EMPTY_PROFILE_FIELDS);
@@ -477,6 +481,9 @@ function MyProfileControl({
               {chipFor("church", "Church")}
             </p>
           )}
+          {SOCIAL_CONNECTIONS_ENABLED && loaded && (
+            <ChurchFriendFinding mode="profile" userId={userId} suggestedName={saved.church || null} onOpenChurch={onOpenChurch} />
+          )}
           {saved.favoriteVerse && (
             <div className="profile-view-field profile-favorite-verse">
               <Icon name="bible" inline /> Favorite verse:{" "}
@@ -694,7 +701,7 @@ export default function MyProfileView({ userId, onDisplayNameSaved, onClose, onG
       </header>
       <div className="myprofile-body">
         <div className="myprofile-body-inner">
-          <MyProfileControl userId={userId} onDisplayNameSaved={onDisplayNameSaved} onGoToVerse={onGoToVerse} />
+          <MyProfileControl userId={userId} onDisplayNameSaved={onDisplayNameSaved} onGoToVerse={onGoToVerse} onOpenChurch={() => onOpenFriends("church")} />
           <div className="auth-settings-divider" />
           {SOCIAL_CONNECTIONS_ENABLED && (
             <>

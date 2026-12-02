@@ -1,3 +1,4 @@
+import { useChurchFriendsAvailable } from "../lib/churchFriends";
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import Icon from "./Icon";
 import { SECTIONS as ARTICLE_SECTIONS } from "./ArticlesPanel";
@@ -113,6 +114,7 @@ export default function WelcomeTour({ isMobile, walkTitle, onClose }: WelcomeTou
   const stages = useFeatures(FEATURE_KEYS);
   const tqMultiplayer = useTwentyQMultiplayerEnabled();
   const profilePrivacy = useProfilePrivacyAvailable();
+  const churchFriends = useChurchFriendsAvailable();
   const { visible: tabsShown } = useMobileTabs();
   const { isAvailable: tabAvailable } = useTabStages();
   const steps = STEPS.filter(
@@ -144,6 +146,7 @@ export default function WelcomeTour({ isMobile, walkTitle, onClose }: WelcomeTou
   const conditions: Record<TourCondition, boolean> = {
     twenty_questions_multiplayer: tqMultiplayer === true,
     profile_privacy: profilePrivacy === true,
+    church_friends: churchFriends === true,
   };
   const body = [
     step.body,
