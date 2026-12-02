@@ -2880,7 +2880,7 @@ export const locations: Location[] = [
     archaeology: {
       note: "Leonard Woolley's excavations at Tell el-Muqayyar (1922-1934) uncovered the Royal Cemetery of Ur, with its spectacular grave goods now split between the British Museum, the Penn Museum, and the Iraq Museum, along with residential quarters some have (speculatively) associated with Abraham's era. The Great Ziggurat of Ur, built under Ur-Nammu and partially restored in the 20th century (with further restoration by Saddam Hussein's government), still dominates the site.",
       photos: [
-        { url: "https://upload.wikimedia.org/wikipedia/commons/c/c5/Ziggurat_of_Ur_Site_in_Nasiriyah_14.jpg", caption: "The Great Ziggurat of Ur, partially reconstructed", sourceUrl: "https://commons.wikimedia.org/wiki/File:Ziggurat_of_Ur_Site_in_Nasiriyah_14.jpg" },
+        { url: "https://upload.wikimedia.org/wikipedia/commons/7/79/Ziggurat_of_Ur_Site_in_Nasiriyah_16.jpg", caption: "The Great Ziggurat of Ur, partially reconstructed", sourceUrl: "https://commons.wikimedia.org/wiki/File:Ziggurat_of_Ur_Site_in_Nasiriyah_16.jpg" },
       ],
     },
     sources: [
@@ -2925,7 +2925,7 @@ export const locations: Location[] = [
     archaeology: {
       note: "Excavations at Harran, Turkey have uncovered remains spanning from the Bronze Age through the Islamic period, including the ruins of the Ulu Cami (Great Mosque), one of the oldest mosques in Anatolia, built atop earlier occupation layers, and the city's famous beehive-domed mudbrick houses, a traditional building style still visible in the modern village.",
       photos: [
-        { url: "https://upload.wikimedia.org/wikipedia/commons/a/a5/Harran_Beehive_houses_192b.jpg", caption: "Traditional beehive-domed mudbrick houses at Harran", sourceUrl: "https://commons.wikimedia.org/wiki/File:Harran_Beehive_houses_192b.jpg" },
+        { url: "https://upload.wikimedia.org/wikipedia/commons/d/dc/Harran_Beehive_houses_193.jpg", caption: "Traditional beehive-domed mudbrick houses at Harran", sourceUrl: "https://commons.wikimedia.org/wiki/File:Harran_Beehive_houses_193.jpg" },
       ],
     },
     sources: [
