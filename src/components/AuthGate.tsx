@@ -359,16 +359,13 @@ export default function AuthGate({ onIntent }: AuthGateProps = {}) {
       <div className="auth-gate-backdrop" aria-hidden="true" />
       <div className="auth-gate-scrim" aria-hidden="true" />
       <div className="auth-gate-content">
-        {/* Top bar: returning members get their door here, small, so it never competes with the one
-          * main button in the hero (conversion playbook, 2026-12-01). */}
+        {/* Top bar: logo and name only. Returning members log in from the card's Log in / Sign up tabs,
+          * which sit on the first screen on desktop and phones (Robbie, 2026-12-01). */}
         <header className="auth-gate-topbar">
           <span className="auth-gate-topbar-brand">
             <img src="/favicon.svg" className="auth-gate-logo" alt="" aria-hidden="true" width="32" height="32" />
             Capstone Bible
           </span>
-          <button type="button" className="auth-gate-topbar-login" onClick={() => goToCard("login")}>
-            Log in
-          </button>
         </header>
 
         <section className="auth-gate-hero">
