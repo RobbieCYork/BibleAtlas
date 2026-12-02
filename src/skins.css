@@ -654,6 +654,9 @@ html[data-skin="skyreader"] .verse-location-link { color: var(--link); font-weig
 html[data-skin="skyreader"] .bible-translation-compact { background: #ffffff; border-color: #ffffff; font-weight: 800; }
 html[data-skin="skyreader"] .bible-listen-chip { background: var(--sk-orange); color: var(--sk-navy); border-color: var(--sk-orange); font-weight: 800; }
 html[data-skin="skyreader"] .bible-passage-title-btn { background: var(--accent); color: #ffffff; border-color: var(--accent); border-radius: 999px; font-family: var(--sans); font-weight: 800; }
+/* Baloo 2 has a ~2em ascent+descent; the label clips overflow (FitLabel measures width), so at the default
+ * line-height the chip clipped the glyph boxes by ~3px. A 2 line-height gives the clip box the whole face. */
+html[data-skin="skyreader"] .bible-passage-title-btn > .bible-passage-title-label { line-height: 2; }
 html[data-skin="skyreader"] .bible-chapter-nav-small { background: #ffffff; border-color: #ffffff; color: var(--accent); border-radius: 50%; }
 html[data-skin="skyreader"] .cluster-marker { background: var(--sk-orange); color: var(--sk-navy); border: 3px solid var(--sk-navy); box-shadow: 0 3px 0 rgba(15, 37, 71, 0.3); min-width: 44px; min-height: 44px; }
 html[data-skin="skyreader"] .then-now-buttons button.active,

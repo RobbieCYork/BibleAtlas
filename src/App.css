@@ -15408,6 +15408,7 @@ html[data-skin="sticker"] .friends-panel {
 .myprofile-root .myprofile-link-row,
 .myprofile-root .auth-settings-section-stacked > button,
 .myprofile-root .myprofile-social-links button,
+.friends-panel .myprofile-social-links button:not(.myprofile-social-links-active),
 .friends-panel .friends-list-item,
 .friends-panel .friends-message-button,
 .friends-panel .friends-invite-link-button,

@@ -143,7 +143,10 @@ export default async function (h) {
   h.assert(f.found && !f.sideways && f.inner, `people list fits at ${vw}px`);
   await h.screenshot(SHOT(`on-${vw}`));
   const w0 = h.writes.length;
-  await h.click({ css: "[data-church-friends] .church-friends-people li:first-child button", text: "Add friend" }); await h.sleep(1000);
+  await h.click({ css: "[data-church-friends] .church-friends-people li:first-child button", text: "Add friend" }); await h.sleep(400);
+  h.assert(h.writes.slice(w0).filter((w) => w.table === "friend_requests").length === 0, "one tap on Add friend sends nothing");
+  h.assert(await h.exists({ css: "[data-church-friends] .church-friends-confirm", text: "Send a friend request to Ruth" }), "it asks 'Send a friend request to Ruth...?'");
+  await h.click({ css: "[data-church-friends] .church-friends-confirm button", text: "Send request" }); await h.sleep(1000);
   const ins = h.writes.slice(w0).filter((w) => w.table === "friend_requests" && w.op === "insert");
   h.assert(ins.length === 1 && ins[0].rows[0].sender_id === me && ins[0].rows[0].receiver_id === RUTH && ins[0].rows[0].status === "pending", "one pending friend request me -> Ruth");
   h.assert(await h.exists({ css: "[data-church-friends] .church-friends-people li:first-child .church-friends-state", text: "Requested" }), "Ruth's row now says Requested");

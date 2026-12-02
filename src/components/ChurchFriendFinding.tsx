@@ -45,6 +45,7 @@ export default function ChurchFriendFinding({ mode, userId, suggestedName, onSen
   const [message, setMessage] = useState<string | null>(null);
   const [people, setPeople] = useState<ChurchPerson[] | null>(null);
   const [filter, setFilter] = useState("");
+  const [confirmId, setConfirmId] = useState<string | null>(null);
   const [rowStatus, setRowStatus] = useState<Record<string, string>>({});
   const [reloadNonce, setReloadNonce] = useState(0);
 
@@ -192,6 +193,7 @@ export default function ChurchFriendFinding({ mode, userId, suggestedName, onSen
 
   const add = async (p: ChurchPerson) => {
     if (!onSendRequest) return;
+    setConfirmId(null);
     setRowStatus((s) => ({ ...s, [p.userId]: "…" }));
     const outcome = await onSendRequest(p.userId);
     setRowStatus((s) => ({ ...s, [p.userId]: outcome }));
@@ -326,14 +328,29 @@ export default function ChurchFriendFinding({ mode, userId, suggestedName, onSen
                 ) : p.relation === "received" ? (
                   <span className="church-friends-state">Asked you</span>
                 ) : (
-                  <button
-                    type="button"
-                    className="church-friends-btn"
-                    disabled={rowStatus[p.userId] === "…"}
-                    onClick={() => void add(p)}
-                  >
-                    {rowStatus[p.userId] === "…" ? "…" : "Add friend"}
-                  </button>
+                  confirmId !== p.userId && (
+                    <button
+                      type="button"
+                      className="church-friends-btn"
+                      disabled={rowStatus[p.userId] === "…"}
+                      onClick={() => setConfirmId(p.userId)}
+                    >
+                      {rowStatus[p.userId] === "…" ? "…" : "Add friend"}
+                    </button>
+                  )
+                )}
+                {confirmId === p.userId && p.relation !== "sent" && p.relation !== "received" && (
+                  <div className="church-friends-confirm" role="group" aria-label={`Confirm friend request to ${p.displayName}`}>
+                    <span>Send a friend request to {p.displayName}?</span>
+                    <div className="church-friends-confirm-actions">
+                      <button type="button" className="church-friends-btn church-friends-btn-solid" onClick={() => void add(p)}>
+                        Send request
+                      </button>
+                      <button type="button" className="church-friends-btn" onClick={() => setConfirmId(null)}>
+                        Cancel
+                      </button>
+                    </div>
+                  </div>
                 )}
               </li>
             ))}

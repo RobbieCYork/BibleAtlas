@@ -832,6 +832,10 @@ export default function MapView({
         // Hidden until the cluster source reports it unclustered (updateClusterView).
         el.style.display = "none";
         el.addEventListener("click", () => onSelect(loc.id));
+        // The selection effect below only toggles markers that exist when selectedId changes. A pin
+        // selected before the style loaded (a walk opening on its first stop) had no marker yet, so it
+        // was never marked active: take the current selection here.
+        if (loc.id === viewStateRef.current.selectedId) el.classList.add("map-pin-active");
 
         const marker = new maplibregl.Marker({
           element: el,
@@ -847,6 +851,7 @@ export default function MapView({
         makeKeyboardActivatable(el, poi.name);
         el.style.display = "none";
         el.addEventListener("click", () => onSelectPoi(poi.id));
+        if (poi.id === viewStateRef.current.selectedPoiId) el.classList.add("poi-pin-active");
 
         const marker = new maplibregl.Marker({
           element: el,

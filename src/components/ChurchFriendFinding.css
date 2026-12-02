@@ -76,6 +76,28 @@
   opacity: 0.6;
   cursor: default;
 }
+.church-friends-row { flex-wrap: wrap; }
+.church-friends-btn-solid {
+  background: var(--accent);
+  color: var(--accent-contrast, #fff);
+}
+.church-friends-confirm {
+  flex: 1 1 100%;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--border);
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+.church-friends-confirm-actions {
+  display: flex;
+  gap: 8px;
+  margin-left: auto;
+}
 .church-friends-state {
   flex: none;
   font-size: calc(12px * var(--tsz, 1));
