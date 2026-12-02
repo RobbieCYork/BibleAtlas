@@ -9,7 +9,7 @@ Last verified against production: **2026-10-24** (read-only catalog queries for 
 
 ---
 
-## The next free number is 063
+## The next free number is 065
 
 (045-050 are claimed on the unmerged `groups-assignments` and `groups-invites` branches; 051 is the
 About page; 052 is report categories / voting off. Check every branch, not this table alone, before taking a number:
@@ -42,7 +42,9 @@ About page; 052 is report categories / voting off. Check every branch, not this 
 | **060** | `060_contact_lookup_and_field_privacy.sql` — find friends by exact email / phone without storing phone numbers (keyed HMAC-SHA256 hash, keys in Vault, `private` schema), opt-in encrypted copy for phone level Friends, rate-limited `find_people_by_contact()`, and three-level field visibility (`profiles.field_visibility`: public / friends / only_me) enforced in `get_profile_cards()`. **DESTROYS the readable `profiles.phone` values** (hashed, then NULLed, then `CHECK (phone is null)`). Committed on branch `app/find-friends-contact`, **not applied**. Existing "on" visibility maps to Friends (today's exposure). One transaction with a pre-flight. Run PART 1 of `sql/060_verify.sql` first. The branch also carries the Privacy Policy wording for 060, so it ships only AFTER 060 is applied. Rehearsal: `scripts/sql-rehearsal/060_contact_lookup_and_field_privacy.mjs` (82 checks, including the pre-flight refusing a database without Vault). |
 | **061** | `061_article_paywall.sql` — the article paywall: `article_bodies` (RLS on, no policy, no grants), `entitlements` + `entitlement_events` (043's shape), the switch as `feature_release` row `article_paywall` (live = true means ON; ships OFF), `get_article_body(kind, id, view_as)` (the only read path; view_as honoured for staff only), owner-only `grant_comp` / `revoke_comp`; games: `member_trivia`, `get_games_access(view_as)`, members-only trigger on `game_players` / `saving_peter_players` / `twenty_q_players` (if present — **re-run that block if 057 is applied after 061**). Supersedes the never-applied 043 — **do not apply 043 after it**. Branch `app/article-paywall`, **not applied**. The data load is GENERATED (`npm run bodies:sql`), and the app branch must not ship before migration + load + `061_verify.sql` all pass. Rehearsal: `scripts/sql-rehearsal/061_article_paywall.mjs` (85 checks, with the real load). |
 | **062** | `062_user_skin.sql` — which Theme each account has chosen: `user_skin` (RLS on, no policy, no grants), `set_my_skin(text)` (own row, non-guest only), `admin_skin_counts()` (is_admin(), aggregate counts + `unknown`, no ids). Powers Admin Console → Themes. Branch `theme-admin`, **not applied**. Runner: `automation/manager/apply-062/run-062.mjs`. Rehearsal: `scripts/sql-rehearsal/062_user_skin.mjs` (17 checks). |
-| **062** | Next genuinely free number. |
+| **063** | `063_google_signin_row.sql` — feature_release row for Google sign-in (hidden by default). On main (bfad20a), **APPLIED** (per Rev, 2026-12-01). |
+| **064** | `064_church_member_consent.sql` — `add_church_member()` adds only the caller's accepted friends, never across a block, never a guest (sql/056's rule for groups, applied to 033's churches). Same signature and grants. Requires 033. Branch `infra/064-church-member-consent`, **not applied**. Applied by the migration-window runner (`automation/manager/apply-window/run-window.mjs`) as the step right after 033. |
+| **065** | Next genuinely free number. |
 
 ### Numbers that are TAKEN but MISSING from this directory
 
