@@ -4,6 +4,7 @@ import "maplibre-gl/dist/maplibre-gl.css";
 import type { Feature, FeatureCollection, Geometry, LineString, Point, Polygon } from "geojson";
 import type { Location, LocationCategory, PointOfInterest } from "../data/types";
 import type { MapMode } from "./ThenNowToggle";
+import { registerCanvasRedraw } from "../lib/screenCapture";
 
 /**
  * "Illuminated" — our own MapLibre style (public/map/illuminated.json), derived from the
@@ -64,6 +65,8 @@ interface MapViewProps {
    * line while a walk is open; null clears it. Memoized by App so identity only changes when the
    * walk actually opens/closes (this keys the draw-and-refit effect below). */
   walkRoute: [number, number][] | null;
+  /** The open walk's own stop zoom (SeasonalWalk.stopZoom); null for the usual pin zoom. */
+  walkStopZoom?: number | null;
 }
 
 const SATELLITE_SOURCE_ID = "satellite-imagery";
@@ -314,6 +317,47 @@ function ensureWalkRouteLayer(map: maplibregl.Map) {
     },
     beforeLayer?.id
   );
+}
+
+/** Room kept clear above a pin for its name pill (the popup sits ~40px above the pin point and is
+ * ~30px tall), so framing the pin also frames its label. */
+const WALK_LABEL_ROOM = 76;
+const WALK_EDGE_MARGIN = 14;
+const NO_PADDING = { top: 0, bottom: 0, left: 0, right: 0 };
+
+/**
+ * The part of the map a seasonal walk leaves visible, as MapLibre camera padding: the walk card
+ * (across the bottom on a phone, at the side on a computer — whichever edge it is nearer), and the
+ * controls along the map's top edge (Map/Satellite, "Show All Pins", zoom), plus room for the pin's name.
+ * Measured live, so it follows the card's height as its text wraps, the text size and the skin.
+ */
+type Pad = { top: number; bottom: number; left: number; right: number };
+
+function walkObscuredPadding(map: maplibregl.Map): Pad {
+  const c = map.getContainer().getBoundingClientRect();
+  const pad = { top: 0, bottom: 0, left: 0, right: 0 };
+  const card = document.querySelector(".walk-panel");
+  if (card) {
+    const r = card.getBoundingClientRect();
+    const overlapX = Math.min(r.right, c.right) - Math.max(r.left, c.left);
+    const overlapY = Math.min(r.bottom, c.bottom) - Math.max(r.top, c.top);
+    if (overlapX > 0 && overlapY > 0) {
+      if (overlapX >= c.width * 0.6) pad.bottom = c.bottom - r.top + WALK_EDGE_MARGIN;
+      else if (c.right - r.right < r.left - c.left) pad.right = c.right - r.left + WALK_EDGE_MARGIN;
+      else pad.left = r.right - c.left + WALK_EDGE_MARGIN;
+    }
+  }
+  let topControls = 0;
+  const controls = ".map-area .clear-selection-button, .map-area .then-now-toggle, .maplibregl-ctrl-top-right .maplibregl-ctrl-group";
+  document.querySelectorAll(controls).forEach((el) => {
+    const r = el.getBoundingClientRect();
+    if (r.height > 0 && r.top < c.top + c.height / 2) topControls = Math.max(topControls, r.bottom - c.top);
+  });
+  pad.top = topControls + WALK_LABEL_ROOM;
+  // Never ask for more than the map has: keep at least a band in the middle.
+  const spareY = c.height - pad.top - pad.bottom - 40;
+  if (spareY < 0) pad.top = Math.max(0, pad.top + spareY);
+  return pad;
 }
 
 /** Draws (or, with null, clears) the walk route polyline. */
@@ -589,6 +633,7 @@ export default function MapView({
   selectedPoiId,
   onSelectPoi,
   walkRoute,
+  walkStopZoom = null,
 }: MapViewProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<maplibregl.Map | null>(null);
@@ -627,6 +672,10 @@ export default function MapView({
   // panel was closed and reopened on desktop), the load handler redraws the route from this ref.
   const walkRouteRef = useRef(walkRoute);
   walkRouteRef.current = walkRoute;
+  const walkStopZoomRef = useRef(walkStopZoom);
+  walkStopZoomRef.current = walkStopZoom;
+  /** Zoom for flying to a selected pin: the open walk's own, else the usual. */
+  const selectedZoom = () => (walkRouteRef.current && walkStopZoomRef.current) || SELECTED_ZOOM;
 
   /** Rebuilds the cluster source's data from the currently-visible pin set (empty while a selection
    * isolates the map to a single pin, so no cluster badges compete with it). */
@@ -757,6 +806,10 @@ export default function MapView({
     });
     map.addControl(new maplibregl.NavigationControl(), "top-right");
     mapRef.current = map;
+    // Report a Problem screenshots: the WebGL buffer is cleared once a frame is shown, so the capture
+    // redraws the map synchronously right before copying its pixels, after the report sheet has
+    // painted (lib/screenCapture.ts).
+    const unregisterCapture = registerCanvasRedraw(map.getCanvas(), () => map.redraw());
 
     map.on("styledata", () => forceEnglishLabels(map));
 
@@ -779,6 +832,10 @@ export default function MapView({
         // Hidden until the cluster source reports it unclustered (updateClusterView).
         el.style.display = "none";
         el.addEventListener("click", () => onSelect(loc.id));
+        // The selection effect below only toggles markers that exist when selectedId changes. A pin
+        // selected before the style loaded (a walk opening on its first stop) had no marker yet, so it
+        // was never marked active: take the current selection here.
+        if (loc.id === viewStateRef.current.selectedId) el.classList.add("map-pin-active");
 
         const marker = new maplibregl.Marker({
           element: el,
@@ -794,6 +851,7 @@ export default function MapView({
         makeKeyboardActivatable(el, poi.name);
         el.style.display = "none";
         el.addEventListener("click", () => onSelectPoi(poi.id));
+        if (poi.id === viewStateRef.current.selectedPoiId) el.classList.add("poi-pin-active");
 
         const marker = new maplibregl.Marker({
           element: el,
@@ -894,6 +952,7 @@ export default function MapView({
       clusterInfoRef.current = {};
       namePopupRef.current?.remove();
       namePopupRef.current = null;
+      unregisterCapture();
       map.remove();
       mapRef.current = null;
     };
@@ -915,7 +974,8 @@ export default function MapView({
         mapRef.current.fitBounds(boundsOf(loc.path), { padding: 60, duration: 1200 });
         if (loc.riverName) highlightRealRiverGeometry(mapRef.current, loc.riverName);
       } else if (loc) {
-        mapRef.current.flyTo({ center: loc.coordinates, zoom: SELECTED_ZOOM, duration: 1200 });
+        const padding = walkRouteRef.current ? walkObscuredPadding(mapRef.current) : NO_PADDING;
+        mapRef.current.flyTo({ center: loc.coordinates, zoom: selectedZoom(), duration: 1200, padding });
       }
     }
   }, [selectedId, locations]);
@@ -926,7 +986,8 @@ export default function MapView({
     });
     const poi = pois.find((p) => p.id === selectedPoiId);
     if (poi && mapRef.current) {
-      mapRef.current.flyTo({ center: poi.coordinates, zoom: SELECTED_ZOOM, duration: 1200 });
+      const padding = walkRouteRef.current ? walkObscuredPadding(mapRef.current) : NO_PADDING;
+      mapRef.current.flyTo({ center: poi.coordinates, zoom: selectedZoom(), duration: 1200, padding });
     }
   }, [selectedPoiId, pois]);
 
@@ -941,8 +1002,47 @@ export default function MapView({
     if (!map) return;
     setWalkRouteData(map, walkRoute);
     if (walkRoute && walkRoute.length > 1 && map.getSource(WALK_ROUTE_SOURCE_ID)) {
-      map.fitBounds(boundsOf(walkRoute), { padding: 70, duration: 1200 });
+      const p = walkObscuredPadding(map);
+      const m = 40;
+      map.fitBounds(boundsOf(walkRoute), {
+        padding: { top: p.top + m, bottom: p.bottom + m, left: p.left + m, right: p.right + m },
+        // A walk inside one city would otherwise zoom to street-corner scale.
+        maxZoom: 15,
+        duration: 1200,
+      });
+    } else if (!walkRoute) {
+      // The walk's padding stays on the camera after its last flight; give the whole map back.
+      const now = map.getPadding();
+      if (now.top || now.bottom || now.left || now.right) map.easeTo({ padding: NO_PADDING, duration: 300 });
     }
+  }, [walkRoute]);
+
+  // While a walk is open, keep the framing right when the card changes size (text wraps, the window
+  // or text size changes). Not during a flight: each flight measures the card itself when it starts.
+  useEffect(() => {
+    const map = mapRef.current;
+    const card = document.querySelector(".walk-panel");
+    if (!map || !walkRoute || !card) return;
+    let frame = 0;
+    const refit = () => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => {
+        if (map.isMoving()) return;
+        const next = walkObscuredPadding(map);
+        const p = map.getPadding();
+        const now: Pad = { top: p.top ?? 0, bottom: p.bottom ?? 0, left: p.left ?? 0, right: p.right ?? 0 };
+        if (Math.abs(next.top - now.top) + Math.abs(next.bottom - now.bottom) + Math.abs(next.left - now.left) + Math.abs(next.right - now.right) < 4) return;
+        map.easeTo({ padding: next, duration: 250 });
+      });
+    };
+    const observer = new ResizeObserver(refit);
+    observer.observe(card);
+    window.addEventListener("resize", refit);
+    return () => {
+      cancelAnimationFrame(frame);
+      observer.disconnect();
+      window.removeEventListener("resize", refit);
+    };
   }, [walkRoute]);
 
   // Shows the selected pin's name in a floating label — without this, flying to an obscure

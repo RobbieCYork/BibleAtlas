@@ -1,5 +1,5 @@
 import { useEffect, useSyncExternalStore } from "react";
-import { supabase } from "./supabase";
+import { supabase, storedSession } from "./supabase";
 
 /* ============================================================================
  * Visual skins — a normal feature for every signed-in reader (2026-11).
@@ -12,12 +12,14 @@ import { supabase } from "./supabase";
  * ----------------------------------------------------------------------------
  *     active skin = signed in (a real account, not a guest) ? stored choice : null
  *
- * Choosing happens in My Profile → Appearance (SkinPicker, components/SkinPicker.tsx). Signed-out
+ * Choosing happens in Settings → Theme (SkinPicker, components/SkinPicker.tsx). Signed-out
  * visitors, guests and the sign-in gate are never skinned: they get the default look, whatever a
  * previous visitor left in localStorage.
  *
- * Persistence is per device, in localStorage only. No database column, no migration. Every
- * localStorage access is try/catch'd and an unknown stored value reads as "default" (fail safe).
+ * Persistence is per device, in localStorage; that is what applies the skin. Since sql/062 the choice is
+ * ALSO reported to the server (set_my_skin, own row only) so the Admin Console can count users per Theme;
+ * the server copy is never read back to apply anything. Every localStorage access is try/catch'd and an
+ * unknown stored value reads as "default" (fail safe).
  *
  * FONTS
  * ----------------------------------------------------------------------------
@@ -28,12 +30,14 @@ import { supabase } from "./supabase";
  *
  * THEME INTERPLAY
  * ----------------------------------------------------------------------------
- * The app already has light/dark (`data-theme`) and some rules key off it. A skin is one fixed
- * mode, so while it is active the controller pins `data-theme` to the skin's mode (Midnight =
- * dark, the others light) and puts the reader's own choice back the moment the skin goes.
+ * The app's palettes are light/dark (`data-theme`) and some rules key off it. A skin is one fixed
+ * mode, so while it is active the controller pins `data-theme` to the skin's mode (Midnight and Dark
+ * are dark, the others light). There is no separate light/dark setting any more: Default is light, and
+ * Dark is a Theme of its own (`plain`: the app's own dark palette, no data-skin).
  * ========================================================================== */
 
-export type SkinId = "sticker" | "clarity" | "midnight" | "sage" | "skyreader" | "trailhead" | "highlighter";
+export type SkinId = "sticker" | "clarity" | "midnight" | "sage" | "skyreader" | "trailhead" | "highlighter" | "slate" | "dark"
+  | "kapow" | "doodle" | "outpost" | "linen";
 export type SkinChoice = SkinId | "default";
 
 export interface SkinDef {
@@ -42,6 +46,8 @@ export interface SkinDef {
   blurb: string;
   mode: "light" | "dark";
   swatch: [string, string, string];
+  /** No data-skin attribute and no fonts: only the mode is pinned, so the look is exactly the app's own palette in that mode. */
+  plain?: boolean;
 }
 
 export const SKINS: ReadonlyArray<SkinDef> = [
@@ -94,12 +100,33 @@ export const SKINS: ReadonlyArray<SkinDef> = [
     mode: "light",
     swatch: ["#F2F4FA", "#3338C9", "#FFE45C"],
   },
+  {
+    id: "slate",
+    label: "Slate",
+    blurb: "Cool granite grey and deep navy. Light.",
+    mode: "light",
+    swatch: ["#EEF0F2", "#1F4A7A", "#8A3D1C"],
+  },
+  {
+    id: "dark",
+    label: "Dark",
+    blurb: "The standard look, in warm dark. Dark.",
+    mode: "dark",
+    swatch: ["#14110E", "#E5B355", "#93A2E8"],
+    plain: true,
+  },
+  /* Kapow, Doodle, Outpost, Linen (skins-unique.css): each changes shapes, type, pins, clusters and
+   * the map popup, not only colours. */
+  { id: "kapow", label: "Kapow", blurb: "Comic-book ink, halftone dots, star-badge pins. Light.", mode: "light", swatch: ["#E11D2A", "#FFD400", "#00AEEF"] },
+  { id: "doodle", label: "Doodle", blurb: "Scrapbook paper, washi tape, heart pins. Light.", mode: "light", swatch: ["#FFD3E6", "#C2185B", "#E5DBFF"] },
+  { id: "outpost", label: "Outpost", blurb: "Field journal: kraft, stencil type, brass and olive. Light.", mode: "light", swatch: ["#CDB68E", "#4A5A23", "#B08D3C"] },
+  { id: "linen", label: "Linen", blurb: "Editorial serif, linen and pressed botanicals. Light.", mode: "light", swatch: ["#EFE8DE", "#8A3A47", "#7D8B6A"] },
 ];
 
 const STORAGE_KEY = "app-skin";
 
 function isSkinId(v: unknown): v is SkinId {
-  return v === "sticker" || v === "clarity" || v === "midnight" || v === "sage" || v === "skyreader" || v === "trailhead" || v === "highlighter";
+  return typeof v === "string" && SKINS.some((s) => s.id === v);
 }
 
 function readStored(): SkinChoice {
@@ -110,6 +137,22 @@ function readStored(): SkinChoice {
     return "default";
   }
 }
+
+/** The old Settings row "Light or dark" (key "app-theme") only ever mattered on the Default look: every
+ * other Theme pins its own mode. Dark is now a Theme of its own, so a reader who had chosen dark with no
+ * Theme gets "Dark" and sees the same screen; anyone with a Theme keeps it. The old key is then cleared,
+ * so choosing Default later means light. Runs once at load; harmless when there is nothing to migrate. */
+function migrateLegacyAppearance() {
+  try {
+    if (localStorage.getItem("app-theme") === "dark" && !isSkinId(localStorage.getItem(STORAGE_KEY))) {
+      localStorage.setItem(STORAGE_KEY, "dark");
+    }
+    localStorage.removeItem("app-theme");
+  } catch {
+    /* blocked storage: nothing to migrate */
+  }
+}
+migrateLegacyAppearance();
 
 let stored: SkinChoice = readStored();
 const listeners = new Set<() => void>();
@@ -145,8 +188,10 @@ let authStarted = false;
 function startAuthWatch() {
   if (authStarted) return;
   authStarted = true;
-  supabase.auth.onAuthStateChange((_event, session) => {
-    const next = !!session && !session.user.is_anonymous;
+  supabase.auth.onAuthStateChange((event, session) => {
+    // No connection to renew an expired token is not a sign-out (see storedSession).
+    const current = session ?? (event === "SIGNED_OUT" ? null : storedSession());
+    const next = !!current && !current.user.is_anonymous;
     if (next === signedIn) return;
     signedIn = next;
     authListeners.forEach((l) => l());
@@ -169,47 +214,101 @@ export function useActiveSkin(): SkinDef | null {
 }
 
 const FONT_LINK_ID = "skin-fonts";
+let appliedPlain = false;
+const DEFS_ID = "skin-svg-defs";
 
-function readThemePref(): "light" | "dark" {
-  try {
-    return localStorage.getItem("app-theme") === "dark" ? "dark" : "light";
-  } catch {
-    return "light";
-  }
+/* SVG filters a skin can reference from CSS with `filter: url(#…)`. A CSS filter can only point at a
+ * filter in the same document, so they are mounted while a skin is active and removed with it.
+ *   sk-wobble  hand-drawn jitter for line icons (Doodle). */
+const SVG_DEFS = `<filter id="sk-wobble" x="-10%" y="-10%" width="120%" height="120%">
+  <feTurbulence type="fractalNoise" baseFrequency="0.06" numOctaves="2" seed="7" result="n"/>
+  <feDisplacementMap in="SourceGraphic" in2="n" scale="1.6" xChannelSelector="R" yChannelSelector="G"/>
+</filter>`;
+
+function mountDefs() {
+  if (document.getElementById(DEFS_ID)) return;
+  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  svg.id = DEFS_ID;
+  svg.setAttribute("aria-hidden", "true");
+  svg.setAttribute("width", "0");
+  svg.setAttribute("height", "0");
+  svg.style.position = "absolute";
+  svg.style.width = "0";
+  svg.style.height = "0";
+  svg.style.overflow = "hidden";
+  svg.innerHTML = `<defs>${SVG_DEFS}</defs>`;
+  document.body.appendChild(svg);
+}
+
+// sql/062 reporting. `reported` is what the server already holds for the current sign-in; `syncOff` flips
+// once the function turns out not to exist (migration not applied), so the app stops asking.
+let reported: SkinChoice | null = null;
+let syncOff = false;
+
+/** Tells the server which Theme this signed-in reader has, on load and whenever it changes. Failure is silent. */
+function useReportSkin() {
+  const isSignedIn = useSyncExternalStore(subscribeAuth, () => signedIn, () => false);
+  const choice = useStoredSkin();
+  useEffect(() => {
+    if (!isSignedIn) {
+      reported = null;
+      return;
+    }
+    if (syncOff || reported === choice) return;
+    const sending = choice;
+    void supabase.rpc("set_my_skin", { p_skin: sending }).then(
+      ({ error }) => {
+        if (!error) reported = sending;
+        else if (error.code === "PGRST202" || error.code === "42883") syncOff = true;
+      },
+      () => {
+        /* offline: the next load reports it */
+      },
+    );
+  }, [isSignedIn, choice]);
 }
 
 /** Mounts once, renders nothing. Applies / removes data-skin, the skin's fonts and its theme mode. */
 export function SkinController() {
   const skin = useActiveSkin();
+  useReportSkin();
 
   useEffect(() => {
     const root = document.documentElement;
+    const clearSkin = () => {
+      if (root.hasAttribute("data-skin")) root.removeAttribute("data-skin");
+      document.getElementById(FONT_LINK_ID)?.remove();
+      document.getElementById(DEFS_ID)?.remove();
+    };
     if (!skin) {
-      // Touch nothing unless a skin was actually applied: for everyone who never had one this
-      // effect is a no-op, so the default look cannot be disturbed by it.
-      if (root.hasAttribute("data-skin")) {
-        root.removeAttribute("data-skin");
-        document.getElementById(FONT_LINK_ID)?.remove();
-        root.setAttribute("data-theme", readThemePref());
-      }
+      // Default look is light. Touch nothing unless a skin (or Dark) was actually applied, so the first
+      // render before the session is read cannot flash a dark reader to light and back.
+      const had = root.hasAttribute("data-skin") || appliedPlain;
+      appliedPlain = false;
+      clearSkin();
+      if (had) root.setAttribute("data-theme", "light");
       return;
     }
 
-    let link = document.getElementById(FONT_LINK_ID) as HTMLLinkElement | null;
-    if (!link) {
-      link = document.createElement("link");
-      link.id = FONT_LINK_ID;
-      link.rel = "stylesheet";
-      document.head.appendChild(link);
+    appliedPlain = !!skin.plain;
+    if (skin.plain) {
+      clearSkin();
+    } else {
+      let link = document.getElementById(FONT_LINK_ID) as HTMLLinkElement | null;
+      if (!link) {
+        link = document.createElement("link");
+        link.id = FONT_LINK_ID;
+        link.rel = "stylesheet";
+        document.head.appendChild(link);
+      }
+      link.href = "/fonts/skins.css";
+      mountDefs();
+      root.setAttribute("data-skin", skin.id);
     }
-    link.href = "/fonts/skins.css";
-
-    root.setAttribute("data-skin", skin.id);
     const pin = () => {
       if (root.getAttribute("data-theme") !== skin.mode) root.setAttribute("data-theme", skin.mode);
     };
     pin();
-    // ThemeProvider rewrites data-theme whenever the reader flips light/dark; keep the skin's mode.
     const mo = new MutationObserver(pin);
     mo.observe(root, { attributes: true, attributeFilter: ["data-theme"] });
     return () => mo.disconnect();

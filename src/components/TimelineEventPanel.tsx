@@ -1,8 +1,13 @@
 import type { TimelineEvent, TimelineDateCertainty } from "../data/types";
+import ArticleBodyGate from "./ArticleBodyGate";
+import { bundleHashOf, useArticleBody } from "../lib/articleBodies";
+import { mergeBody } from "../lib/articleBodySpec";
 import { timelineEvents } from "../data/timelineEvents";
+import { DigDeeper, Snapshot } from "./ArticleSections";
 import LinkedVerseText from "./LinkedVerseText";
 import ArticleHeader from "./ArticleHeader";
 import { ArticleReadCheck, ArticleReadToggle } from "./ArticleReadToggle";
+import YoungEarthDateNote from "./YoungEarthDateNote";
 
 interface TimelineEventPanelProps {
   event: TimelineEvent | null;
@@ -60,7 +65,7 @@ const CERTAINTY_BADGES: Record<TimelineDateCertainty, string | null> = {
 };
 
 export default function TimelineEventPanel({
-  event,
+  event: headerTimelineEvent,
   onBack,
   onClose,
   onSelectVerse,
@@ -72,6 +77,10 @@ export default function TimelineEventPanel({
   expand,
   style,
 }: TimelineEventPanelProps) {
+  // The bundle holds only the header (lib/articleBodySpec.ts); the body is fetched, entitlement-checked,
+  // from get_article_body() (sql/061). Called before the early return: hooks run on every render.
+  const bodyState = useArticleBody("event", headerTimelineEvent?.id, bundleHashOf(headerTimelineEvent));
+  const event = headerTimelineEvent && bodyState.status === "ready" ? mergeBody(headerTimelineEvent, bodyState.body) : headerTimelineEvent;
   if (!event) return null;
 
   const certaintyBadge = CERTAINTY_BADGES[event.dateCertainty];
@@ -83,6 +92,8 @@ export default function TimelineEventPanel({
   const hasReferences = (event.scriptureRefs?.length ?? 0) > 0 || (event.externalRefs?.length ?? 0) > 0;
   // Empty for the overwhelming majority of events — only a spanning entry has members.
   const collapsedMembers = collapsedMembersOf(event.id);
+  const memberSummaries = bodyState.status === "ready" ? (bodyState.body.__extras?.memberSummaries ?? {}) : {};
+  const hasBody = paragraphs.length > 0 || collapsedMembers.length > 0 || Boolean(event.datingNotes);
   /** Shared by every LinkedVerseText below — the same auto-link mechanism the other detail panels
    * use, so people/places/topics/events mentioned in the text link automatically. */
   const linkHandlers = {
@@ -102,51 +113,63 @@ export default function TimelineEventPanel({
         <span>{event.dateLabel}</span>
         {certaintyBadge && <span className="person-tier-tag">{certaintyBadge}</span>}
       </p>
-      <p className="person-summary">{event.summary}</p>
+      {event.youngEarthDate && <YoungEarthDateNote onSelectTopic={onSelectTopic} />}
+      {/* Everything from here down is the article body: members only (sql/061). */}
+      <ArticleBodyGate state={bodyState}>
+        {() => (
+          <>
+      <Snapshot>
+        <p className="person-summary">{event.summary}</p>
+      </Snapshot>
 
-      <div className="history-section">
-        <div className="history-field">
-          {paragraphs.map((paragraph, pi) => (
-            <p key={pi}>
-              <LinkedVerseText text={paragraph} {...linkHandlers} />
-            </p>
-          ))}
-        </div>
-
-        {/* The index of everything this entry stands in for. Each row opens that event's own full
-            article through the same onSelectTimelineEvent the auto-linked mentions in the prose
-            above use, so the caller's existing back trail (goBackInDetails in the Details column,
-            the overlay's own Back inside Timeline mode) carries the reader home unchanged. */}
-        {collapsedMembers.length > 0 && (
-          <div className="history-field">
-            <h4>Events included in this entry</h4>
-            <ul>
-              {collapsedMembers.map((member) => (
-                <li key={member.id}>
-                  <button
-                    type="button"
-                    className="verse-location-link"
-                    onClick={() => onSelectTimelineEvent(member.id)}
-                  >
-                    {member.title}
-                  </button>{" "}
-                  <span className="ruler-period">{member.dateLabel}</span>
-                  <p>{member.summary}</p>
-                </li>
+      {hasBody && (
+        <DigDeeper>
+          <div className="history-section">
+            <div className="history-field">
+              {paragraphs.map((paragraph, pi) => (
+                <p key={pi}>
+                  <LinkedVerseText text={paragraph} {...linkHandlers} />
+                </p>
               ))}
-            </ul>
-          </div>
-        )}
+            </div>
 
-        {event.datingNotes && (
-          <div className="history-field">
-            <h4>Dating</h4>
-            <p>
-              <LinkedVerseText text={event.datingNotes} {...linkHandlers} />
-            </p>
+            {/* The index of everything this entry stands in for. Each row opens that event's own full
+                article through the same onSelectTimelineEvent the auto-linked mentions in the prose
+                above use, so the caller's existing back trail (goBackInDetails in the Details column,
+                the overlay's own Back inside Timeline mode) carries the reader home unchanged. */}
+            {collapsedMembers.length > 0 && (
+              <div className="history-field">
+                <h5>Events included in this entry</h5>
+                <ul>
+                  {collapsedMembers.map((member) => (
+                    <li key={member.id}>
+                      <button
+                        type="button"
+                        className="verse-location-link"
+                        onClick={() => onSelectTimelineEvent(member.id)}
+                      >
+                        {member.title}
+                      </button>{" "}
+                      <span className="ruler-period">{member.dateLabel}</span>
+                      {/* Members' summaries are body text: they arrive inside this entry's body (articleBodySpec BodyExtras). */}
+                      <p>{memberSummaries[member.id] ?? ""}</p>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+
+            {event.datingNotes && (
+              <div className="history-field">
+                <h5>Dating</h5>
+                <p>
+                  <LinkedVerseText text={event.datingNotes} {...linkHandlers} />
+                </p>
+              </div>
+            )}
           </div>
-        )}
-      </div>
+        </DigDeeper>
+      )}
 
       {hasReferences && (
         <div className="sources-section">
@@ -199,6 +222,9 @@ export default function TimelineEventPanel({
         </div>
       )}
       <ArticleReadToggle kind="event" id={event.id} />
+          </>
+        )}
+      </ArticleBodyGate>
     </div>
   );
 }

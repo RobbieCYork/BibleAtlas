@@ -1,5 +1,9 @@
 import type { Person } from "../data/types";
+import ArticleBodyGate from "./ArticleBodyGate";
+import { bundleHashOf, useArticleBody } from "../lib/articleBodies";
+import { mergeBody } from "../lib/articleBodySpec";
 import VerseList from "./VerseList";
+import { DigDeeper, Snapshot } from "./ArticleSections";
 import LinkedVerseText from "./LinkedVerseText";
 import ReflectionPrompt from "./ReflectionPrompt";
 import ShareCardButton from "./ShareCardButton";
@@ -7,9 +11,11 @@ import ProfileAudioPlayer from "./ProfileAudioPlayer";
 import PronunciationAudioButton from "./PronunciationAudioButton";
 import ArticleHeader from "./ArticleHeader";
 import Icon from "./Icon";
-import { personImages } from "../data/personImages";
+import { likenessImage } from "../data/personLikeness";
+import { showsHistoricalEvidence } from "../data/personEvidence";
 import { personCardSpec, shareFilename } from "../lib/shareCard";
 import { ArticleReadCheck, ArticleReadToggle } from "./ArticleReadToggle";
+import YoungEarthDateNote from "./YoungEarthDateNote";
 
 interface PersonPanelProps {
   person: Person | null;
@@ -43,7 +49,7 @@ const LIFESPAN_CERTAINTY_BADGES: Record<NonNullable<Person["lifespanCertainty"]>
 };
 
 export default function PersonPanel({
-  person,
+  person: headerPerson,
   onBack,
   onClose,
   onSelectVerse,
@@ -55,43 +61,27 @@ export default function PersonPanel({
   expand,
   style,
 }: PersonPanelProps) {
+  // The bundle holds only the header (lib/articleBodySpec.ts); the body is fetched, entitlement-checked,
+  // from get_article_body() (sql/061). Called before the early return: hooks run on every render.
+  const bodyState = useArticleBody("person", headerPerson?.id, bundleHashOf(headerPerson));
+  const person = headerPerson && bodyState.status === "ready" ? mergeBody(headerPerson, bodyState.body) : headerPerson;
   if (!person) return null;
 
-  const personImage = personImages[person.id];
-  // width/height are the real pixel size of the self-hosted file. <= 1.15 reads as portrait/square.
-  const imageBeside = personImage ? personImage.width / personImage.height <= 1.15 : false;
-  const personFigure = personImage ? (
-    <figure
-      className={`person-figure ${imageBeside ? "person-figure--beside" : "person-figure--wide"}`}
-      style={
-        {
-          "--img-ratio": personImage.width / personImage.height,
-          "--img-native": `${personImage.width}px`,
-        } as React.CSSProperties
-      }
-    >
-      <img
-        src={personImage.src}
-        alt={personImage.alt}
-        width={personImage.width}
-        height={personImage.height}
-        loading="lazy"
-        decoding="async"
-      />
-      <figcaption>
-        {personImage.caption}{" "}
-        <a href={personImage.sourceUrl} target="_blank" rel="noopener noreferrer">
-          {personImage.credit}
-        </a>
-      </figcaption>
-    </figure>
-  ) : null;
+  // Only a real likeness is ever shown (data/personLikeness.ts).
+  const likeness = likenessImage(person.id);
   const lifespanBadge = person.lifespanCertainty ? LIFESPAN_CERTAINTY_BADGES[person.lifespanCertainty] : null;
   // `kind` is optional and absent means "biblical" — every person carried over from the original
   // Atlas dataset has no `kind` at all. Asking whether the figure IS biblical rather than which
   // non-biblical kind they are keeps "church" and "world" (and anything added later) on the same
   // side of the one distinction the panel actually makes.
   const isBiblical = (person.kind ?? "biblical") === "biblical";
+  const hasBody = Boolean(
+    person.lifeStory.length ||
+      person.occupation ||
+      person.placesLived ||
+      person.controversies?.length ||
+      person.lifespanDatingNotes
+  );
 
   return (
     <div className={`location-panel person-panel ${expand ? "panel-expand" : ""}`} style={expand ? undefined : style}>
@@ -116,18 +106,17 @@ export default function PersonPanel({
           {lifespanBadge && <span className="person-tier-tag">{lifespanBadge}</span>}
         </p>
       )}
+      {person.lifespanLabel && person.youngEarthDate && <YoungEarthDateNote onSelectTopic={onSelectTopic} />}
       {person.alternateNames && person.alternateNames.length > 0 && (
         <p className="alt-names">Also called: {person.alternateNames.join(", ")}</p>
       )}
-      {/* The picture sits beside the summary when it is portrait/square (the summary wraps around
-          it, so a tall icon no longer leaves a dead strip) and below the summary when it is
-          landscape (a wide scene would crush the text column). Chosen from the image's own
-          dimensions, never per person. */}
-      <div className="person-lead">
-        {personImage && imageBeside && personFigure}
+      {/* Everything from here down is the article body: members only (sql/061). */}
+      <ArticleBodyGate state={bodyState}>
+        {() => (
+          <>
+      <Snapshot>
         <p className="person-summary">{person.summary}</p>
-        {personImage && !imageBeside && personFigure}
-      </div>
+      </Snapshot>
 
       <ProfileAudioPlayer kind="person" id={person.id} />
 
@@ -158,56 +147,15 @@ export default function PersonPanel({
         />
       )}
 
-      <div className="history-section">
-        <div className="history-field">
-          <h4>Life &amp; Accomplishments</h4>
-          {person.lifeStory.map((paragraph, i) => (
-            <p key={i}>
-              <LinkedVerseText
-                text={paragraph}
-                onSelectLocation={onSelectLocation}
-                onSelectPoi={onSelectPoi}
-                onSelectPerson={onSelectPerson}
-                onSelectTopic={onSelectTopic}
-                onSelectVerse={onSelectVerse}
-                excludeId={person.id}
-              />
-            </p>
-          ))}
-        </div>
-
-        {person.occupation && (
-          <div className="history-field">
-            <h4>Occupation</h4>
-            <p>{person.occupation}</p>
-          </div>
-        )}
-
-        {person.placesLived && (
-          <div className="history-field">
-            <h4>Where They Lived</h4>
-            <p>
-              <LinkedVerseText
-                text={person.placesLived}
-                onSelectLocation={onSelectLocation}
-                onSelectPoi={onSelectPoi}
-                onSelectPerson={onSelectPerson}
-                onSelectTopic={onSelectTopic}
-                onSelectVerse={onSelectVerse}
-                excludeId={person.id}
-              />
-            </p>
-          </div>
-        )}
-
-        {person.controversies && person.controversies.length > 0 && (
-          <div className="history-field">
-            <h4>Controversies &amp; Debates</h4>
-            <ul>
-              {person.controversies.map((c, i) => (
-                <li key={i}>
+      {hasBody && (
+        <DigDeeper>
+          <div className="history-section">
+            <div className="history-field">
+              <h5>Life &amp; Accomplishments</h5>
+              {person.lifeStory.map((paragraph, i) => (
+                <p key={i}>
                   <LinkedVerseText
-                    text={c}
+                    text={paragraph}
                     onSelectLocation={onSelectLocation}
                     onSelectPoi={onSelectPoi}
                     onSelectPerson={onSelectPerson}
@@ -215,87 +163,162 @@ export default function PersonPanel({
                     onSelectVerse={onSelectVerse}
                     excludeId={person.id}
                   />
-                </li>
+                </p>
               ))}
-            </ul>
-          </div>
-        )}
+            </div>
 
-        {person.lifespanDatingNotes && (
-          <div className="history-field">
-            <h4>Dating</h4>
-            <p>
-              <LinkedVerseText
-                text={person.lifespanDatingNotes}
-                onSelectLocation={onSelectLocation}
-                onSelectPoi={onSelectPoi}
-                onSelectPerson={onSelectPerson}
-                onSelectTopic={onSelectTopic}
-                onSelectVerse={onSelectVerse}
-                excludeId={person.id}
-              />
-            </p>
-          </div>
-        )}
-      </div>
+            {person.occupation && (
+              <div className="history-field">
+                <h5>Occupation</h5>
+                <p>{person.occupation}</p>
+              </div>
+            )}
 
-      {/* For biblical figures the question is what survives *outside* the Bible; for anyone not
+            {person.placesLived && (
+              <div className="history-field">
+                <h5>Where They Lived</h5>
+                <p>
+                  <LinkedVerseText
+                    text={person.placesLived}
+                    onSelectLocation={onSelectLocation}
+                    onSelectPoi={onSelectPoi}
+                    onSelectPerson={onSelectPerson}
+                    onSelectTopic={onSelectTopic}
+                    onSelectVerse={onSelectVerse}
+                    excludeId={person.id}
+                  />
+                </p>
+              </div>
+            )}
+
+            {person.controversies && person.controversies.length > 0 && (
+              <div className="history-field">
+                <h5>Controversies &amp; Debates</h5>
+                <ul>
+                  {person.controversies.map((c, i) => (
+                    <li key={i}>
+                      <LinkedVerseText
+                        text={c}
+                        onSelectLocation={onSelectLocation}
+                        onSelectPoi={onSelectPoi}
+                        onSelectPerson={onSelectPerson}
+                        onSelectTopic={onSelectTopic}
+                        onSelectVerse={onSelectVerse}
+                        excludeId={person.id}
+                      />
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+
+            {person.lifespanDatingNotes && (
+              <div className="history-field">
+                <h5>Dating</h5>
+                <p>
+                  <LinkedVerseText
+                    text={person.lifespanDatingNotes}
+                    onSelectLocation={onSelectLocation}
+                    onSelectPoi={onSelectPoi}
+                    onSelectPerson={onSelectPerson}
+                    onSelectTopic={onSelectTopic}
+                    onSelectVerse={onSelectVerse}
+                    excludeId={person.id}
+                  />
+                </p>
+              </div>
+            )}
+          </div>
+        </DigDeeper>
+      )}
+
+      {/* Below Dig Deeper, the width of the article. The file's own pixel size and a height limit cap
+          it (App.css, .person-likeness), so it is never stretched past what it holds, never cropped,
+          and the box is reserved before it loads. */}
+      {likeness && (
+        <figure
+          className="person-likeness"
+          style={
+            {
+              "--img-ratio": likeness.width / likeness.height,
+              "--img-native": `${likeness.width}px`,
+            } as React.CSSProperties
+          }
+        >
+          <img
+            src={likeness.src}
+            alt={likeness.alt}
+            width={likeness.width}
+            height={likeness.height}
+            loading="lazy"
+            decoding="async"
+          />
+          <figcaption>
+            {likeness.caption}{" "}
+            <a href={likeness.sourceUrl} target="_blank" rel="noopener noreferrer">
+              {likeness.credit}
+            </a>
+          </figcaption>
+        </figure>
+      )}
+
+      {/* Whether there is a section at all is decided in one place, data/personEvidence.ts: never for
+          a modern person, and never for a record with nothing of its own to say.
+
+          For biblical figures the question is what survives *outside* the Bible; for anyone not
           named in Scripture — a church-history figure (kind: "church"), or a secular one from the
           surrounding world (kind: "world") — there is no biblical record to be "extra" to, so the
           same section is titled plainly. The test is deliberately "is this figure biblical", not
           "is this figure church": `kind` is optional and absent means biblical, and any further
           non-biblical kind should fall on the plain side without another edit here. */}
-      <div className="extra-biblical-section">
-        <h4>{isBiblical ? "Extra-Biblical Evidence" : "Historical Evidence"}</h4>
-        {person.extraBiblicalReferences && person.extraBiblicalReferences.length > 0 ? (
-          <ul className="extra-biblical-list">
-            {person.extraBiblicalReferences.map((ref, i) => (
-              <li key={i} className="extra-biblical-item">
-                {/* The source line and summary name the actual finds — "The Pilate Stone", "The Tel
-                    Dan Stele" — which now have articles of their own, so they run through the
-                    auto-linker like every other prose field. `citation` deliberately does not: it is
-                    a book/chapter/section reference ("18.5.2"), not prose, and the linker would read
-                    its digits as a Bible verse. */}
-                <p className="extra-biblical-source">
-                  <LinkedVerseText
-                    text={ref.source}
-                    onSelectLocation={onSelectLocation}
-                    onSelectPoi={onSelectPoi}
-                    onSelectPerson={onSelectPerson}
-                    onSelectTopic={onSelectTopic}
-                    excludeId={person.id}
-                  />{" "}
-                  <span className="extra-biblical-citation">({ref.citation})</span>
-                  {ref.url && (
-                    <a href={ref.url} target="_blank" rel="noopener noreferrer" className="extra-biblical-link">
-                      Read the source ↗
-                    </a>
-                  )}
-                </p>
-                <p className="extra-biblical-summary">
-                  <LinkedVerseText
-                    text={ref.summary}
-                    onSelectLocation={onSelectLocation}
-                    onSelectPoi={onSelectPoi}
-                    onSelectPerson={onSelectPerson}
-                    onSelectTopic={onSelectTopic}
-                    onSelectVerse={onSelectVerse}
-                    excludeId={person.id}
-                  />
-                </p>
-                <p className="extra-biblical-reliability">{ref.reliability}</p>
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <p className="extra-biblical-none">
-            {person.noExtraBiblicalRecordNote ??
-              (isBiblical
-                ? "No known extra-biblical historical record of this person survives — what we know comes from the Bible text alone."
-                : "No detailed contemporary record of this person survives — what we know comes from later accounts.")}
-          </p>
-        )}
-      </div>
+      {showsHistoricalEvidence(person) && (
+        <div className="extra-biblical-section">
+          <h4>{isBiblical ? "Extra-Biblical Evidence" : "Historical Evidence"}</h4>
+          {person.extraBiblicalReferences && person.extraBiblicalReferences.length > 0 ? (
+            <ul className="extra-biblical-list">
+              {person.extraBiblicalReferences.map((ref, i) => (
+                <li key={i} className="extra-biblical-item">
+                  {/* The source line and summary name the actual finds — "The Pilate Stone", "The Tel
+                      Dan Stele" — which now have articles of their own, so they run through the
+                      auto-linker like every other prose field. `citation` deliberately does not: it is
+                      a book/chapter/section reference ("18.5.2"), not prose, and the linker would read
+                      its digits as a Bible verse. */}
+                  <p className="extra-biblical-source">
+                    <LinkedVerseText
+                      text={ref.source}
+                      onSelectLocation={onSelectLocation}
+                      onSelectPoi={onSelectPoi}
+                      onSelectPerson={onSelectPerson}
+                      onSelectTopic={onSelectTopic}
+                      excludeId={person.id}
+                    />{" "}
+                    <span className="extra-biblical-citation">({ref.citation})</span>
+                    {ref.url && (
+                      <a href={ref.url} target="_blank" rel="noopener noreferrer" className="extra-biblical-link">
+                        Read the source ↗
+                      </a>
+                    )}
+                  </p>
+                  <p className="extra-biblical-summary">
+                    <LinkedVerseText
+                      text={ref.summary}
+                      onSelectLocation={onSelectLocation}
+                      onSelectPoi={onSelectPoi}
+                      onSelectPerson={onSelectPerson}
+                      onSelectTopic={onSelectTopic}
+                      onSelectVerse={onSelectVerse}
+                      excludeId={person.id}
+                    />
+                  </p>
+                  <p className="extra-biblical-reliability">{ref.reliability}</p>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="extra-biblical-none">{person.noExtraBiblicalRecordNote}</p>
+          )}
+        </div>
+      )}
 
       {person.sources && person.sources.length > 0 && (
         <div className="sources-section">
@@ -315,6 +338,9 @@ export default function PersonPanel({
         </div>
       )}
       <ArticleReadToggle kind="person" id={person.id} />
+          </>
+        )}
+      </ArticleBodyGate>
     </div>
   );
 }

@@ -12,6 +12,9 @@ interface LayerControlsProps {
   /** Start collapsed — the expanded checklist covers a fair chunk of the bottom-left map (and any
    * pins/labels under it), so both mobile and desktop now open with just the pill. */
   defaultMinimized?: boolean;
+  /** The walk in season right now, offered as the first row (null out of season or while it is
+   * open). This is the way back to a walk for anyone who answered its invitation "later" or "never". */
+  seasonalWalk?: { title: string; emoji: string; onOpen: () => void } | null;
 }
 
 type LayerCategory = "roads" | "places" | "regions" | "boundaries";
@@ -106,6 +109,7 @@ export default function LayerControls({
   locationsVisible,
   onToggleLocations,
   defaultMinimized = false,
+  seasonalWalk = null,
 }: LayerControlsProps) {
   const [groups, setGroups] = useState<Record<LayerCategory, string[]>>(EMPTY_GROUPS);
   const [visible, setVisible] = useState<Record<LayerCategory, boolean>>(DEFAULT_VISIBLE);
@@ -181,6 +185,22 @@ export default function LayerControls({
       </div>
       {!minimized && (
         <>
+          {seasonalWalk && (
+            <button
+              type="button"
+              className="layer-walk-start"
+              onClick={() => {
+                // Fold Options away so it does not sit over the walk's first stops.
+                setMinimized(true);
+                seasonalWalk.onOpen();
+              }}
+            >
+              <span aria-hidden="true">{seasonalWalk.emoji}</span>
+              <span>
+                Seasonal walk: <strong>{seasonalWalk.title}</strong>
+              </span>
+            </button>
+          )}
           {CATEGORY_ORDER.every((category) => groups[category].length === 0) && (
             <p className="layer-controls-loading">Loading map layers…</p>
           )}

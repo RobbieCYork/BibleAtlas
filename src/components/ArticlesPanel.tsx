@@ -15,7 +15,16 @@ import type { Location, Person, PointOfInterest, Topic, TimelineEvent } from "..
  * Without this, adding archaeology to the app produces a single 200-plus-entry alphabetical Topics
  * list in which "Amarna Letters" sits between "Angels" and "Assyrians" — which would be the
  * reader's first impression of the whole section, and a worse app than the one we started with. */
-type ShelfKey = "location" | "poi" | "person" | "topic" | "discovery" | "manuscript" | "timelineEvent";
+type ShelfKey =
+  | "location"
+  | "poi"
+  | "person"
+  | "topic"
+  | "discovery"
+  | "manuscript"
+  | "worldReligion"
+  | "christianTradition"
+  | "timelineEvent";
 
 /** The category rows the panel actually shows, each opening its own page. Usually one per shelf —
  * but Archaeology is ONE row holding two shelves, because there is now one Archaeology entry in the menu (PanelMenu's
@@ -24,7 +33,7 @@ type ShelfKey = "location" | "poi" | "person" | "topic" | "discovery" | "manuscr
  * here, with Discoveries and Manuscripts kept as labelled shelves on its page — so the split that
  * stops a stele and a codex sharing an alphabetical list survives intact, and the reader is still
  * two taps from any record rather than three. */
-type SectionKey = "location" | "poi" | "person" | "topic" | "archaeology" | "timelineEvent";
+export type SectionKey = "location" | "poi" | "person" | "topic" | "archaeology" | "beliefs" | "timelineEvent";
 
 interface ArticlesPanelProps {
   locations: Location[];
@@ -46,6 +55,8 @@ interface ArticlesPanelProps {
    * replay an old request. */
   openSection?: SectionKey;
   openSectionNonce?: number;
+  /** Bumped when the reader taps the Articles tab/menu row: back to the category list, search cleared. */
+  homeNonce?: number;
   onOpenedSection?: () => void;
   expand?: boolean;
   style?: React.CSSProperties;
@@ -62,7 +73,7 @@ interface ArticlesPanelProps {
  * nothing. An empty shelf renders no heading, and a section whose shelves are all empty does not
  * render at all (see below), so a section can be named here before there is anything in
  * it. */
-const SECTIONS: {
+export const SECTIONS: {
   key: SectionKey;
   label: string;
   icon: IconName;
@@ -86,6 +97,18 @@ const SECTIONS: {
       { key: "manuscript", label: "Manuscripts", icon: "manuscript" },
     ],
   },
+  // Religions and Denominations: one row, two labelled shelves, on the Archaeology pattern. Its
+  // records are Topic-shaped (src/data/beliefs/index.ts) but are never in topics.ts, so they never
+  // reach the name auto-linker.
+  {
+    key: "beliefs",
+    label: "Religions and Denominations",
+    icon: "globe",
+    shelves: [
+      { key: "worldReligion", label: "World Religions and Worldviews", icon: "globe" },
+      { key: "christianTradition", label: "Christian Traditions and Denominations", icon: "church" },
+    ],
+  },
   {
     key: "timelineEvent",
     label: "Timeline Events",
@@ -105,6 +128,8 @@ const SHELF_FOR_TOPIC: Record<Topic["category"], ShelfKey> = {
   concept: "topic",
   discovery: "discovery",
   manuscript: "manuscript",
+  "world-religion": "worldReligion",
+  "christian-tradition": "christianTradition",
 };
 
 export default function ArticlesPanel({
@@ -120,6 +145,7 @@ export default function ArticlesPanel({
   onSelectTimelineEvent,
   openSection,
   openSectionNonce,
+  homeNonce,
   onOpenedSection,
   expand,
   style,
@@ -149,6 +175,14 @@ export default function ArticlesPanel({
     sectionRefs.current[returnFocusRef.current]?.focus({ preventScroll: true });
     returnFocusRef.current = null;
   }, [page]);
+
+  const prevHomeNonce = useRef(homeNonce);
+  useEffect(() => {
+    if (homeNonce === prevHomeNonce.current) return;
+    prevHomeNonce.current = homeNonce;
+    setQuery("");
+    setPage(null);
+  }, [homeNonce]);
 
   // Arriving from a menu entry: clear whatever search text was left in the box, and open that
   // category's page.
@@ -207,6 +241,8 @@ export default function ArticlesPanel({
       topic: topicsIn("topic"),
       discovery: topicsIn("discovery"),
       manuscript: topicsIn("manuscript"),
+      worldReligion: topicsIn("worldReligion"),
+      christianTradition: topicsIn("christianTradition"),
       timelineEvent: timelineEvents
         .map((e) => ({
           kind: "timelineEvent" as const,
@@ -258,6 +294,8 @@ export default function ArticlesPanel({
     <div
       className={`articles-panel ${expand ? "panel-expand" : ""} ${hidden ? "bible-panel-hidden" : ""}`}
       style={expand ? undefined : style}
+      // The picture behind the Articles home (pageBackgrounds.css); category pages stay plain.
+      data-page-bg={page ? undefined : "articles"}
     >
       {page && openedSection ? (
         <ArticleCategoryPage

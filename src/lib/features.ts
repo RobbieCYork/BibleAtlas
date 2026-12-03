@@ -42,25 +42,30 @@ import { supabase } from "./supabase";
 /* ============================================================================
  * SOCIAL CONNECTIONS — Friends, Groups, Messages (and the Church tab that lives beside them)
  * ----------------------------------------------------------------------------
- * ONE code-level switch, deliberately NOT a feature_release row: there is no database change, no
- * migration and nothing to apply to production. Robbie, 2026-11-15: remove Friends, Groups and
- * Messages for everyone, owner included, in Live AND Test view, but keep all the code; "not going to
- * build it out right this moment".
+ * ONE code-level switch, deliberately NOT a feature_release row. Robbie, 2026-11-15: remove Friends,
+ * Groups and Messages for everyone, owner included, in Live AND Test view, but keep all the code; "not
+ * going to build it out right this moment". Robbie, 2026-11-28: switch them back on.
  *
- *   false (today): every entry point is gone, and none of the feature's side effects run — no
+ * 🚨 Do not ship `true` to a database without sql/056 applied. Before 056, add_group_member() and
+ * create_group() put ANY account id into a group with no friendship or block check — a block did not
+ * stop someone forcing the person who blocked them into a group they named, again and again.
+ *
+ *   false:         every entry point is gone, and none of the feature's side effects run — no
  *                  Social panel, no Friends/Groups/Messages links, no Message button on a profile,
  *                  no friend-request/message toasts, badges or unread counts, no Realtime
  *                  subscriptions or count queries, no "?invite=" / "?joinGroup=" / "?joinChurch="
  *                  handling (those query strings are simply stripped), no header people-search
  *                  (its only job was finding people to open in the Friends profile view).
- *   true:          everything returns exactly as it was. Flip this one constant and rebuild.
+ *   true (today):  everything returns exactly as it was, plus "Add member" on a group refuses anyone
+ *                  who is not your friend (sql/056; GroupsPanel says why). When flipping, also revisit
+ *                  data/legalDocuments.ts (Terms §3/§5, Privacy §1/§2/§4/§8) and the welcome tour.
  *
  * The friends / messages / group tables and every row in them are untouched either way. Posts,
  * Newsfeed, notes, the prayer list, My Profile, account deletion and the Admin Console do not depend
  * on this switch. (Newsfeed still reads the accepted friend rows it always has, so existing friends'
  * public posts keep showing there; that is Posts, not Friends.)
  * ========================================================================== */
-export const SOCIAL_CONNECTIONS_ENABLED = false;
+export const SOCIAL_CONNECTIONS_ENABLED = true;
 
 /** Archaeology's row in the two hamburger menus (MobileNavMenu on a phone, PanelMenu's "Go to" group on
  * desktop). Robbie, 2026-11-15: hide it. HIDE ONLY — the Archaeology screen, its data, `openArchaeology`
@@ -76,6 +81,14 @@ export const ARCHAEOLOGY_MENU_ROW_VISIBLE = false;
  * calls or plan.* analytics events run. Flip to true to bring it all back. */
 export const READING_PLANS_ENABLED = false;
 
+/** Custom Map builder on the map page (components/customMap). Robbie, 2026-11-27: the "Create custom
+ * map" button will be visible to anyone and will be a paid feature, but payments are not switched on.
+ * While false only the owner in Test view sees it — lib/customMapAccess.ts is the one check that
+ * reads this, and is where a paid entitlement goes. A code switch rather than a feature_release row
+ * because a key with no row is treated as Live (see FAILURE MODES above), so a row-less flag would
+ * show the button to everyone until a migration ran. */
+export const CUSTOM_MAP_FOR_EVERYONE = false;
+
 export type FeatureKey =
   | "prayer_list"
   | "sermon_notes"
@@ -85,16 +98,22 @@ export type FeatureKey =
   | "library_articles"
   | "account_deletion"
   | "avatars"
+  | "google_signin"
   | GameFeatureKey;
 
 /** One per game in Game Center (components/GameCenter.tsx's GAMES — each entry names its key).
- * Children of `games_trivia`: see PARENT below and decide(). Added by sql/040. */
+ * Children of `games_trivia`: see PARENT below and decide(). The first five rows are added by
+ * sql/040, the later ones by sql/053. Until a game's row exists it is
+ * treated as Live (see `present` below), so a new game ships visible to readers with no migration;
+ * the row is only what lets the owner move it to Testing. */
 export type GameFeatureKey =
   | "game_bible_trivia"
   | "game_saving_peter"
   | "game_fill_blank"
   | "game_memorization"
-  | "game_chronology";
+  | "game_chronology"
+  | "game_daily_name"
+  | "game_twenty_questions";
 
 /** Display order and copy for the owner's Features list. `where` names the entry points that the
  * flag actually hides, so the owner knows what flipping it does — and what it does not. */
@@ -120,16 +139,24 @@ export const FEATURES: ReadonlyArray<FeatureDef> = [
     key: "library_articles",
     label: "Library & Articles",
     where:
-      "Articles and Archaeology in the menus and the mobile tab bar. Links in Bible text and map pins still open an article. The public /library pages are static and are not affected.",
+      "Articles and Archaeology in the menus and the mobile tab bar. Links in Bible text and map pins still open an article. The library requires sign-in.",
   },
-  { key: "account_deletion", label: "Account deletion", where: "Delete Account on My Profile (also refused by the server once the Edge Function is redeployed)." },
+  { key: "account_deletion", label: "Account deletion", where: "Delete My Account in Settings (also refused by the server once the Edge Function is redeployed)." },
   { key: "avatars", label: "Profile photos", where: "Change Photo when editing My Profile. Existing photos still display." },
+  {
+    key: "google_signin",
+    label: "Google sign-in",
+    where:
+      "The Continue with Google button on the sign-in card. Unlike the others, Testing hides it from everyone, owner and Test view included, and a missing row also means hidden (sql/063 adds the row).",
+  },
   // The individual games — children of games_trivia, in Game Center's own order.
   { key: "game_bible_trivia", label: "Bible Trivia", where: GAME_WHERE("Bible Trivia") + " Covers solo and multiplayer.", parent: "games_trivia" },
+  { key: "game_daily_name", label: "Daily Name", where: GAME_WHERE("Daily Name"), parent: "games_trivia" },
   { key: "game_saving_peter", label: "Saving Peter", where: GAME_WHERE("Saving Peter") + " Covers solo and multiplayer.", parent: "games_trivia" },
   { key: "game_fill_blank", label: "Fill in the Blank", where: GAME_WHERE("Fill in the Blank"), parent: "games_trivia" },
   { key: "game_memorization", label: "Scripture Memorization Challenge", where: GAME_WHERE("Scripture Memorization Challenge"), parent: "games_trivia" },
   { key: "game_chronology", label: "Chronology", where: GAME_WHERE("Chronology"), parent: "games_trivia" },
+  { key: "game_twenty_questions", label: "20 Questions", where: GAME_WHERE("20 Questions"), parent: "games_trivia" },
 ];
 
 /** child -> parent, built from FEATURES so there is one list to keep in step. */
@@ -141,7 +168,13 @@ const FEATURE_KEYS = FEATURES.map((f) => f.key);
 
 type LiveMap = Record<FeatureKey, boolean>;
 
-const ALL_LIVE: LiveMap = Object.fromEntries(FEATURE_KEYS.map((k) => [k, true])) as LiveMap;
+/** Keys that default to Testing (hidden), not Live, whenever there is no row or no answer: a sign-in
+ * method that is not ready must never appear by default. The button itself (lib/googleSignIn.ts) reads
+ * the row directly and is hidden on anything but live = true; this default only keeps the owner's
+ * Features tab from showing "Live" for a row that does not exist or a load that failed. */
+const DEFAULT_TESTING: ReadonlySet<FeatureKey> = new Set<FeatureKey>(["google_signin"]);
+
+const ALL_LIVE: LiveMap = Object.fromEntries(FEATURE_KEYS.map((k) => [k, !DEFAULT_TESTING.has(k)])) as LiveMap;
 
 interface FeatureState {
   live: LiveMap;
@@ -300,8 +333,14 @@ export async function setFeatureStage(key: FeatureKey, live: boolean): Promise<v
     if (error.code === "42501") throw new Error("Only the owner can change a feature's stage.");
     if (error.code === "PGRST202" || error.code === "42883")
       throw new Error("The feature-stage migration (sql/039) hasn't been applied to this database yet.");
+    if (error.code === "22023" && /unknown feature/.test(error.message) && key === "google_signin")
+      throw new Error("The Google sign-in row (sql/063) hasn't been applied to this database yet.");
     if (error.code === "22023" && /unknown feature/.test(error.message) && PARENT[key])
-      throw new Error("The per-game stages migration (sql/040) hasn't been applied to this database yet.");
+      throw new Error(
+        key === "game_daily_name" || key === "game_twenty_questions"
+          ? "This game's stage row (sql/053) hasn't been applied to this database yet."
+          : "The per-game stages migration (sql/040) hasn't been applied to this database yet."
+      );
     throw new Error(error.message);
   }
   const row = data as { feature?: string; live?: boolean; updated_at?: string | null } | null;

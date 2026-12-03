@@ -1,5 +1,11 @@
 import type { Citation, DiscoveryFacts, ManuscriptFacts, Topic } from "../data/types";
+import ArticleBodyGate from "./ArticleBodyGate";
+import { bundleHashOf, useArticleBody } from "../lib/articleBodies";
+import { mergeBody } from "../lib/articleBodySpec";
+import type { BeliefRecord } from "../data/beliefs/types";
+import { AREA_LABELS, SOURCE_KIND_LABELS, beliefRecords } from "../data/beliefs";
 import VerseList from "./VerseList";
+import { DigDeeper, Snapshot } from "./ArticleSections";
 import LinkedVerseText from "./LinkedVerseText";
 import ReflectionPrompt from "./ReflectionPrompt";
 import ArticleHeader from "./ArticleHeader";
@@ -92,8 +98,51 @@ function FactsBlock({ rows }: { rows: [string, string][] }) {
   );
 }
 
+/** The facts block for a Religions and Denominations article: the same four rows in the same place on
+ * every one. Adherents carries its own source inline, because a number without who counted it and
+ * what they counted is not a fact a reader can use. */
+function BeliefFactsBlock({ b }: { b: BeliefRecord }) {
+  const a = b.adherents;
+  return (
+    <div className="artifact-facts">
+      <div className="artifact-fact">
+        <span className="artifact-fact-label">Founder{b.founding.founderKind === "single" ? "" : "s"}</span>
+        <span className="artifact-fact-value">{b.founding.founders}</span>
+      </div>
+      <div className="artifact-fact">
+        <span className="artifact-fact-label">Founded</span>
+        <span className="artifact-fact-value">
+          {b.founding.date}
+          {b.founding.place ? ` · ${b.founding.place}` : ""}
+          {b.founding.dateNote && <span className="belief-fact-note"> {b.founding.dateNote}</span>}
+        </span>
+      </div>
+      <div className="artifact-fact">
+        <span className="artifact-fact-label">Adherents</span>
+        <span className="artifact-fact-value">
+          {a.figure} ({a.year})
+          <span className="belief-fact-note">
+            {" "}Counts {a.counts}. Source:{" "}
+            <a href={a.source.url} target="_blank" rel="noopener noreferrer">
+              {a.source.label}
+            </a>
+            {a.verified ? "" : " · figure not yet verified"}
+            {a.note ? `. ${a.note}` : ""}
+          </span>
+        </span>
+      </div>
+      <div className="artifact-fact">
+        <span className="artifact-fact-label">Group</span>
+        <span className="artifact-fact-value">
+          {AREA_LABELS[b.area]} · {b.group}
+        </span>
+      </div>
+    </div>
+  );
+}
+
 export default function TopicPanel({
-  topic,
+  topic: headerTopic,
   onBack,
   onClose,
   onSelectVerse,
@@ -105,12 +154,20 @@ export default function TopicPanel({
   expand,
   style,
 }: TopicPanelProps) {
+  // The bundle holds only the header (lib/articleBodySpec.ts); the body is fetched, entitlement-checked,
+  // from get_article_body() (sql/061). Called before the early return: hooks run on every render.
+  const bodyState = useArticleBody("topic", headerTopic?.id, bundleHashOf(headerTopic));
+  const topic = headerTopic && bodyState.status === "ready" ? mergeBody(headerTopic, bodyState.body) : headerTopic;
   if (!topic) return null;
 
   // Pulled out of the JSX so the narrowing survives into the click handler — reading
   // `topic.discovery.findSiteId` inside a callback would need a non-null assertion, and an
   // assertion is exactly the wrong tool for a field whose whole point is that it is optional.
   const d = topic.discovery;
+  const b = topic.belief;
+  const related = b?.relatedIds
+    ?.map((id) => beliefRecords.find((r) => r.id === id))
+    .filter((r): r is BeliefRecord => Boolean(r));
   const findSite =
     d?.findSiteId && d.findSiteKind ? { id: d.findSiteId, kind: d.findSiteKind, label: d.findSite } : null;
 
@@ -120,7 +177,13 @@ export default function TopicPanel({
       {topic.alternateNames && topic.alternateNames.length > 0 && (
         <p className="alt-names">Also called: {topic.alternateNames.join(", ")}</p>
       )}
-      <p className="person-summary">{topic.summary}</p>
+      {/* Everything from here down is the article body: members only (sql/061). */}
+      <ArticleBodyGate state={bodyState}>
+        {() => (
+          <>
+      <Snapshot>
+        <p className="person-summary">{topic.summary}</p>
+      </Snapshot>
       {(topic.discovery?.authenticityDisputed || topic.discovery?.unprovenanced) && (
       <div className="artifact-tags">
         {/* Two warnings, shown up front rather than left to the third section, because they change
@@ -136,6 +199,13 @@ export default function TopicPanel({
       </div>
       )}
 
+      {b?.classificationNote && (
+        // Shown where the reader meets the filing, never buried further down (Robbie, 2026-09-09).
+        <div className="belief-classification" role="note">
+          <strong>About this classification.</strong> {b.classificationNote}
+        </div>
+      )}
+      {b && <BeliefFactsBlock b={b} />}
       {topic.discovery && <FactsBlock rows={discoveryRows(topic.discovery)} />}
       {topic.manuscript && <FactsBlock rows={manuscriptRows(topic.manuscript)} />}
 
@@ -170,26 +240,66 @@ export default function TopicPanel({
         />
       )}
 
-      <div className="history-section">
-        {topic.sections.map((section, si) => (
-          <div className="history-field" key={si}>
-            <h4>{section.heading}</h4>
-            {section.paragraphs.map((paragraph, pi) => (
-              <p key={pi}>
-                <LinkedVerseText
-                  text={paragraph}
-                  onSelectLocation={onSelectLocation}
-                  onSelectPoi={onSelectPoi}
-                  onSelectPerson={onSelectPerson}
-                  onSelectTopic={onSelectTopic}
-                  onSelectVerse={onSelectVerse}
-                  excludeId={topic.id}
-                />
-              </p>
+      {topic.sections.length > 0 && (
+        <DigDeeper>
+          <div className="history-section">
+            {topic.sections.map((section, si) => (
+              <div className="history-field" key={si}>
+                <h5>{section.heading}</h5>
+                {section.paragraphs.map((paragraph, pi) => (
+                  <p key={pi}>
+                    {b?.noBibleLinks ? (
+                      paragraph
+                    ) : (
+                      <LinkedVerseText
+                        text={paragraph}
+                        onSelectLocation={onSelectLocation}
+                        onSelectPoi={onSelectPoi}
+                        onSelectPerson={onSelectPerson}
+                        onSelectTopic={onSelectTopic}
+                        onSelectVerse={onSelectVerse}
+                        excludeId={topic.id}
+                      />
+                    )}
+                  </p>
+                ))}
+              </div>
             ))}
           </div>
-        ))}
-      </div>
+        </DigDeeper>
+      )}
+
+      {related && related.length > 0 && (
+        <div className="sources-section">
+          <h4>Related articles</h4>
+          <ul>
+            {related.map((r) => (
+              <li key={r.id}>
+                <button type="button" className="belief-related-link" onClick={() => onSelectTopic(r.id)}>
+                  {r.name}
+                </button>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+
+      {b && b.sources.length > 0 && (
+        <div className="sources-section">
+          <h4>Sources</h4>
+          <ul>
+            {b.sources.map((src) => (
+              <li key={src.url}>
+                <span className="citation-tier">{SOURCE_KIND_LABELS[src.kind]}</span>{" "}
+                <a href={src.url} target="_blank" rel="noopener noreferrer">
+                  {src.label}
+                </a>
+                {src.note && <span className="citation-detail"> — {src.note}</span>}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
 
       {topic.citations && topic.citations.length > 0 && (
         <div className="sources-section">
@@ -244,6 +354,9 @@ export default function TopicPanel({
         </div>
       )}
       <ArticleReadToggle kind="topic" id={topic.id} />
+          </>
+        )}
+      </ArticleBodyGate>
     </div>
   );
 }

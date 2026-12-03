@@ -1,3 +1,4 @@
+import { lockGamesIfMembersOnly } from "./gamesAccess";
 import { supabase } from "./supabase";
 import { buildSavingPeterRoundIds } from "../data/savingPeterWords";
 
@@ -53,13 +54,15 @@ export async function createSavingPeterRoom(targetScore = 50): Promise<SavingPet
     p_target_score: targetScore,
     p_round_ids: roundIds,
   });
-  if (error) throw error;
+  // A free account while the paywall is ON (sql/061 §8): the Games screen turns into the upgrade prompt.
+  if (error) throw lockGamesIfMembersOnly(error);
   return data as SavingPeterRoom;
 }
 
 export async function joinSavingPeterRoom(code: string): Promise<SavingPeterRoom> {
   const { data, error } = await supabase.rpc("join_saving_peter_room", { p_code: code.trim() });
-  if (error) throw error;
+  // A free account while the paywall is ON (sql/061 §8): the Games screen turns into the upgrade prompt.
+  if (error) throw lockGamesIfMembersOnly(error);
   return data as SavingPeterRoom;
 }
 

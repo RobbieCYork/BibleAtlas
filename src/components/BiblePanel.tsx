@@ -4,6 +4,7 @@ import type { ClippedHighlight } from "./VerseText";
 import TagPicker from "./TagPicker";
 import ReferencePicker from "./ReferencePicker";
 import BookIntroView from "./BookIntroView";
+import FitLabel from "./FitLabel";
 import ReadingPlansView from "./ReadingPlansView";
 import { READING_PLANS_ENABLED } from "../lib/features";
 import { BOOKS } from "../data/bibleBooks";
@@ -26,11 +27,12 @@ import {
   type VerseTag,
   type Profile,
 } from "../lib/supabase";
-import { cacheChapterNotes, recallChapterNotes } from "../lib/offlineNotes";
+import { showSaveFailed } from "../lib/saveFailedNotice";
+import { getCaretRectForTextOffset, getTextOffsetInRoot } from "../lib/domTextOffset";
+import { keepSheetAboveKeyboard, opensOnScreenKeyboard } from "../lib/onScreenKeyboard";
 import { isNetworkError } from "../lib/offlineCache";
 import { offlineNotes, refreshPending, useOfflineSyncedTick } from "../lib/offlineSync";
 import { hapticSelect, hapticSuccess, hapticTap } from "../lib/haptics";
-import { getTextOffsetInRoot } from "../lib/domTextOffset";
 import { setActiveScripture } from "../lib/reportContext";
 import {
   CHAPTER_AUDIO_CREDIT,
@@ -44,7 +46,15 @@ import ShareCardModal from "./ShareCardModal";
 import { track } from "../lib/analytics";
 import HighlightHandles from "./HighlightHandles";
 import Icon from "./Icon";
-import { TRANSLATIONS, getStoredTranslation, useBibleTranslation } from "../lib/bibleTranslation";
+import { TRANSLATIONS, getStoredTranslation, translationFor, useBibleTranslation } from "../lib/bibleTranslation";
+import { PACKS } from "../lib/offline/catalog";
+import { useDownloadSummary } from "../lib/offline/bibles";
+import { useOnline } from "../lib/offline/useOnline";
+import { searchDownloaded, searchHosted, hitMatchesWholeWords } from "../lib/offline/text";
+import { saveChapter, savedChapter, savedTags, saveTags, type ChapterAnnotations } from "../lib/offline/annotations";
+import { saveLastPosition } from "../lib/offline/lastPosition";
+import { OfflineBiblesSheet } from "./OfflineBibles";
+import { TOUR_ANCHORS } from "../data/welcomeTour";
 import HighlightColorSheet from "./HighlightColorSheet";
 import {
   highlightHex,
@@ -121,7 +131,18 @@ interface PassageResult {
   reference: string;
   verses: VerseData[];
   translationName: string;
+  /** Which translation these words are, for the rights line under them. */
+  translationId: string;
 }
+
+/** The translation select's last entry, which opens the downloads window instead of choosing. */
+
+const annotationKey = (userId: string, book: string, chapter: number, translationId: string) =>
+  JSON.stringify([userId, book, chapter, translationId]);
+
+const translationName = (id: string) => translationFor(id)?.name ?? id.toUpperCase();
+
+const offlineMessage = (id: string) => `You're offline, and the ${translationName(id)} isn't downloaded on this device.`;
 
 /** Wraps each occurrence of a searched word in <mark>. Plain-text split, never innerHTML. */
 function markMatches(text: string, query: string): ReactNode {
@@ -202,16 +223,8 @@ const SINGLE_CHAPTER_BOOK_LAST_VERSE: Record<string, number> = {
   Jude: 25,
 };
 
-/** `short` is the code shown on the closed control; `label` is the full name, which is what the
- * open list, the accessible name and the tooltip all say. They can differ because the control is
- * a native <select> laid transparently over a chip we draw ourselves — see .bible-translation-compact
- * in App.css. A bare <select> cannot do this: its closed text IS the selected option's text, so
- * shortening the chip would have shortened the list to three codes with no names beside them.
- *
- * The full name never shortens, at any text size. It is rendered by the OS dropdown, which is sized
- * by the OS and not by this 375px panel, so the row's width has no say in it — which is why the
- * old LABEL_SHORTENS_ABOVE threshold (the point at which "American Standard Version (ASV)" stopped
- * fitting the reader's own row) is gone rather than retuned. */
+/** `short` is the code used in the reader's copy ("Read the downloaded WEB"); `label` is the full
+ * name, which is what the Settings > Bible version list, the accessible name and the tooltip all say. */
 
 /* THE CONTROL ROW HAS NO TEXT-SIZE THRESHOLD ANY MORE, AND MUST NOT GROW ONE BACK.
  *
@@ -285,11 +298,17 @@ export default function BiblePanel({
   onBookIntroBack,
   initializing,
 }: BiblePanelProps) {
-  // The saved "Bible version" preference, shared with My Profile (lib/bibleTranslation).
+  // The saved "Bible version" preference, shared with Settings (lib/bibleTranslation).
   const [translation, setTranslation] = useBibleTranslation();
   /** The translation the on-screen chapter was last requested in — lets a change made elsewhere
    * (My Profile) reload the open chapter without double-loading the chip's own change. */
   const loadedTranslationRef = useRef(translation);
+  const online = useOnline();
+  const downloads = useDownloadSummary();
+  const offlineOffered = PACKS.length > 0 || downloads.ids.length > 0;
+  const [offlineSheetOpen, setOfflineSheetOpen] = useState(false);
+  /** The chapter last asked for, so it can be opened in a downloaded translation instead. */
+  const wantedChapterRef = useRef<{ book: string; chapter: number } | null>(null);
   const [passage, setPassage] = useState<PassageResult | null>(null);
   const [currentBook, setCurrentBook] = useState<string | null>(null);
   const [currentChapter, setCurrentChapter] = useState<number | null>(null);
@@ -401,34 +420,61 @@ export default function BiblePanel({
       .then(({ error: saveError }) => {
         if (saveError) console.error("Failed to save reading progress:", saveError.message);
       });
+    saveLastPosition({ userId, book, chapter, translation: translationId });
+  };
+
+  /** Newest request wins: an answer for a chapter already left must not paint over this one. */
+  const annotationRequestRef = useRef(0);
+  /** Whose highlights and notes the state below holds... */
+  const annotationKeyRef = useRef("");
+  /** ...and the same key once the server has answered for it, which is what may be saved for offline. */
+  const confirmedKeyRef = useRef<string | null>(null);
+
+  const showAnnotations = (a: ChapterAnnotations) => {
+    setHighlights(a.highlights);
+    setNotes(a.notes);
+    setVerseTags(a.verseTags);
   };
 
   /** Loads this account's highlights (translation-specific — offsets only make sense for the exact
    * text they were made against), notes, and verse tags (both shown regardless of translation) for one chapter. */
   const fetchAnnotations = async (book: string, chapter: number, translationId: string) => {
-    if (!userId) {
-      setHighlights([]);
-      setNotes([]);
-      setVerseTags([]);
-      return;
+    const request = ++annotationRequestRef.current;
+    const key = userId ? annotationKey(userId, book, chapter, translationId) : "";
+    if (annotationKeyRef.current !== key || !userId) {
+      annotationKeyRef.current = key;
+      confirmedKeyRef.current = null;
+      showAnnotations({ highlights: [], notes: [], verseTags: [] });
     }
+    if (!userId) return;
+    // The copy saved on this device shows at once (and is all there is offline); the server's answer
+    // replaces it.
+    let answered = false;
+    void savedChapter(userId, book, chapter, translationId).then((saved) => {
+      if (!saved || answered || request !== annotationRequestRef.current) return;
+      void offlineNotes.overlayPending(userId, saved.notes, (a) => a.book === book && a.chapter === chapter).then((notes) => {
+        if (!answered && request === annotationRequestRef.current) showAnnotations({ ...saved, notes });
+      });
+    });
+    if (!navigator.onLine) return;
     const [hlRes, notesRes, verseTagsRes] = await Promise.all([
       supabase.from("highlights").select("*").eq("user_id", userId).eq("book", book).eq("chapter", chapter).eq("translation", translationId),
       supabase.from("notes").select("*").eq("user_id", userId).eq("book", book).eq("chapter", chapter),
       supabase.from("verse_tags").select("*").eq("user_id", userId).eq("book", book).eq("chapter", chapter),
     ]);
-    setHighlights((hlRes.data as Highlight[] | null) ?? []);
-    // Notes: fresh from the server when we can reach it (and remembered for offline), otherwise the
-    // last copy this device saw. Either way, anything typed offline and not yet synced is laid on top.
-    let chapterNotes: Note[];
-    if (!notesRes.error) {
-      chapterNotes = (notesRes.data as Note[] | null) ?? [];
-      void cacheChapterNotes(userId, book, chapter, chapterNotes);
-    } else {
-      chapterNotes = (isNetworkError(notesRes.error) ? await recallChapterNotes(userId, book, chapter) : null) ?? [];
-    }
-    setNotes(await offlineNotes.overlayPending(userId, chapterNotes, (a) => a.book === book && a.chapter === chapter));
-    setVerseTags((verseTagsRes.data as VerseTag[] | null) ?? []);
+    if (request !== annotationRequestRef.current) return;
+    // A failed read keeps what is shown rather than blanking the reader's marks.
+    if (hlRes.error || notesRes.error || verseTagsRes.error) return;
+    answered = true;
+    confirmedKeyRef.current = key;
+    // Anything typed offline and not yet synced is laid over the server's copy.
+    const chapterNotes = await offlineNotes.overlayPending(userId, (notesRes.data as Note[] | null) ?? [], (a) => a.book === book && a.chapter === chapter);
+    if (request !== annotationRequestRef.current) return;
+    showAnnotations({
+      highlights: (hlRes.data as Highlight[] | null) ?? [],
+      notes: chapterNotes,
+      verseTags: (verseTagsRes.data as VerseTag[] | null) ?? [],
+    });
   };
 
   /** Loads this account's full custom-tag list — not chapter-scoped, so it's fetched once per login state. */
@@ -437,8 +483,17 @@ export default function BiblePanel({
       setTags([]);
       return;
     }
-    const { data } = await supabase.from("tags").select("*").eq("user_id", userId).order("name");
-    setTags((data as Tag[] | null) ?? []);
+    let answered = false;
+    void savedTags(userId).then((saved) => {
+      if (saved && !answered) setTags(saved);
+    });
+    if (!navigator.onLine) return;
+    const { data, error: tagsError } = await supabase.from("tags").select("*").eq("user_id", userId).order("name");
+    if (tagsError) return;
+    answered = true;
+    const rows = (data as Tag[] | null) ?? [];
+    setTags(rows);
+    saveTags(userId, rows);
   };
 
   // After offline changes sync, re-read this chapter so the notes shown are the server's.
@@ -454,6 +509,29 @@ export default function BiblePanel({
     if (currentBook && currentChapter !== null) fetchAnnotations(currentBook, currentChapter, translation);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [userId]);
+
+  // Changes made here (a new highlight, a deleted note) go into the saved copy too.
+  useEffect(() => {
+    if (!userId || !currentBook || currentChapter === null) return;
+    if (confirmedKeyRef.current !== annotationKey(userId, currentBook, currentChapter, translation)) return;
+    saveChapter(userId, currentBook, currentChapter, translation, { highlights, notes, verseTags });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [highlights, notes, verseTags]);
+
+  // Back online: the server's copy replaces whatever was shown from the device.
+  const wasOnlineRef = useRef(online);
+  useEffect(() => {
+    const returned = online && !wasOnlineRef.current;
+    wasOnlineRef.current = online;
+    if (!returned) return;
+    fetchTags();
+    if (currentBook && currentChapter !== null) {
+      fetchAnnotations(currentBook, currentChapter, translation);
+      fetchChapterReadState(currentBook, currentChapter);
+    }
+    if (userId) fetchChaptersThisMonth(userId);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [online]);
 
   // Reading-plan progress, refetched on login state changes. On login, any days checked off while
   // logged out are first merged into Supabase (best-effort) so they follow the account.
@@ -540,7 +618,7 @@ export default function BiblePanel({
   /** Whether this exact chapter has already been marked read (and not yet aged past this account's
    * reset window), for the "Mark chapter as read" checkbox. */
   const fetchChapterReadState = async (book: string, chapter: number) => {
-    if (!userId) {
+    if (!userId || !navigator.onLine) {
       setChapterMarkedRead(false);
       return;
     }
@@ -745,6 +823,11 @@ export default function BiblePanel({
    * counts as "stop it" too: a reader who presses again while it spins wants out, not a queue. */
   const handleListenPress = () => {
     const el = audioElRef.current;
+    if (audioState === "idle" && !navigator.onLine) {
+      setAudioAsked(true);
+      setAudioError("Narration needs a connection.");
+      return;
+    }
     if (audioState !== "idle") {
       shouldAutoplayRef.current = false;
       continuingRef.current = false;
@@ -849,6 +932,7 @@ export default function BiblePanel({
   const loadChapter = async (book: string, chapter: number, translationId: string): Promise<boolean> => {
     if (chapter < 1) return false;
     loadedTranslationRef.current = translationId;
+    wantedChapterRef.current = { book, chapter };
     setLoading(true);
     try {
       const lastVerse = chapter === 1 ? SINGLE_CHAPTER_BOOK_LAST_VERSE[book] : undefined;
@@ -863,6 +947,7 @@ export default function BiblePanel({
         reference: lastVerse ? `${book} ${chapter}` : data.reference,
         verses: data.verses,
         translationName: data.translationName,
+        translationId,
       });
       setCurrentBook(book);
       setCurrentChapter(chapter);
@@ -890,7 +975,11 @@ export default function BiblePanel({
     const parsed = parseBookChapter(trimmed);
     const ok = parsed ? await loadChapter(parsed.book, parsed.chapter, translationId) : false;
     if (!ok) {
-      setError('Couldn\'t load that passage. Try a format like "John 3:16" or "Acts 18".');
+      setError(
+        !navigator.onLine && parsed
+          ? offlineMessage(translationId)
+          : 'Couldn\'t load that passage. Try a format like "John 3:16" or "Acts 18".'
+      );
     } else if (parsed?.verse) {
       setPendingScrollVerse(parsed.verse);
     }
@@ -1043,6 +1132,13 @@ export default function BiblePanel({
       if (!result) return;
       suppressSelectionClearRef.current = true;
       window.getSelection()?.removeAllRanges();
+      // iOS can put a long-press selection back after this handler has cleared it, leaving its blue
+      // grips (and menu) over the sheet. Clear again once the gesture has finished with it.
+      for (const delay of [0, 350]) {
+        window.setTimeout(() => {
+          if (holdSheetRef.current) window.getSelection()?.removeAllRanges();
+        }, delay);
+      }
       holdSheetRef.current = false;
       setHoldPreview(false);
       hapticSelect();
@@ -1167,6 +1263,7 @@ export default function BiblePanel({
         setHighlights((hs) => hs.map((h) => (h.id === updated.id ? updated : h)));
         return updated;
       }
+      showSaveFailed("Your highlight colour");
       return null;
     }
     track("highlight.create", { color: isCustomHighlight(color) ? "custom" : color });
@@ -1194,6 +1291,7 @@ export default function BiblePanel({
       setHighlights((hs) => [...hs, inserted]);
       return inserted;
     }
+    showSaveFailed("Your highlight");
     return null;
   };
 
@@ -1395,6 +1493,7 @@ export default function BiblePanel({
         void refreshPending(userId);
       } else {
         console.error("Failed to save note:", noteError?.message ?? "no rows inserted");
+        showSaveFailed("Your note");
         return false;
       }
     }
@@ -1405,6 +1504,8 @@ export default function BiblePanel({
     const saved = savedOffline ? null : await writeHighlight(editor, editor.highlightColor, editor.highlightId);
     setNoteDraft("");
     setInlineNoteDraft("");
+    // The box was grown to fit what was typed into it; empty again, it goes back to one line.
+    if (inlineNoteRef.current) inlineNoteRef.current.style.height = "";
     setPopup({
       kind: "verse-actions",
       startVerse: editor.startVerse,
@@ -1432,8 +1533,10 @@ export default function BiblePanel({
     }
   };
 
-  // Open on the note box: focus it the moment a sheet appears for a new range (not on every re-render
-  // of the same range, so applying a colour does not yank focus back).
+  // The moment a sheet appears for a new range (not on every re-render of the same range, so applying
+  // a colour does not yank focus back), hold the range on our own preview mark. With a mouse and a
+  // keyboard the note box is focused too. On a touch screen it must not be: focusing it raises the
+  // on-screen keyboard over the very sheet it sits in, so the keyboard waits for a tap in the box.
   const sheetRangeKey =
     popup?.kind === "verse-actions" && userId
       ? `${popup.startVerse}:${popup.startOffset}:${popup.endVerse}:${popup.endOffset}`
@@ -1445,36 +1548,62 @@ export default function BiblePanel({
     holdSheetRef.current = true;
     window.getSelection()?.removeAllRanges();
     setHoldPreview(true);
-    el.focus({ preventScroll: true });
+    if (!opensOnScreenKeyboard()) el.focus({ preventScroll: true });
   }, [sheetRangeKey]);
 
-  /** Keeps the selected verse and the sheet visible when the on-screen keyboard shrinks the visual
-   * viewport: scrolls the reading area so the first selected verse sits inside the part of the visual
-   * viewport that is above the sheet. */
-  const keepSelectionVisible = () => {
+  /** Scrolls the reading area so the text the sheet is about sits above it, adding scroll room under
+   * the last verse when there is not enough of the chapter left to scroll into. */
+  const revealSheetText = (range: VerseRange) => {
     const sheet = sheetRef.current;
     const scroller = scrollContainerRef.current;
-    if (!sheet || !scroller || popup?.kind !== "verse-actions") return;
-    const verseEl = textRefs.current[popup.startVerse];
-    if (!verseEl) return;
-    const vv = window.visualViewport;
-    const top = (vv?.offsetTop ?? 0) + 8;
+    const startEl = textRefs.current[range.startVerse];
+    const endEl = textRefs.current[range.endVerse];
+    if (!sheet || !scroller || !startEl || !endEl) return;
+    const first = getCaretRectForTextOffset(startEl, range.startOffset);
+    const last = getCaretRectForTextOffset(endEl, range.endOffset);
+    if (!first || !last) return;
+    const box = scroller.getBoundingClientRect();
     const sheetTop = sheet.getBoundingClientRect().top;
-    const limit = Math.min(sheetTop, (vv ? vv.offsetTop + vv.height : window.innerHeight)) - 12;
-    const r = verseEl.getBoundingClientRect();
-    if (r.top < top) scroller.scrollTop -= top - r.top;
-    else if (r.bottom > limit) scroller.scrollTop += Math.min(r.bottom - limit, r.top - top);
+    const top = Math.max(box.top, 0) + 8;
+    const limit = sheetTop - 12;
+    if (first.top < top) {
+      scroller.scrollTop -= top - first.top;
+      return;
+    }
+    const by = Math.min(last.bottom - limit, first.top - top);
+    if (by <= 0) return;
+    if (by > scroller.scrollHeight - scroller.clientHeight - scroller.scrollTop) {
+      scroller.style.paddingBottom = `${Math.round(box.bottom - sheetTop) + 18}px`;
+    }
+    scroller.scrollTop += by;
   };
-  useEffect(() => {
-    const vv = window.visualViewport;
-    if (!vv || !sheetRangeKey) return;
-    const onResize = () => {
-      if (document.activeElement === inlineNoteRef.current) keepSelectionVisible();
-    };
-    vv.addEventListener("resize", onResize);
-    return () => vv.removeEventListener("resize", onResize);
+
+  // Keeps the sheet above the on-screen keyboard (see lib/onScreenKeyboard.ts), and the text it is
+  // about above the sheet: when the sheet opens on a range, when the keyboard moves it, and on a
+  // touch screen (or while lifted) whenever it grows. With a mouse, a sheet merely changing height
+  // never scrolls the reader out from under someone who has scrolled elsewhere.
+  const revealedRef = useRef("");
+  useLayoutEffect(() => {
+    const sheet = sheetRef.current;
+    if (!popup || !sheet) {
+      revealedRef.current = "";
+      if (scrollContainerRef.current) scrollContainerRef.current.style.paddingBottom = "";
+      return;
+    }
+    return keepSheetAboveKeyboard(sheet, (lifted, height) => {
+      const follow = lifted || opensOnScreenKeyboard();
+      const key = `${popup.startVerse}:${popup.endVerse}:${lifted}:${follow ? height : ""}`;
+      if (revealedRef.current === key) return;
+      revealedRef.current = key;
+      // A tag sheet opened from a verse marker carries no character range: reveal the whole verses.
+      revealSheetText(
+        popup.kind === "tag-picker"
+          ? { startVerse: popup.startVerse, startOffset: 0, endVerse: popup.endVerse, endOffset: Number.MAX_SAFE_INTEGER }
+          : popup
+      );
+    });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [sheetRangeKey]);
+  }, [popup]);
 
   // One line, always: if the labelled Note/Tag/Share buttons do not fit on the row, drop to icon-only
   // (their aria-labels stay). Re-measured when the row's width or the text size changes.
@@ -1725,17 +1854,19 @@ export default function BiblePanel({
       const { data, error: tagError } = await supabase.from("tags").insert({ user_id: userId, name }).select().single();
       if (tagError || !data) return;
       tag = data as Tag;
-      setTags((prev) => [...prev, tag!].sort((a, b) => a.name.localeCompare(b.name)));
+      const withNew = [...tags, tag].sort((a, b) => a.name.localeCompare(b.name));
+      setTags(withNew);
+      saveTags(userId, withNew);
     }
     if (!isRangeTagged(popup.startVerse, popup.endVerse, tag.id)) await handleToggleVerseTag(tag.id);
   };
 
-  // The version was changed somewhere other than the chip (My Profile): reload the open chapter.
+  // The version was changed somewhere other than the chip (Settings): reload the open chapter.
   useEffect(() => {
     if (translation === loadedTranslationRef.current) return;
     if (currentBook && currentChapter !== null) {
       loadChapter(currentBook, currentChapter, translation).then((ok) => {
-        if (!ok) setError("Couldn't load this passage in that translation.");
+        if (!ok) setError(navigator.onLine ? "Couldn't load this passage in that translation." : offlineMessage(translation));
       });
     } else {
       loadedTranslationRef.current = translation;
@@ -1743,12 +1874,16 @@ export default function BiblePanel({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [translation]);
 
-  const handleTranslationChange = async (next: string) => {
-    setTranslation(next);
-    if (currentBook && currentChapter !== null) {
-      const ok = await loadChapter(currentBook, currentChapter, next);
-      if (!ok) setError("Couldn't load this passage in that translation.");
-    }
+  /** Offline, with a passage that cannot be had in the chosen translation: open it in one that is on
+   * the device. */
+  const readDownloaded = async (id: string) => {
+    const wanted = wantedChapterRef.current;
+    setError(null);
+    // loadChapter first: it records the translation it is loading, so the saved-version effect above
+    // does not load the same chapter a second time.
+    const loaded = wanted ? loadChapter(wanted.book, wanted.chapter, id) : null;
+    setTranslation(id);
+    if (loaded && !(await loaded)) setError(offlineMessage(id));
   };
 
   /** The reference picker's chapter step. Setting currentBook synchronously (loadChapter sets it
@@ -1813,11 +1948,30 @@ export default function BiblePanel({
     setSearching(true);
     setSearchError(null);
     try {
-      const url = `https://bolls.life/find/${translation.toUpperCase()}/?search=${encodeURIComponent(q)}&match_case=false&match_whole=false`;
+      // A downloaded translation is searched on the device, online or off.
+      const local = await searchDownloaded(translation, q, MAX_SEARCH_RESULTS).catch(() => null);
+      if (local) {
+        setSearchResults(local);
+        setSearchedQuery(q);
+        return;
+      }
+      if (!navigator.onLine) {
+        setSearchError(`You're offline. Searching needs a connection unless the ${translationName(translation)} is downloaded.`);
+        setSearchResults(null);
+        return;
+      }
+      // Not downloaded: the text this site ships first; bolls.life only if that cannot be had.
+      const shipped = await searchHosted(translation, q, MAX_SEARCH_RESULTS).catch(() => null);
+      if (shipped) {
+        setSearchResults(shipped);
+        setSearchedQuery(q);
+        return;
+      }
+      const url = `https://bolls.life/find/${translation.toUpperCase()}/?search=${encodeURIComponent(q)}&match_case=false&match_whole=true`;
       const res = await fetch(url);
       if (!res.ok) throw new Error("Search failed");
       const data: SearchHit[] = await res.json();
-      setSearchResults(data.slice(0, MAX_SEARCH_RESULTS));
+      setSearchResults(data.filter((h) => hitMatchesWholeWords(h.text, q)).slice(0, MAX_SEARCH_RESULTS));
       setSearchedQuery(q);
     } catch {
       setSearchError("Couldn't search right now — try again in a moment.");
@@ -1840,6 +1994,10 @@ export default function BiblePanel({
     const bookName = BOOKS[hit.book - 1]?.name;
     if (!bookName) return;
     const ok = await loadChapter(bookName, hit.chapter, translation);
+    if (!ok && !navigator.onLine) {
+      setSearchResults(null);
+      setError(offlineMessage(translation));
+    }
     if (ok) {
       setPendingScrollVerse(hit.verse);
       setSearchResults(null);
@@ -1888,7 +2046,11 @@ export default function BiblePanel({
     const ok = await loadChapter(targetBook, targetChapter, translation);
     if (!ok) {
       setBoundaryMessage(
-        delta > 0 ? `Couldn't load the next chapter.` : `Couldn't load the previous chapter.`
+        !navigator.onLine
+          ? offlineMessage(translation)
+          : delta > 0
+            ? `Couldn't load the next chapter.`
+            : `Couldn't load the previous chapter.`
       );
     }
   };
@@ -2001,6 +2163,20 @@ export default function BiblePanel({
 
       {loading && <p className="bible-status">Loading…</p>}
       {error && <p className="bible-status bible-error">{error}</p>}
+      {error && !online && (
+        <div className="offline-switch">
+          {TRANSLATIONS.filter((t) => downloads.installed.includes(t.id)).map((t) => (
+            <button key={t.id} type="button" onClick={() => readDownloaded(t.id)}>
+              Read the downloaded {t.short}
+            </button>
+          ))}
+          {offlineOffered && (
+            <button type="button" onClick={() => setOfflineSheetOpen(true)}>
+              Offline downloads
+            </button>
+          )}
+        </div>
+      )}
 
       {/* Cold-start welcome — nothing else renders here until a book is picked, and a silently
           blank column reads as broken rather than waiting for input. Held back while `initializing`
@@ -2084,40 +2260,11 @@ export default function BiblePanel({
               When the row runs out of width the chapter NAME gives — it wraps, to two lines and no
               further, and the type on the row grows sub-linearly with the reader's setting so that
               it can. The controls never drop to a line of their own. See .bible-passage-header. */}
-          <div className="bible-passage-header">
-            {/* A native <select> at opacity 0, laid over a chip we draw ourselves. The chip says
-                "WEB"; the list the select opens still says "World English Bible (WEB)", because the
-                OS draws that list at its own size and this 375px row has no say in it. A plain
-                <select> cannot separate the two — its closed text is the selected option's text —
-                so the row could only have been paid for by cutting the list down to three codes.
-
-                The select is the real control: it takes focus, it takes the keyboard, it fires
-                change. Nothing here is a div pretending to be a button. The chip is aria-hidden so
-                a screen reader hears the select's own full-name label once, not twice.
-
-                Its hit area is 44px tall against a 36px chip — the same trick, and the same
-                reasoning, as .bible-passage-title-btn::after: the finger gets Apple's minimum, the
-                layout is charged for the chip. */}
-            <span className="bible-translation-compact">
-              <span className="bible-translation-compact-label" aria-hidden="true">
-                {TRANSLATIONS.find((t) => t.id === translation)?.short ?? translation.toUpperCase()}
-                <span className="bible-translation-compact-caret">▾</span>
-              </span>
-              <select
-                className="bible-translation-select bible-translation-compact-select"
-                value={translation}
-                onChange={(e) => handleTranslationChange(e.target.value)}
-                /* The full name, so neither a screen reader nor a hover ever gets only the code. */
-                aria-label={`Translation: ${TRANSLATIONS.find((t) => t.id === translation)?.label ?? translation}`}
-                title={TRANSLATIONS.find((t) => t.id === translation)?.label}
-              >
-                {TRANSLATIONS.map((t) => (
-                  <option key={t.id} value={t.id}>
-                    {t.label}
-                  </option>
-                ))}
-              </select>
-            </span>
+          <div className="bible-passage-header" data-tour={TOUR_ANCHORS.bibleControls}>
+          <div className="bible-passage-grid">
+            {/* The Bible version picker that used to sit at the left of this row now lives only in
+                Settings (Bible version, and Offline Bibles for downloads). Removing it is what lets
+                the ‹ heading › group below sit truly centred. */}
 
             {/* The ‹ heading › cluster, boxed so it can be centred in what the two chips leave. It
                 is the only part of the row allowed to shrink — see .bible-passage-nav. */}
@@ -2143,7 +2290,7 @@ export default function BiblePanel({
                   aria-haspopup="dialog"
                   aria-expanded={referencePickerOpen}
                   aria-label={`${passage.reference}${chapterMarkedRead ? " — read" : ""} — choose a different book, chapter or verse`}
-                  title={chapterMarkedRead ? `${passage.reference} — read` : undefined}
+                  title={chapterMarkedRead ? `${passage.reference} — read` : passage.reference}
                 >
                   {/* Read state lives in the chip itself so it costs no row: the check only exists
                       (and the chip only widens, except for long names, where it is a corner badge so the
@@ -2157,7 +2304,7 @@ export default function BiblePanel({
                       ✓
                     </span>
                   )}
-                  <span className="bible-passage-title-label">{passage.reference}</span>
+                  <FitLabel reference={passage.reference} />
                   <span className="bible-passage-title-caret" aria-hidden="true">
                     ▾
                   </span>
@@ -2183,6 +2330,7 @@ export default function BiblePanel({
             {audioEligible && (
               <button
                 type="button"
+                data-tour={TOUR_ANCHORS.listen}
                 className={`bible-plans-chip bible-listen-chip${audioState === "idle" ? "" : " bible-plans-chip-active"}`}
                 onClick={handleListenPress}
                 aria-pressed={audioState !== "idle"}
@@ -2220,6 +2368,7 @@ export default function BiblePanel({
               </button>
             )}
           </div>
+          </div>
 
           {/* Under the chapter heading, in the sentence it has always been — the owner's call, made
               after seeing it as a mark and a number in the toolbar and finding that unreadable. It
@@ -2239,10 +2388,23 @@ export default function BiblePanel({
               accessible name, and Icon marks itself aria-hidden when it has no title of its own.
               The compact form needed role="img" precisely because a mark and a digit did not say
               anything on their own. */}
-          {chaptersThisMonth !== null && (
+          {!online && (
+            <p className="bible-offline-line no-print" role="status">
+              {downloads.installed.includes(passage.translationId)
+                ? "Offline: reading the copy downloaded on this device."
+                : "You're offline."}
+            </p>
+          )}
+
+          {READING_PLANS_ENABLED && chaptersThisMonth !== null && (
             <p className="bible-chapters-read no-print">
-              <Icon name="bible" inline /> {chaptersThisMonth}{" "}
-              {chaptersThisMonth === 1 ? "chapter" : "chapters"} read this month
+              {/* Zero is what every reader sees on the 1st, and "0 chapters read this month" read as
+                  lost progress (Robbie, 2026-12-01: "The read marks reset."). The marks are untouched;
+                  only the month rolled over. So zero is an invitation, not a score. */}
+              <Icon name="bible" inline />{" "}
+              {chaptersThisMonth === 0
+                ? "Start this month's reading"
+                : `${chaptersThisMonth} ${chaptersThisMonth === 1 ? "chapter" : "chapters"} read this month`}
             </p>
           )}
 
@@ -2336,8 +2498,8 @@ export default function BiblePanel({
 
           {userId && (
             <label className="bible-mark-read no-print">
-              <input type="checkbox" checked={chapterMarkedRead} onChange={handleToggleChapterRead} />
-              Mark {passage.reference} as read
+              <input type="checkbox" checked={chapterMarkedRead} onChange={handleToggleChapterRead} disabled={!online} />
+              Mark {passage.reference} as read{!online && " (needs a connection)"}
             </label>
           )}
 
@@ -2362,8 +2524,17 @@ export default function BiblePanel({
               text is public domain and eBible.org asks nothing for Henson's recording), but this is
               a paid product reading someone else's voice work aloud, so it stays. */}
           <p className="bible-translation-credit">
-            {passage.translationName}, Public Domain
+            {passage.translationName}, {translationFor(passage.translationId)?.credit ?? "Public Domain"}
             {audioEligible && ` · ${CHAPTER_AUDIO_CREDIT_SHORT}`}
+            {translationFor(passage.translationId)?.attribution && (
+              <>
+                {" · "}
+                {translationFor(passage.translationId)!.attribution!.text}{" "}
+                <a href={translationFor(passage.translationId)!.attribution!.url} target="_blank" rel="noopener noreferrer">
+                  berean.bible
+                </a>
+              </>
+            )}
           </p>
         </div>
       )}
@@ -2392,11 +2563,14 @@ export default function BiblePanel({
         />
       )}
 
-      {colorSheetOpen && popup?.kind === "verse-actions" && (
+      {offlineSheetOpen && <OfflineBiblesSheet onClose={() => setOfflineSheetOpen(false)} />}
+
+      {colorSheetOpen && online && popup?.kind === "verse-actions" && (
         <HighlightColorSheet
           initialHex={activeHighlight ? highlightHex(activeHighlight.color) : null}
           initialOpacity={activeHighlight ? highlightOpacity(activeHighlight.color) : 100}
           hasHighlight={!!activeHighlight}
+          userId={userId}
           onApply={handleApplyCustomColor}
           onRemove={async () => {
             if (activeHighlight) await handleRemoveHighlight(activeHighlight.id);
@@ -2406,7 +2580,7 @@ export default function BiblePanel({
         />
       )}
 
-      {handleRange && (
+      {handleRange && online && (
         <HighlightHandles
           start={{ verse: handleRange.startVerse, offset: handleRange.startOffset }}
           end={{ verse: handleRange.endVerse, offset: handleRange.endOffset }}
@@ -2437,7 +2611,9 @@ export default function BiblePanel({
                 </button>
               </div>
               <div className={`verse-sheet-actions${compactActions ? " is-compact" : ""}`} ref={actionsRowRef}>
-                {userId ? (
+                {userId && !online ? (
+                  <span className="verse-popup-offline-note">Offline: highlighting, notes and tags need a connection.</span>
+                ) : userId ? (
                   <>
                     {/* Yellow is the one quick swatch; every other colour (and the four older names) lives
                         behind the rainbow button's Colors sheet. */}
@@ -2516,7 +2692,7 @@ export default function BiblePanel({
                 </button>
               </div>
 
-              {userId && (
+              {userId && online && (
                 // Type a note without tapping Note first. Saves through the same persistNote() the full
                 // editor uses. Enter saves, Shift+Enter is a newline.
                 <form
@@ -2542,8 +2718,6 @@ export default function BiblePanel({
                     onFocus={() => {
                       holdSheetRef.current = true;
                       setHoldPreview(true);
-                      // After the keyboard has had a moment to open and the viewport to settle.
-                      window.setTimeout(keepSelectionVisible, 300);
                     }}
                     onKeyDown={(e) => {
                       if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
@@ -2577,7 +2751,7 @@ export default function BiblePanel({
                             rows={3}
                             maxLength={8000}
                             aria-label="Edit note"
-                            autoFocus
+                            autoFocus={!opensOnScreenKeyboard()}
                           />
                           {noteEditError && <p className="verse-popup-note-error">{noteEditError}</p>}
                           <div className="verse-popup-note-item-actions">
@@ -2592,6 +2766,7 @@ export default function BiblePanel({
                       ) : (
                         <div className="verse-popup-note-row">
                           <p>{n.note_text}</p>
+                          {online && (
                           <div className="verse-popup-note-item-actions">
                             <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => startNoteEdit(n)}>
                               ✎ Edit
@@ -2608,6 +2783,7 @@ export default function BiblePanel({
                               ✕
                             </button>
                           </div>
+                          )}
                         </div>
                       )}
                     </div>
@@ -2624,7 +2800,7 @@ export default function BiblePanel({
                 value={noteDraft}
                 onChange={(e) => setNoteDraft(e.target.value)}
                 placeholder="Write a note…"
-                autoFocus
+                autoFocus={!opensOnScreenKeyboard()}
               />
               {/* Saving also highlights the quoted text (owner's item 3); these pick the colour it gets. */}
               <div className="verse-popup-note-highlight-row">
@@ -2646,23 +2822,25 @@ export default function BiblePanel({
                 <button type="button" onClick={() => (popup.returnTo ? setPopup(popup.returnTo) : closePopup())}>
                   Cancel
                 </button>
-                <button type="button" className="verse-popup-save" onClick={handleSaveNote} disabled={!noteDraft.trim()}>
+                <button type="button" className="verse-popup-save" onClick={handleSaveNote} disabled={!noteDraft.trim() || !online}>
                   Save
                 </button>
               </div>
+              {!online && <p className="verse-popup-offline-note" role="status">Offline: your text stays here and can be saved once you're connected.</p>}
             </div>
           )}
 
           {popup.kind === "tag-picker" && (
             <div className="verse-popup-tag-picker">
-              <TagPicker
+              {!online && <p className="verse-popup-offline-note">Offline: tags need a connection.</p>}
+              {online && <TagPicker
                 tags={tags}
                 isActive={(tagId) => isRangeTagged(popup.startVerse, popup.endVerse, tagId)}
                 onToggle={handleToggleVerseTag}
                 newTagName={newTagName}
                 onNewTagNameChange={setNewTagName}
                 onAddNewTag={handleAddNewTag}
-              />
+              />}
               <button
                 type="button"
                 className="verse-popup-close-full"

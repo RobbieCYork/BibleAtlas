@@ -31,6 +31,7 @@ bookIntro.manuscripts|book-intro:2 Thessalonians|d43dd2fa38	111	Paul	paul-of-tar
 bookIntro.manuscripts|book-intro:Acts|8ee863c551	27	Luke	luke-evangelist
 bookIntro.manuscripts|book-intro:Acts|b9719fb3c8	37	Luke	luke-evangelist
 bookIntro.manuscripts|book-intro:Acts|b9719fb3c8	88	Theophilus	theophilus
+bookIntro.manuscripts|book-intro:Amos|d39837b625	250	Jonah	jonah
 bookIntro.manuscripts|book-intro:Colossians|c4c9f18ff7	36	Philemon	philemon
 bookIntro.manuscripts|book-intro:Daniel|3035d1a370	13	Daniel	daniel
 bookIntro.manuscripts|book-intro:Daniel|a4bbd6df59	22	Daniel	daniel
@@ -64,20 +65,22 @@ bookIntro.manuscripts|book-intro:Jeremiah|4a54bf410f	13	Jeremiah	jeremiah
 bookIntro.manuscripts|book-intro:Jeremiah|56ae0d2838	255	Jeremiah	jeremiah
 bookIntro.manuscripts|book-intro:Jeremiah|5e2667b1c3	231	Jeremiah	jeremiah
 bookIntro.manuscripts|book-intro:Jeremiah|96be30e4b2	149	Jeremiah	jeremiah
-bookIntro.manuscripts|book-intro:Jeremiah|bf24314589	231	Jeremiah	jeremiah
+bookIntro.manuscripts|book-intro:Jeremiah|b5b14cee5f	150	Jeremiah	jeremiah
+bookIntro.manuscripts|book-intro:Jeremiah|b5b14cee5f	416	Jeremiah	jeremiah
 bookIntro.manuscripts|book-intro:Job|48b2190ffb	302	Job	job
 bookIntro.manuscripts|book-intro:Job|48b2190ffb	578	Abraham	abraham
 bookIntro.manuscripts|book-intro:Job|5f06549c69	42	Job	job
 bookIntro.manuscripts|book-intro:Job|e58fc36d60	131	Job	job
 bookIntro.manuscripts|book-intro:Job|e58fc36d60	49	Job	job
 bookIntro.manuscripts|book-intro:Joel|ed18955cb7	47	Peter	simon-peter
-bookIntro.manuscripts|book-intro:John|9ec388e995	75	Luke	luke-evangelist
+bookIntro.manuscripts|book-intro:John|1acdda91d4	136	Luke	luke-evangelist
 bookIntro.manuscripts|book-intro:Jonah|5883790f8c	64	Jesus	jesus-of-nazareth
 bookIntro.manuscripts|book-intro:Jonah|5883790f8c	90	Jonah	jonah
 bookIntro.manuscripts|book-intro:Jonah|94c8c4ae42	0	Jonah	jonah
 bookIntro.manuscripts|book-intro:Jonah|c41e746933	0	Jonah	jonah
+bookIntro.manuscripts|book-intro:Jonah|dc25fd17c4	156	Jonah	jonah
+bookIntro.manuscripts|book-intro:Joshua|8b8b2a4235	317	Joshua	joshua
 bookIntro.manuscripts|book-intro:Joshua|98cb49a416	32	Joshua	joshua
-bookIntro.manuscripts|book-intro:Joshua|dc747cb841	317	Joshua	joshua
 bookIntro.manuscripts|book-intro:Joshua|dca8e89bad	13	Joshua	joshua
 bookIntro.manuscripts|book-intro:Joshua|e026f5e136	557	Joshua	joshua
 bookIntro.manuscripts|book-intro:Jude|48ca81bd3b	69	Moses	moses
@@ -94,7 +97,6 @@ bookIntro.manuscripts|book-intro:Luke|2346fea3c5	458	Luke	luke-evangelist
 bookIntro.manuscripts|book-intro:Luke|4682dc5370	0	Luke	luke-evangelist
 bookIntro.manuscripts|book-intro:Luke|4682dc5370	50	Luke	luke-evangelist
 bookIntro.manuscripts|book-intro:Luke|4682dc5370	91	Theophilus	theophilus
-bookIntro.manuscripts|book-intro:Luke|b91968616d	104	Luke	luke-evangelist
 bookIntro.manuscripts|book-intro:Luke|e0c7fe36d1	83	Luke	luke-evangelist
 bookIntro.manuscripts|book-intro:Malachi|f7dba134d6	126	John the Baptist	john-the-baptist
 bookIntro.manuscripts|book-intro:Malachi|f7dba134d6	59	Elijah	elijah
@@ -116,6 +118,7 @@ bookIntro.manuscripts|book-intro:Matthew|6a0957b3ac	34	Mark	john-mark
 bookIntro.manuscripts|book-intro:Matthew|6a0957b3ac	44	Luke	luke-evangelist
 bookIntro.manuscripts|book-intro:Matthew|6a0957b3ac	816	Luke	luke-evangelist
 bookIntro.manuscripts|book-intro:Matthew|a3a0662d50	42	Matthew	matthew-levi
+bookIntro.manuscripts|book-intro:Micah|a722378f8a	187	Jonah	jonah
 bookIntro.manuscripts|book-intro:Micah|e6888bfadb	95	Jesus	jesus-of-nazareth
 bookIntro.manuscripts|book-intro:Nehemiah|0888454258	0	Ezra	ezra
 bookIntro.manuscripts|book-intro:Nehemiah|0888454258	9	Nehemiah	nehemiah
@@ -124,10 +127,12 @@ bookIntro.manuscripts|book-intro:Nehemiah|87d7709327	76	Ezra	ezra
 bookIntro.manuscripts|book-intro:Nehemiah|cc16c71cee	241	Nehemiah	nehemiah
 bookIntro.manuscripts|book-intro:Numbers|f3c1e48471	187	Balaam son of Beor	balaam
 bookIntro.manuscripts|book-intro:Numbers|f3c1e48471	5	Balaam	balaam
+bookIntro.manuscripts|book-intro:Obadiah|c1997355ab	210	Jonah	jonah
 bookIntro.manuscripts|book-intro:Philemon|21701aa412	0	Philemon	philemon
 bookIntro.manuscripts|book-intro:Philemon|21701aa412	490	Philemon	philemon
 bookIntro.manuscripts|book-intro:Philemon|f895a7489c	0	Philemon	philemon
 bookIntro.manuscripts|book-intro:Psalms|a3d52effad	474	David	david
+bookIntro.manuscripts|book-intro:Romans|f0e87ab437	282	Philemon	philemon
 bookIntro.manuscripts|book-intro:Ruth|35688bdfb6	49	Ruth	ruth
 bookIntro.manuscripts|book-intro:Ruth|a106b6ea8d	13	Ruth	ruth
 bookIntro.manuscripts|book-intro:Ruth|a8efcb5323	8	Ruth	ruth
@@ -1145,23 +1150,26 @@ person.extraBib.source|nicodemus|cbf870d6c6	49	Pilate	pontius-pilate
 person.extraBib.source|simon-peter|65815b6ad3	0	Eusebius of Caesarea	eusebius-of-caesarea
 person.extraBib.summary|abraham|c3cf950927	250	Sarah	sarah
 person.extraBib.summary|abraham|c3cf950927	260	Hagar	hagar
+person.extraBib.summary|antonius-felix|a73cdd94c3	320	Claudius	claudius-caesar
 person.extraBib.summary|aquila|e934429e21	35	Claudius	claudius-caesar
 person.extraBib.summary|bernice|71037615b5	65	Agrippa II	herod-agrippa-ii
-person.extraBib.summary|drusilla|fbd77e2b80	54	Felix	antonius-felix
-person.extraBib.summary|drusilla|fbd77e2b80	75	Felix	antonius-felix
+person.extraBib.summary|drusilla|35c6040c43	54	Felix	antonius-felix
 person.extraBib.summary|gallio|d9cfd4d502	182	Claudius	claudius-caesar
 person.extraBib.summary|gallio|d9cfd4d502	58	Claudius	claudius-caesar
-person.extraBib.summary|hagar|7d83de9af8	260	Sarah	sarah
-person.extraBib.summary|hagar|7d83de9af8	294	Abraham	abraham
-person.extraBib.summary|hagar|7d83de9af8	325	Sarah	sarah
+person.extraBib.summary|hagar|f89d51f34b	327	Sarah	sarah
+person.extraBib.summary|hagar|f89d51f34b	361	Abraham	abraham
+person.extraBib.summary|hagar|f89d51f34b	392	Sarah	sarah
 person.extraBib.summary|herod-antipas|d514eeb55c	127	John the Baptist	john-the-baptist
 person.extraBib.summary|herod-antipas|d514eeb55c	212	John	john-the-baptist
 person.extraBib.summary|herod-archelaus|e78acdff7c	130	Augustus	caesar-augustus
 person.extraBib.summary|herod-the-great|bcb0e26f4d	68	Augustus	caesar-augustus
+person.extraBib.summary|hezekiah|cfe28aa861	63	Ahaz	ahaz
 person.extraBib.summary|isaiah|fe7a0f0081	112	Hezekiah	hezekiah
 person.extraBib.summary|jacob|d4fddf869c	357	Isaac	isaac
 person.extraBib.summary|jacob|d4fddf869c	375	Rachel	rachel
 person.extraBib.summary|james-brother-of-jesus|d2aebf1977	101	Jesus	jesus-of-nazareth
+person.extraBib.summary|jerome|029867686b	126	Paul	paul-of-tarsus
+person.extraBib.summary|jerome|029867686b	143	Peter	simon-peter
 person.extraBib.summary|jesus-of-nazareth|22c8c1aaf5	179	Pilate	pontius-pilate
 person.extraBib.summary|jesus-of-nazareth|b5c8755f28	172	Tiberius	tiberius-caesar
 person.extraBib.summary|jesus-of-nazareth|b5c8755f28	256	Nero	nero-caesar
@@ -1182,12 +1190,15 @@ person.extraBib.summary|nicodemus|6d1e72b507	110	Pilate	pontius-pilate
 person.extraBib.summary|nicodemus|6d1e72b507	182	Jesus	jesus-of-nazareth
 person.extraBib.summary|nicodemus|6d1e72b507	89	Jesus	jesus-of-nazareth
 person.extraBib.summary|paul-of-tarsus|66bb499591	245	Nero	nero-caesar
-person.extraBib.summary|philip-the-tetrarch|80a6728d0c	161	Salome	salome-follower-of-jesus
-person.extraBib.summary|philip-the-tetrarch|80a6728d0c	322	Agrippa II	herod-agrippa-ii
+person.extraBib.summary|philip-the-tetrarch|3a24997e0f	160	Salome	salome-follower-of-jesus
+person.extraBib.summary|philip-the-tetrarch|3a24997e0f	340	Herod Agrippa I	herod-agrippa-i
 person.extraBib.summary|pontius-pilate|c091b6f052	14	Nero	nero-caesar
 person.extraBib.summary|pontius-pilate|c091b6f052	197	Tiberius	tiberius-caesar
 person.extraBib.summary|quirinius|b4cc8d56ab	124	Archelaus	herod-archelaus
-person.extraBib.summary|simon-peter|78132f7695	116	Nero	nero-caesar
+person.extraBib.summary|sergius-paulus|63cd01ac7f	346	Paul	paul-of-tarsus
+person.extraBib.summary|sergius-paulus|63cd01ac7f	98	Claudius	claudius-caesar
+person.extraBib.summary|simon-peter|0bf13e8e84	118	Nero	nero-caesar
+person.extraBib.summary|simon-peter|0bf13e8e84	80	Paul	paul-of-tarsus
 person.extraBib.summary|tiberius-caesar|a9ce842b65	14	Nero	nero-caesar
 person.extraBib.summary|tiberius-caesar|a9ce842b65	240	Jesus	jesus-of-nazareth
 person.extraBib.summary|tiberius-caesar|ef9482a643	41	Augustus	caesar-augustus
@@ -1960,7 +1971,6 @@ person.lifeStory|job|d250d353a8	352	satan	satan
 person.lifeStory|johannes-gutenberg|f758b8c42f	269	Martin Luther	martin-luther
 person.lifeStory|john-calvin|ce5f804f9c	109	John Knox	john-knox
 person.lifeStory|john-chrysostom|24d848cfae	65	Paul	paul-of-tarsus
-person.lifeStory|john-chrysostom|4af16402c3	254	Theophilus	theophilus
 person.lifeStory|john-mark|340839fd38	187	Paul	paul-of-tarsus
 person.lifeStory|john-mark|340839fd38	196	Barnabas	barnabas
 person.lifeStory|john-mark|340839fd38	231	Barnabas	barnabas
@@ -4619,6 +4629,9 @@ timelineEvent.article|bib-prim-flood|c94896d6d6	109	Noah	noah
 timelineEvent.article|bib-prim-flood|c94896d6d6	19	Noah	noah
 timelineEvent.article|bib-prim-flood|c94896d6d6	221	Noah	noah
 timelineEvent.article|bib-prim-flood|c94896d6d6	311	Noah	noah
+timelineEvent.article|bib-prim-flood|ca4ec547a4	111	Adam	adam
+timelineEvent.article|bib-prim-flood|ca4ec547a4	119	Noah	noah
+timelineEvent.article|bib-prim-flood|ca4ec547a4	651	Joseph	joseph-son-of-jacob
 timelineEvent.article|bib-prim-flood|cb9aacb399	123	Noah	noah
 timelineEvent.article|bib-prim-flood|cb9aacb399	189	Peter	simon-peter
 timelineEvent.article|bib-prim-flood|cb9aacb399	492	Noah	noah
@@ -4930,6 +4943,22 @@ timelineEvent.article|rel-east-confucius-birth|825c57bcef	560	Ezekiel	ezekiel
 timelineEvent.article|rel-east-confucius-birth|825c57bcef	572	Daniel	daniel
 timelineEvent.article|rel-east-first-buddhist-council|3b2f5c4549	226	Jesus	jesus-of-nazareth
 timelineEvent.article|rel-east-first-buddhist-council|3b2f5c4549	614	the Holy Spirit	holy-spirit
+timelineEvent.article|rel-hindu-brahmo-samaj|69bad14041	289	William Carey	william-carey
+timelineEvent.article|rel-hindu-brahmo-samaj|69bad14041	91	Jesus	jesus-of-nazareth
+timelineEvent.article|rel-islam-dome-of-the-rock|0ac56445ac	226	Jesus	jesus-of-nazareth
+timelineEvent.article|rel-islam-dome-of-the-rock|2e748c7cb2	108	Jesus	jesus-of-nazareth
+timelineEvent.article|rel-islam-first-revelation|dbee5b9547	72	Abraham	abraham
+timelineEvent.article|rel-islam-first-revelation|dbee5b9547	81	Moses	moses
+timelineEvent.article|rel-islam-first-revelation|dbee5b9547	91	Jesus	jesus-of-nazareth
+timelineEvent.article|rel-islam-first-revelation|e27e40281f	278	Gabriel	gabriel-archangel
+timelineEvent.article|rel-lds-book-of-mormon|bd91fcef34	295	Jesus Christ	jesus-of-nazareth
+timelineEvent.article|rel-lds-church-organized|4c6e9c002a	97	Jesus Christ	jesus-of-nazareth
+timelineEvent.article|rel-lds-first-vision|b6ad727fa5	153	God the Father	god-the-father
+timelineEvent.article|rel-lds-first-vision|b6ad727fa5	181	Jesus Christ	jesus-of-nazareth
+timelineEvent.article|rel-lds-kirtland-temple|2bb0399aca	258	Jesus Christ	jesus-of-nazareth
+timelineEvent.article|rel-lds-kirtland-temple|2bb0399aca	297	Moses	moses
+timelineEvent.article|rel-lds-kirtland-temple|2bb0399aca	307	Elijah	elijah
+timelineEvent.article|rel-lds-kirtland-temple|8a5a1075c5	23	Elijah	elijah
 timelineEvent.article|society-of-jesus-founded-1540|2f6304dbb2	0	Ignatius of Loyola	ignatius-of-loyola
 timelineEvent.article|society-of-jesus-founded-1540|e53a6ad843	395	Jesus	jesus-of-nazareth
 timelineEvent.article|vatican-ii-1962|2ccc9ca657	0	Pope John XXIII	pope-john-xxiii
@@ -6293,9 +6322,18 @@ topic.section|warrens-shaft|4a73596be3	73	David	david
 topic.section|warrens-shaft|57c3b4f31b	163	David	david
 topic.section|warrens-shaft|70bb8ffee2	316	David	david
 topic.section|warrens-shaft|8948c5885e	430	David	david
-topic.section|young-earth-old-earth-creationism|0ad470a689	1067	Adam	adam
-topic.section|young-earth-old-earth-creationism|0ad470a689	935	Adam	adam
-topic.section|young-earth-old-earth-creationism|4413b94443	191	Adam	adam
-topic.section|young-earth-old-earth-creationism|4413b94443	200	Eve	eve
+topic.section|young-earth-old-earth-creationism|27b23b439c	390	Adam	adam
+topic.section|young-earth-old-earth-creationism|31095bc2b0	682	Jesus	jesus-of-nazareth
+topic.section|young-earth-old-earth-creationism|34f723fdf6	299	Abraham	abraham
+topic.section|young-earth-old-earth-creationism|34f723fdf6	414	Joram	joram-king-of-judah
+topic.section|young-earth-old-earth-creationism|34f723fdf6	441	Uzziah	uzziah
+topic.section|young-earth-old-earth-creationism|34f723fdf6	794	Adam	adam
+topic.section|young-earth-old-earth-creationism|34f723fdf6	802	Abraham	abraham
 topic.section|young-earth-old-earth-creationism|ac98541095	338	Adam	adam
 topic.section|young-earth-old-earth-creationism|ac98541095	347	Eve	eve
+topic.section|young-earth-old-earth-creationism|b14aa98dd7	191	Adam	adam
+topic.section|young-earth-old-earth-creationism|b14aa98dd7	200	Eve	eve
+topic.section|young-earth-old-earth-creationism|e345187fd5	508	Adam	adam
+topic.section|young-earth-old-earth-creationism|e345187fd5	741	Adam	adam
+topic.section|young-earth-old-earth-creationism|f6bf2ef6be	825	Adam	adam
+topic.section|young-earth-old-earth-creationism|f6bf2ef6be	889	Eve	eve

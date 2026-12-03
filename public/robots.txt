@@ -1,10 +1,10 @@
 # www.capstonebible.com  (the apex 308-redirects here)
 #
-# The public surface of this site is the pre-rendered article library under /library, /places,
-# /sites, /people, /topics and /events — one static document per record in src/data/*.ts, emitted
-# by scripts/seo/build-seo.mjs on every build. Everything else the app does (notes, highlights,
-# posts, groups, messages, profiles, admin) is behind sign-in and behind Supabase row-level
-# security; none of it has a URL of its own, so there is nothing private here to disallow.
+# The public surface of this site is the front page plus /about, /terms, /privacy and
+# /delete-account. The article library (/library, /places, /sites, /people, /topics, /religions,
+# /events and the /place|site|person|topic|religion|event/<id> pages) requires sign-in: those URLs
+# serve the app shell with X-Robots-Tag: noindex and are not in the sitemap. They are deliberately
+# NOT disallowed here, so a crawler can fetch them and see the noindex that drops old entries.
 
 User-agent: *
 Allow: /

@@ -1,4 +1,8 @@
 import type { PointOfInterest } from "../data/types";
+import ArticleBodyGate from "./ArticleBodyGate";
+import { bundleHashOf, useArticleBody } from "../lib/articleBodies";
+import { mergeBody } from "../lib/articleBodySpec";
+import { DigDeeper, Snapshot } from "./ArticleSections";
 import LinkedVerseText from "./LinkedVerseText";
 import ReflectionPrompt from "./ReflectionPrompt";
 import ShareCardButton from "./ShareCardButton";
@@ -28,7 +32,7 @@ interface PoiPanelProps {
 }
 
 export default function PoiPanel({
-  poi,
+  poi: headerPointOfInterest,
   onBack,
   onClose,
   onSelectLocation,
@@ -39,6 +43,10 @@ export default function PoiPanel({
   expand,
   style,
 }: PoiPanelProps) {
+  // The bundle holds only the header (lib/articleBodySpec.ts); the body is fetched, entitlement-checked,
+  // from get_article_body() (sql/061). Called before the early return: hooks run on every render.
+  const bodyState = useArticleBody("site", headerPointOfInterest?.id, bundleHashOf(headerPointOfInterest));
+  const poi = headerPointOfInterest && bodyState.status === "ready" ? mergeBody(headerPointOfInterest, bodyState.body) : headerPointOfInterest;
   if (!poi) return null;
 
   return (
@@ -63,32 +71,16 @@ export default function PoiPanel({
         View modern location on Google Maps ↗
       </a>
 
+      {/* Everything from here down is the article body: members only (sql/061). */}
+      <ArticleBodyGate state={bodyState}>
+        {() => (
+          <>
       <ProfileAudioPlayer kind="poi" id={poi.id} />
 
-      <div className="history-section">
-        <div className="history-field">
-          <p>
-            <LinkedVerseText
-              text={poi.description}
-              onSelectLocation={onSelectLocation}
-              onSelectPoi={onSelectPoi}
-              onSelectPerson={onSelectPerson}
-              onSelectTopic={onSelectTopic}
-              onSelectVerse={onSelectVerse}
-              excludeId={poi.id}
-            />
-          </p>
-        </div>
-      </div>
-
-      {/* POIs carry no verse list to anchor a journal note to, so the card is prompt-only here. */}
-      {poi.reflectionPrompt && <ReflectionPrompt prompt={poi.reflectionPrompt} />}
-
-      <div className="archaeology-section">
-        <h4>Archaeology</h4>
-        <p className="archaeology-note">
+      <Snapshot>
+        <p className="person-summary">
           <LinkedVerseText
-            text={poi.archaeology.note}
+            text={poi.description}
             onSelectLocation={onSelectLocation}
             onSelectPoi={onSelectPoi}
             onSelectPerson={onSelectPerson}
@@ -97,24 +89,46 @@ export default function PoiPanel({
             excludeId={poi.id}
           />
         </p>
-        {poi.archaeology.photos.length > 0 && (
-          <div className="archaeology-photos">
-            {poi.archaeology.photos.map((photo) => (
-              <a
-                key={photo.url}
-                href={photo.sourceUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="archaeology-photo"
-                title={photo.caption}
-              >
-                <img src={photo.url} alt={photo.caption} loading="lazy" />
-                <span className="archaeology-caption">{photo.caption}</span>
-              </a>
-            ))}
+      </Snapshot>
+
+      {/* POIs carry no verse list to anchor a journal note to, so the card is prompt-only here. */}
+      {poi.reflectionPrompt && <ReflectionPrompt prompt={poi.reflectionPrompt} />}
+
+      {(poi.archaeology.note || poi.archaeology.photos.length > 0) && (
+        <DigDeeper>
+          <div className="archaeology-section">
+            <h5>Archaeology</h5>
+            <p className="archaeology-note">
+              <LinkedVerseText
+                text={poi.archaeology.note}
+                onSelectLocation={onSelectLocation}
+                onSelectPoi={onSelectPoi}
+                onSelectPerson={onSelectPerson}
+                onSelectTopic={onSelectTopic}
+                onSelectVerse={onSelectVerse}
+                excludeId={poi.id}
+              />
+            </p>
+            {poi.archaeology.photos.length > 0 && (
+              <div className="archaeology-photos">
+                {poi.archaeology.photos.map((photo) => (
+                  <a
+                    key={photo.url}
+                    href={photo.sourceUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="archaeology-photo"
+                    title={photo.caption}
+                  >
+                    <img src={photo.url} alt={photo.caption} loading="lazy" />
+                    <span className="archaeology-caption">{photo.caption}</span>
+                  </a>
+                ))}
+              </div>
+            )}
           </div>
-        )}
-      </div>
+        </DigDeeper>
+      )}
 
       {poi.sources && poi.sources.length > 0 && (
         <div className="sources-section">
@@ -134,6 +148,9 @@ export default function PoiPanel({
         </div>
       )}
       <ArticleReadToggle kind="site" id={poi.id} />
+          </>
+        )}
+      </ArticleBodyGate>
     </div>
   );
 }

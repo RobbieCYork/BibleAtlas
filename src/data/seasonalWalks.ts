@@ -23,15 +23,41 @@ export type SeasonalWalkStop = {
   /** One or two sentences tying the place to this moment of the story — same historical-devotional
    * register as DailyVerseEntry.hook. */
   blurb: string;
+  /** [lng, lat] waypoints the route line passes through on its way FROM the previous stop TO this
+   * one (endpoints excluded) — not stops, just road. Without them the line is a straight segment,
+   * which is only acceptable when the straight line stays on land. Every overland leg that would
+   * otherwise cut across sea or lake must carry waypoints following a plausible ancient road. */
+  pathFromPrevious?: [number, number][];
+};
+
+/** The in-season invitation (components/SeasonalWalkPrompt.tsx). The picture must be public domain
+ * and hosted from public/seasonal-walks/ — never hotlinked, never AI-made, never a modern photo. */
+export type SeasonalWalkPromptArt = {
+  /** Path under public/, e.g. "/seasonal-walks/x.webp". */
+  image: string;
+  alt: string;
+  /** CSS object-position for the cropped frame, so the subject stays in view at every width. */
+  focus: string;
+  /** Artist, title and date, shown in small type under the picture. */
+  credit: string;
+  /** The Wikimedia Commons file page that records the public-domain status. */
+  sourceUrl: string;
+  /** One warm line under the title. */
+  invite: string;
 };
 
 export type SeasonalWalk = {
   id: string;
   title: string;
   tagline: string;
-  /** Single emoji used in the banner pill and the walk view header. */
+  /** Single emoji used in the invitation, the map Options row and the walk view header. */
   emoji: string;
   season: SeasonWindow;
+  /** Map zoom for each stop. Omit for the app's usual pin zoom (country scale). A walk whose stops
+   * sit a few hundred metres apart (Holy Week, all in Jerusalem) needs street scale, or every stop
+   * lands on the same spot. */
+  stopZoom?: number;
+  prompt: SeasonalWalkPromptArt;
   stops: SeasonalWalkStop[];
 };
 
@@ -43,6 +69,17 @@ export const SEASONAL_WALKS: SeasonalWalk[] = [
     emoji: "🕊️",
     // Wide enough to cover nearly every Western and Eastern Easter date.
     season: { startMonth: 3, startDay: 15, endMonth: 4, endDay: 25 },
+    // Golgotha and the Garden Tomb are ~500 m apart: about 50px at 14, one blob at 8.5.
+    stopZoom: 14,
+    prompt: {
+      image: "/seasonal-walks/holy-women-at-the-tomb-bouguereau-1890.webp",
+      alt: "Three women in dark cloaks at the open tomb, an angel in white light inside",
+      focus: "50% 38%",
+      credit: "William-Adolphe Bouguereau, The Holy Women at the Tomb, 1890. Public domain.",
+      sourceUrl:
+        "https://commons.wikimedia.org/wiki/File:William_Adolphe_Bouguereau_-_De_heilige_vrouwen_bij_het_graf_-_1580_-_Royal_Museum_of_Fine_Arts_Antwerp.tiff",
+      invite: "Walk with Jesus through his last week, from Bethany to the empty tomb, on the map and in Scripture.",
+    },
     stops: [
       {
         position: 1,
@@ -117,6 +154,14 @@ export const SEASONAL_WALKS: SeasonalWalk[] = [
     emoji: "⭐",
     // Advent through Epiphany (Jan 6) — the window wraps New Year.
     season: { startMonth: 12, startDay: 1, endMonth: 1, endDay: 6 },
+    prompt: {
+      image: "/seasonal-walks/adoration-of-the-shepherds-honthorst-1622.webp",
+      alt: "Mary, Joseph and shepherds gathered by candlelight around the infant Jesus in the manger",
+      focus: "50% 62%",
+      credit: "Gerard van Honthorst, Adoration of the Shepherds, 1622. Public domain.",
+      sourceUrl: "https://commons.wikimedia.org/wiki/File:Gerard_van_Honthorst_-_Adoration_of_the_Shepherds_(1622).jpg",
+      invite: "Follow Mary and Joseph from Nazareth to the manger in Bethlehem, and on into Egypt, stop by stop on the map.",
+    },
     stops: [
       {
         position: 1,
@@ -128,11 +173,18 @@ export const SEASONAL_WALKS: SeasonalWalk[] = [
       },
       {
         position: 2,
+        // Luke 1:39 names no town. The pin is the traditional site; the label and blurb say so.
         locationId: "ein-karem",
-        label: "Ein Karem — Mary visits Elizabeth",
+        label: "The hill country of Judah — Mary visits Elizabeth",
         reference: { book: "Luke", chapter: 1, verse: 39 },
         blurb:
-          "Mary hurried south to the hill country of Judah, where Elizabeth's unborn child leapt at her greeting and Mary answered with the Magnificat.",
+          "Mary hurried south to 'a town in the hill country of Judah,' where Elizabeth's unborn child leapt at her greeting and Mary answered with the Magnificat. Luke doesn't name the town; Christian tradition places it at Ein Karem, west of Jerusalem, which is where the map marks it.",
+        // North–south along the central hill-country ridge (Jenin, Shechem, Bethel).
+        pathFromPrevious: [
+          [35.3, 32.46],
+          [35.28, 32.21],
+          [35.22, 31.93],
+        ],
       },
       {
         position: 3,
@@ -140,23 +192,55 @@ export const SEASONAL_WALKS: SeasonalWalk[] = [
         label: "Bethlehem — no room at the inn",
         reference: { book: "Luke", chapter: 2, verse: 7 },
         blurb:
-          "A census order marched Joseph and Mary some ninety miles from Nazareth to David's hometown, where the promised Son was laid in a manger — 'house of bread' hosting the Bread of Life.",
+          "After about three months Mary went home to Nazareth (Luke 1:56). Then a census order sent Joseph and Mary south to David's hometown, where the promised Son was laid in a manger. Luke doesn't say which road they took; the line follows the Jordan valley, one usual route between Galilee and Judea.",
+        // Back home up the ridge (Luke 1:56), then from Nazareth down the Jordan valley by Beth-shean
+        // and Jericho, and up to Jerusalem and Bethlehem (Luke 2:4).
+        pathFromPrevious: [
+          [35.22, 31.93],
+          [35.28, 32.21],
+          [35.3, 32.46],
+          [35.3032, 32.7021],
+          [35.5, 32.5],
+          [35.51, 32.32],
+          [35.5, 32.1],
+          [35.47, 31.95],
+          [35.44, 31.87],
+          [35.23, 31.78],
+        ],
       },
       {
         position: 4,
+        // Luke 2:8 says only "in the same region"; the pin is the traditional site east of town.
         locationId: "shepherds-field",
-        label: "The Shepherds' Field — good news of great joy",
+        label: "The shepherds' fields — good news of great joy",
         reference: { book: "Luke", chapter: 2, verse: 10 },
         blurb:
-          "In the fields east of town, night-watch shepherds — among the humblest workers in Judea — became the first to hear the birth announcement of the Messiah.",
+          "Shepherds keeping watch over their flocks by night 'in the same region' became the first to hear that the Messiah was born. Luke gives no exact spot; tradition places the fields at Beit Sahour, just east of Bethlehem.",
       },
       {
         position: 5,
+        // Matthew 2 says only "Egypt". The "egypt" location is a generic eastern-Delta point, not a site.
         locationId: "egypt",
         label: "Egypt — the flight by night",
         reference: { book: "Matthew", chapter: 2, verse: 14 },
         blurb:
-          "Warned in a dream after the Magi's visit, Joseph took the child and his mother south into Egypt by night, out of the reach of Herod's sword.",
+          "Warned in a dream after the Magi's visit, Joseph took the child and his mother to Egypt by night, out of Herod's reach. Scripture doesn't say where in Egypt they stayed, so the map marks Egypt only generally, in the Nile Delta at the end of the coast road. Later tradition fills the gap: the Coptic Orthodox Church honours a Holy Family route through many Egyptian sites and keeps a feast of their entry into Egypt on 24 Pashons (1 June), but those sites are devotional tradition, not part of the biblical account.",
+        // Down to the coast and the Way of the Sea: Beit Guvrin, Gaza, Rafia, El-Arish, south of
+        // Lake Bardawil to Pelusium, then into the eastern Delta.
+        pathFromPrevious: [
+          [35.2024, 31.7054],
+          [34.9, 31.61],
+          [34.47, 31.5],
+          [34.32, 31.34],
+          [34.26, 31.28],
+          [34.1, 31.19],
+          [33.8, 31.11],
+          [33.45, 31.03],
+          [33.0, 30.98],
+          [32.75, 30.98],
+          [32.55, 31.03],
+          [32.25, 30.88],
+        ],
       },
       {
         position: 6,
@@ -164,7 +248,29 @@ export const SEASONAL_WALKS: SeasonalWalk[] = [
         label: "Return to Nazareth",
         reference: { book: "Matthew", chapter: 2, verse: 23 },
         blurb:
-          "With Herod dead, the family settled back in Nazareth — fulfilling the word that he would be called a Nazarene, and setting the stage for thirty hidden years.",
+          "After Herod died, the family came back to the land of Israel. Afraid of Herod's son Archelaus, who ruled Judea, Joseph turned aside to Galilee and settled in Nazareth (Matthew 2:22-23). Matthew gives no route; the line follows the coast road north and crosses into the Jezreel valley.",
+        // Back along the Sinai coast road to Gaza, north up the coastal plain (Ashkelon, Ashdod,
+        // Lydda, Antipatris), then through the Wadi Ara pass by Megiddo into the Jezreel valley.
+        pathFromPrevious: [
+          [32.25, 30.88],
+          [32.55, 31.03],
+          [32.75, 30.98],
+          [33.0, 30.98],
+          [33.45, 31.03],
+          [33.8, 31.11],
+          [34.1, 31.19],
+          [34.26, 31.28],
+          [34.32, 31.34],
+          [34.47, 31.5],
+          [34.6, 31.66],
+          [34.68, 31.78],
+          [34.76, 31.87],
+          [34.89, 31.95],
+          [34.93, 32.1],
+          [35.0, 32.3],
+          [35.07, 32.44],
+          [35.18, 32.585],
+        ],
       },
     ],
   },
@@ -189,16 +295,4 @@ export function isDateInSeason(date: Date, season: SeasonWindow): boolean {
 /** The first walk whose season window contains today, or null outside every window. */
 export function getActiveSeasonalWalk(date: Date = new Date()): SeasonalWalk | null {
   return SEASONAL_WALKS.find((walk) => isDateInSeason(date, walk.season)) ?? null;
-}
-
-/** localStorage key scoping a banner dismissal to this walk's current season occurrence — for a
- * window that wraps New Year, the January tail belongs to the season that *started* the previous
- * December, so dismissing on Dec 20 keeps the banner gone through Jan 6 but not next December. */
-export function getWalkDismissKey(walk: SeasonalWalk, date: Date = new Date()): string {
-  const md = (date.getMonth() + 1) * 100 + date.getDate();
-  const start = walk.season.startMonth * 100 + walk.season.startDay;
-  const end = walk.season.endMonth * 100 + walk.season.endDay;
-  const wraps = start > end;
-  const seasonYear = wraps && md <= end ? date.getFullYear() - 1 : date.getFullYear();
-  return `seasonal-walk-dismissed:${walk.id}:${seasonYear}`;
 }

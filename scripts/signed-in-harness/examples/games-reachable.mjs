@@ -6,7 +6,7 @@
  */
 import { openAdminConsole, MENU_BUTTON } from "../lib/app.mjs";
 
-const ALL = ["Bible", "Map", "Timeline", "Notes", "Articles", "My Profile", "Games"];
+const ALL = ["Bible", "Map", "Timeline", "Notes", "Articles", "Games", "My Profile"];
 const NO_GAMES = ALL.filter((l) => l !== "Games");
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 
@@ -15,7 +15,7 @@ const bar = (h) => h.evaluate(() => [...document.querySelectorAll(".mobile-tab .
 async function menu(h) {
   await h.click(MENU_BUTTON);
   await h.sleep(300);
-  const rows = await h.evaluate(() => [...document.querySelectorAll(".mobile-nav-menu-item:not(.mobile-nav-menu-about) .mobile-nav-menu-label")].map((e) => e.childNodes[0].textContent.trim()));
+  const rows = await h.evaluate(() => [...document.querySelectorAll(".mobile-nav-menu-item:not(.mobile-nav-menu-about):not(.mobile-nav-menu-tour) .mobile-nav-menu-label")].map((e) => e.childNodes[0].textContent.trim()));
   await h.evaluate(() => document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true })));
   await h.sleep(150);
   return rows;
@@ -120,7 +120,7 @@ export default async function (h) {
   await h.click(MENU_BUTTON);
   await h.click({ css: ".mobile-nav-menu-item", text: "Games" });
   await h.waitFor(".game-center-card");
-  h.assert((await h.count(".game-center-card")) === 5, "hamburger -> Game Center, 5 games");
+  h.assert((await h.count(".game-center-card")) === 7, "hamburger -> Game Center, 7 games");
   await h.click({ css: ".mobile-tab", text: "Bible" });
   await h.click({ css: ".mobile-tab", text: "Games" });
   await h.waitFor(".game-center-card");

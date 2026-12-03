@@ -52,7 +52,7 @@ export const bookIntros: BookIntro[] = [
       "The Masoretic Text, preserved by medieval Jewish scribes (the Masoretes), is the standard Hebrew text underlying most translations of Genesis. Its two great codices are the Aleppo Codex and the Leningrad Codex — but almost the whole Torah was lost from the Aleppo Codex in the twentieth century, so for Genesis the oldest complete Hebrew witness is the Leningrad Codex, finished about AD 1008.",
       "The Samaritan Pentateuch preserves an independent Hebrew version of Genesis with some notable variants, and the Greek Septuagint (LXX), translated in the last few centuries BC, offers an early witness whose numbers in the genealogies sometimes differ from the Hebrew.",
       "Ancient Near Eastern parallels illuminate Genesis's cultural world: Mesopotamian creation and flood narratives such as the Enuma Elish and the Epic of Gilgamesh (with its flood account) share themes and structures that scholars compare and contrast with the biblical text.",
-      "Second-millennium legal and social customs attested in archives such as the Nuzi and Mari tablets have been cited in discussions of the patriarchal narratives' background, though scholars debate how directly they bear on Genesis's dating."
+      "Second-millennium legal and social customs attested in archives such as the Nuzi tablets and the Mari tablets have been cited in discussions of the patriarchal narratives' background. Several of the once-celebrated Nuzi parallels have since been shown to rest on misreadings, or to describe customs attested across many periods, so scholars now generally treat these archives as showing that the social world of Genesis is a plausible one rather than as fixing when it was written; how much further they bear on the question is still debated."
     ]
   },
   {
@@ -80,7 +80,7 @@ export const bookIntros: BookIntro[] = [
       "Portions of Exodus appear among the Dead Sea Scrolls (including copies designated 4QExod), and some Qumran Exodus manuscripts show a text closer in places to the Samaritan Pentateuch, illustrating the diversity of textual traditions in the Second Temple period.",
       "The Masoretic Text remains the standard Hebrew witness, while the Septuagint's version of Exodus notably differs from the Hebrew in the tabernacle chapters, offering a shorter and rearranged account.",
       "The Merneptah Stele (late 13th century BC), an Egyptian inscription, contains the earliest known extrabiblical mention of 'Israel' as a people in Canaan, an important anchor point in debates about the timing of the exodus and Israel's emergence.",
-      "Egyptian records and archaeology illuminate the setting: the store-cities and brick-making labor described in Exodus 1 and 5 fit known New Kingdom building projects, and Egyptian texts attest to Semitic laborers — including Semitic personal names in documents such as the Brooklyn Papyrus — though no Egyptian source directly records the exodus itself. That silence is what historians would expect either way: Egyptian royal inscriptions were monumental propaganda celebrating pharaoh's triumph and the maintenance of cosmic order (maat), consistently suppressing or reframing national and military reverses rather than chronicling them, while the administrative papyri that might have noted such an event came largely from the Nile Delta, where damp conditions destroyed nearly the entire papyrus record.",
+      "Egyptian records and archaeology illuminate the setting: the store-cities and brick-making labor described in Exodus 1 and 5 fit known New Kingdom building projects, and Egyptian texts attest Semites living in Egypt: the Brooklyn Papyrus 35.1446, a late Middle Kingdom document centuries older than either proposed exodus date, lists household servants of whom about thirty carry Northwest Semitic names. No Egyptian source, though, directly records the exodus itself. That silence is what historians would expect either way: Egyptian royal inscriptions were monumental propaganda celebrating pharaoh's triumph and the maintenance of cosmic order (maat), consistently suppressing or reframing national and military reverses rather than chronicling them, while the administrative papyri that might have noted such an event came largely from the Nile Delta, where damp conditions destroyed nearly the entire papyrus record.",
       "The Samaritan Pentateuch preserves an expanded form of Exodus in places, particularly in the plague and Sinai narratives, providing a valuable comparison with the Masoretic and Greek traditions."
     ]
   },
@@ -135,7 +135,7 @@ export const bookIntros: BookIntro[] = [
     manuscripts: [
       "Fragments of Numbers were recovered among the Dead Sea Scrolls (including a well-known copy designated 4QNum), some of which show an expanded text agreeing at points with the Samaritan Pentateuch.",
       "The Masoretic Text is the standard Hebrew witness, with the Septuagint and Samaritan Pentateuch offering important comparative versions that occasionally differ in wording and arrangement.",
-      "Two small silver amulets discovered at Ketef Hinnom near Jerusalem, dating to around the 7th–6th centuries BC, are inscribed with a version of the priestly blessing of Numbers 6:24–26, making them among the oldest surviving biblical texts and confirming the antiquity of that passage.",
+      "Two small silver amulets discovered at Ketef Hinnom near Jerusalem — the Ketef Hinnom Silver Amulets, most probably written around 600 BC — carry wording of the priestly blessing of Numbers 6:24–26: the smaller preserves parts of all three verses, the larger its opening words. They are protective amulets rather than copies of Scripture, but on the usual dating they are the oldest known writing of words also found in the Bible, and they show this blessing being written down in Judah before the exile.",
       "The 'Balaam' figure of Numbers 22–24 finds a striking parallel in the Deir Alla inscription (discovered in modern Jordan, dated to around the 8th century BC), which mentions a seer named Balaam son of Beor, showing that traditions about this prophet circulated in the region.",
       "Comparisons among the Hebrew, Greek, and Samaritan traditions show that the Samaritan Pentateuch and some Qumran copies of Numbers — notably 4QNum-b — preserve an expanded, 'harmonizing' text type in which material is duplicated from parallel passages, chiefly in Deuteronomy. More than one textual tradition of Numbers circulated in the Second Temple period before the proto-Masoretic text became standard, though the substance and wording of the underlying text remain highly consistent across the Masoretic, Samaritan, and Greek witnesses."
     ]
@@ -162,7 +162,7 @@ export const bookIntros: BookIntro[] = [
     ],
     manuscripts: [
       "Deuteronomy was among the most frequently copied books at Qumran; numerous fragments (designated 4QDeut and others) were found among the Dead Sea Scrolls, reflecting its popularity alongside Genesis, Psalms, and Isaiah.",
-      "The Nash Papyrus (an Egyptian find dated to roughly the 2nd century BC) contains the Ten Commandments together with the Shema of Deuteronomy 6:4, and before the Dead Sea Scrolls it was one of the oldest known Hebrew biblical manuscripts.",
+      "The Nash Papyrus (an Egyptian find dated to roughly the mid-2nd century BC) contains the Ten Commandments running on into the Shema of Deuteronomy 6:4–5, and before the Dead Sea Scrolls it was the oldest Hebrew manuscript of any kind then known. Its Decalogue mixes the wording of Exodus 20 and Deuteronomy 5, which marks it as a liturgical or devotional sheet rather than a page copied from a biblical scroll.",
       "Ancient tefillin (phylacteries) and mezuzah fragments recovered at Qumran contain passages from Deuteronomy including the Shema, reflecting the practice commanded in the text itself.",
       "The structure of Deuteronomy strikingly parallels ancient Near Eastern treaty forms — especially Hittite suzerain-vassal treaties of the second millennium BC and later Assyrian treaties (such as the vassal treaties of Esarhaddon) — with their historical prologue, stipulations, witnesses, and blessings and curses; scholars debate which parallel best fits and what it implies for dating.",
       "The Masoretic Text, Samaritan Pentateuch, and Septuagint all preserve Deuteronomy, and a notable variant in Deuteronomy 32 (the Song of Moses), where some Qumran and Greek witnesses read differently from the standard Hebrew, is often discussed in studies of the book's textual history."
@@ -192,7 +192,7 @@ export const bookIntros: BookIntro[] = [
       "Fragments of Joshua are among the Dead Sea Scrolls from Qumran (including 4QJosh-a and 4QJosh-b), preserving portions of the text roughly a millennium older than the medieval Masoretic manuscripts.",
       "The Greek Septuagint version of Joshua differs notably in length and arrangement from the Hebrew Masoretic Text, showing that the book circulated in more than one edition in antiquity.",
       "The Merneptah Stele (c. 1208 BC), an Egyptian victory monument, contains the earliest known extra-biblical mention of 'Israel' as a people in Canaan, providing a chronological anchor for Israel's presence in the land.",
-      "Excavations at sites such as Jericho (Tell es-Sultan) and Ai (commonly identified with et-Tell) are debated vigorously, and the debate runs deeper than it is often presented: scholars disagree not only about how to interpret the evidence but about which sites and which strata are even the right ones to compare with Joshua. At Jericho, Kathleen Kenyon dated the destruction of City IV to about 1550 BC, too early for either proposed conquest date; Bryant Wood has argued from the local pottery and the scarab series for a date around 1400 BC, though his re-dating has been contested (notably by Piotr Bienkowski) and radiocarbon samples have generally supported the earlier date. Kenyon's conclusion also rested on a small excavation area at a tell whose Late Bronze surface has been heavily eroded, so arguments from absence carry limited weight either way. At Ai, the identification with et-Tell — which shows no Late Bronze occupation — is itself disputed; Khirbet el-Maqatir and Khirbet Nisya have both been proposed as alternatives, and the difficulty largely dissolves if the identification is wrong.",
+      "Excavations at sites such as Jericho (Tell es-Sultan) and Ai (commonly identified with et-Tell) are debated vigorously, and the debate runs deeper than it is often presented: scholars disagree not only about how to interpret the evidence but about which sites and which strata are even the right ones to compare with Joshua. At Jericho, Kathleen Kenyon dated the destruction of City IV to about 1550 BC, too early for either proposed conquest date; Bryant Wood has argued from the local pottery and the scarab series for a date around 1400 BC, though his re-dating has been contested (notably by Piotr Bienkowski) and radiocarbon samples have generally supported the earlier date. Kenyon's conclusion also rested on a small excavation area at a tell whose Late Bronze surface has been heavily eroded, so arguments from absence carry limited weight either way. At Ai, the identification with et-Tell — which shows no Late Bronze occupation — is itself disputed; Khirbet el-Maqatir and Khirbet Nisya have both been proposed as alternatives, and the difficulty largely dissolves if the identification is wrong — though neither alternative has so far won wide acceptance among archaeologists.",
       "Much also depends on the conquest date: readers who date the conquest to about 1230 BC point to the destruction of Hazor (Stratum XIII), which excavator Amnon Ben-Tor attributes to incoming Israelites, as positive corroboration. And the text itself sets modest expectations for what archaeology should find — Joshua 11:13 states that Israel burned none of the cities standing on their mounds except Hazor, and only Jericho, Ai, and Hazor are said to have been burned (Joshua 6:24; 8:28; 11:11) — so a landscape of Late Bronze destruction layers is not what Joshua predicts, and its absence is not evidence against the account. The honest summary is that this remains an open and actively contested question — not a settled verdict against the biblical narrative, and not a matter conservative scholarship has resolved either.",
       "The Amarna Letters, 14th-century BC diplomatic tablets from Egypt, describe a fragmented Canaan of competing city-states and unrest, illuminating the political landscape into which Israel emerged."
     ]
@@ -722,7 +722,7 @@ export const bookIntros: BookIntro[] = [
       "The Septuagint's Jeremiah is roughly one-eighth shorter than the traditional Hebrew and arranges the oracles against the nations differently, making Jeremiah a key example of textual variety in transmission.",
       "The Lachish Letters—ostraca (inscribed pottery shards) discovered at the fortress city of Lachish—date to the very period of the Babylonian siege and vividly describe the deteriorating military situation, illuminating the world of Jeremiah's final chapters.",
       "The Babylonian Chronicle tablets record Nebuchadnezzar's campaigns, including the capture of Jerusalem, corroborating the conquest events central to the book.",
-      "A clay bulla (seal impression) bearing a name matching 'Baruch son of Neriah, the scribe' has been discussed by scholars, though its authenticity and provenance are debated; more securely, seals naming other officials mentioned in Jeremiah have been recovered from the period."
+      "Two clay bullae (seal impressions) reading 'belonging to Berekhyahu son of Neriyahu the scribe' — the Baruch Bullae — are often cited as a witness to Jeremiah's scribe, but they surfaced on the antiquities market with no recorded findspot, and a 2014 laboratory study judged both modern, a verdict other scholars have published a rebuttal against. More securely, excavated bullae naming other officials mentioned in Jeremiah have been recovered from the period, among them the Gemariah Bulla from the City of David, sealed beneath the Babylonian destruction of 587/586 BC."
     ]
   },
   {
@@ -802,7 +802,7 @@ export const bookIntros: BookIntro[] = [
       "The Qumran Daniel manuscripts preserve the book's distinctive Hebrew–Aramaic transitions, and their existence is a data point in the dating debate, since the book was already authoritative among the Qumran community.",
       "The Greek versions of Daniel are unusually complex: an Old Greek translation and a later revision attributed to Theodotion differ from each other and from the Hebrew/Aramaic, and the Greek tradition also contains additional material (the Prayer of Azariah and Song of the Three, Susanna, and Bel and the Dragon) not in the Hebrew Bible.",
       "The Prayer of Nabonidus, a fragmentary Aramaic text from Qumran, tells of a Babylonian king healed of an affliction with the help of a Jewish exile—a story that intriguingly parallels the account of Nebuchadnezzar's madness in Daniel 4 and interests scholars studying the book's traditions.",
-      "The Babylonian Chronicle tablets and the Nabonidus Cylinder illuminate the late Babylonian period; the latter's mention of Belshazzar as the son ruling alongside King Nabonidus helps explain how Belshazzar appears as a ruler in Daniel 5.",
+      "The Babylonian Chronicle tablets and the Nabonidus Cylinder illuminate the late Babylonian period. The Cylinder names Belshazzar as Nabonidus's firstborn son, and other Babylonian texts show Nabonidus entrusting the kingship to him during his long absence at Tayma in Arabia — which explains how Belshazzar appears as ruler in Daniel 5, and why the highest honour in his gift was third place in the kingdom (5:16, 29).",
       "Because Daniel was composed in two languages, the interplay of the Aramaic and Hebrew sections across the manuscript witnesses remains a focus of scholarly study of the book's composition and transmission."
     ]
   },
@@ -826,7 +826,7 @@ export const bookIntros: BookIntro[] = [
     manuscripts: [
       "Hosea is preserved among the Dead Sea Scrolls as part of the Book of the Twelve Minor Prophets, including in scrolls such as 4QXIIa–g from Cave 4 at Qumran, which contain Hebrew text closely related to the later Masoretic tradition.",
       "A pesher (commentary) on Hosea, 4QpHosea (4Q166–167), was found at Qumran, showing that the Qumran community studied and interpreted Hosea in the 1st century BC.",
-      "The Greek Minor Prophets Scroll from Nahal Hever (dated around the turn of the era) preserves an early revision of the Septuagint text of the Twelve, including Hosea, illuminating how the Greek translation was corrected toward the Hebrew.",
+      "The Greek Minor Prophets Scroll from Nahal Hever (dated around the turn of the era) preserves an early revision of the Septuagint text of the Twelve, illuminating how the Greek translation was corrected toward the Hebrew — though its surviving columns cover only six of the later books of the Twelve and do not include Hosea, whose Greek text comes down in the Septuagint manuscripts.",
       "The Masoretic Text tradition, represented by medieval codices such as the Aleppo Codex and the Leningrad Codex (AD 1008), provides the standard vocalized Hebrew text of Hosea used today."
     ]
   },
@@ -849,7 +849,7 @@ export const bookIntros: BookIntro[] = [
     ],
     manuscripts: [
       "Joel is preserved as part of the Book of the Twelve in the Dead Sea Scrolls, appearing in Cave 4 manuscripts of the Minor Prophets (the 4QXII scrolls) written in Hebrew.",
-      "The Nahal Hever Greek Minor Prophets Scroll (8HevXIIgr) contains portions of the Twelve in Greek, representing an early revision of the Septuagint and helping scholars trace the transmission of Joel's text.",
+      "The Nahal Hever Greek Minor Prophets Scroll (8HevXIIgr) shows the Septuagint of the Twelve being revised toward the Hebrew around the turn of the era; its surviving portions cover six of the Twelve and do not include Joel, whose Greek text comes down in the Septuagint manuscripts.",
       "Joel 2:28–32 is directly quoted by the apostle Peter in Acts 2, giving early and independent attestation to the text of this passage in the 1st century AD.",
       "The standard Hebrew text of Joel is preserved in the great Masoretic codices, the Aleppo Codex (10th century) and the Leningrad Codex (AD 1008)."
     ]
@@ -875,9 +875,9 @@ export const bookIntros: BookIntro[] = [
     manuscripts: [
       "Amos is preserved among the Dead Sea Scrolls as part of the Book of the Twelve, appearing in the Cave 4 Minor Prophets manuscripts (4QXII series) written in Hebrew.",
       "The Wadi Murabba'at scroll of the Minor Prophets (Mur88), dating to around the early 2nd century AD, preserves a substantial and remarkably Masoretic-like Hebrew text of the Twelve including Amos.",
-      "The Nahal Hever Greek Minor Prophets Scroll preserves parts of the Twelve in Greek, documenting an early revision of the Septuagint text.",
+      "The Nahal Hever Greek Minor Prophets Scroll documents an early revision of the Septuagint text of the Twelve toward the Hebrew, though its surviving portions cover six of the Twelve and do not include Amos.",
       "Amos's reference to an earthquake 'two years' before his ministry (Amos 1:1) corresponds to archaeological evidence of a significant mid-8th-century BC earthquake found at sites such as Hazor, offering an independent anchor for the book's historical setting.",
-      "The Masoretic tradition preserves Amos in the Aleppo and Leningrad Codices, the basis of modern printed Hebrew Bibles."
+      "The Masoretic tradition preserves Amos complete in the Leningrad Codex (AD 1008), the base text of the standard scholarly editions of the Hebrew Bible; the Aleppo Codex has lost the end of the book, in a run of missing leaves that also took Obadiah, Jonah, and the opening of Micah."
     ]
   },
   {
@@ -899,8 +899,8 @@ export const bookIntros: BookIntro[] = [
     manuscripts: [
       "As the shortest Old Testament book, Obadiah is preserved as part of the Book of the Twelve rather than in separate scrolls; it appears within the Cave 4 Minor Prophets manuscripts (4QXII series) at Qumran, though some of these are fragmentary.",
       "The Wadi Murabba'at Minor Prophets scroll (Mur88) contains the text of Obadiah within its continuous Hebrew text of the Twelve, dating to roughly the early 2nd century AD.",
-      "The Greek text of Obadiah is preserved within the Septuagint tradition and reflected in the early revisions found among the Judean Desert Greek Minor Prophets fragments.",
-      "The complete Masoretic text of Obadiah survives in the medieval codices, the Aleppo Codex and the Leningrad Codex."
+      "The Greek text of Obadiah is preserved within the Septuagint tradition. The Greek Minor Prophets Scroll from Nahal Hever, which shows the Septuagint being revised toward the Hebrew, survives only for six other books of the Twelve and does not include Obadiah.",
+      "The complete Masoretic text of Obadiah survives in the medieval Leningrad Codex. The Aleppo Codex once contained it too, but the leaves running from the end of Amos to the opening of Micah — all of Obadiah and Jonah among them — are among its lost leaves."
     ]
   },
   {
@@ -925,7 +925,7 @@ export const bookIntros: BookIntro[] = [
       "Jonah also appears within the Cave 4 Qumran Minor Prophets manuscripts (the 4QXII series), attesting the Hebrew text centuries before the Masoretes.",
       "The Nahal Hever Greek Minor Prophets Scroll preserves portions of the Twelve in Greek, documenting an early revision of the Septuagint text of these books.",
       "Nineveh itself is a well-attested archaeological site (near modern Mosul, Iraq), with extensive Assyrian ruins including the palaces of Sennacherib and the library of Ashurbanipal, confirming the historical grandeur of the city at the center of the narrative.",
-      "The full Masoretic text of Jonah survives in the Aleppo and Leningrad Codices (where English 1:17 is numbered 2:1 in the Hebrew).",
+      "The full Masoretic text of Jonah survives in the Leningrad Codex (where English 1:17 is numbered 2:1 in the Hebrew); the Aleppo Codex once held it too, but Jonah falls entirely within that manuscript's lost leaves.",
       "The book's strongest external attestation, however, is the Lord Jesus Himself, who treats Jonah and the repentance of Nineveh as historical fact and makes Jonah 1:17 a type of His own burial and resurrection (Matthew 12:40)."
     ]
   },
@@ -950,7 +950,7 @@ export const bookIntros: BookIntro[] = [
       "A pesher on Micah, 1QpMicah (1Q14), was found at Qumran, showing the community's interpretive engagement with the book in the last centuries BC.",
       "The Nahal Hever Greek Minor Prophets Scroll preserves parts of the Twelve, including Micah, in an early Greek revision, aiding study of the Septuagint's transmission.",
       "Micah 5:2, the Bethlehem prophecy, is quoted in the Gospel of Matthew (2:6) in connection with Jesus' birth, giving early attestation to the passage.",
-      "The Masoretic text of Micah is preserved in the medieval Aleppo and Leningrad Codices."
+      "The Masoretic text of Micah is preserved complete in the medieval Leningrad Codex; the Aleppo Codex has lost the first part of the book, along with the end of Amos and all of Obadiah and Jonah."
     ]
   },
   {
@@ -996,7 +996,7 @@ export const bookIntros: BookIntro[] = [
     ],
     manuscripts: [
       "Habakkuk is famous for the Habakkuk Pesher (1QpHab), one of the best-preserved Dead Sea Scrolls, found in Cave 1 at Qumran; it quotes chapters 1–2 verse by verse with commentary, preserving a Hebrew text from around the 1st century BC.",
-      "The Habakkuk Pesher (1QpHab) comments only on chapters 1–2 and stops at 2:20; the blank remainder of the final column shows this ending was deliberate rather than the result of damage. A few scholars have taken this as a sign that the commentator's copy lacked chapter 3, but 1QpHab is a running commentary, not a copy of Habakkuk, and its scope reflects its genre: a pesher actualizing prophetic oracles about the Kittim and the Wicked Priest had no use for a liturgical theophany psalm with musical rubrics. The manuscript evidence runs the other way — chapter 3 appears in every Hebrew manuscript of the book, including the proto-Masoretic Twelve Prophets scroll from Wadi Murabba'at (Mur88, preserving Habakkuk 3:1–4), and in the Greek tradition, including the 1st-century BC Greek Minor Prophets scroll from Nahal Hever (8HevXIIgr, preserving Habakkuk 3:9) as well as the Septuagint, the separate Barberini Greek version, the Vulgate, the Peshitta, and the Targum. No known manuscript of Habakkuk omits chapter 3.",
+      "The Habakkuk Pesher (1QpHab) comments only on chapters 1–2 and stops at 2:20; the blank remainder of the final column shows this ending was deliberate rather than the result of damage. A few scholars have taken this as a sign that the commentator's copy lacked chapter 3, but 1QpHab is a running commentary, not a copy of Habakkuk, and its scope reflects its genre: a pesher actualizing prophetic oracles about the Kittim and the Wicked Priest had no use for a liturgical theophany psalm with musical rubrics. The manuscript evidence runs the other way — chapter 3 appears in every Hebrew manuscript of the book, including the proto-Masoretic Twelve Prophets scroll from Wadi Murabba'at (Mur88, preserving Habakkuk 3:1–4), and in the Greek tradition, including the Greek Minor Prophets scroll from Nahal Hever, copied around the turn of the era (8HevXIIgr, preserving Habakkuk 3:9) as well as the Septuagint, the separate Barberini Greek version, the Vulgate, the Peshitta, and the Targum. No known manuscript of Habakkuk omits chapter 3.",
       "Habakkuk also appears within the Book of the Twelve in other Qumran and Judean Desert manuscripts, and the Wadi Murabba'at scroll (Mur88) preserves it in Hebrew.",
       "Habakkuk 2:4, 'the righteous shall live by faith,' is quoted three times in the New Testament (Romans 1:17, Galatians 3:11, Hebrews 10:38), giving the verse exceptionally early and independent attestation.",
       "The Masoretic text of Habakkuk is preserved in the Aleppo and Leningrad Codices."
@@ -1022,7 +1022,7 @@ export const bookIntros: BookIntro[] = [
       "Zephaniah is preserved among the Dead Sea Scrolls as part of the Book of the Twelve, appearing in the Cave 4 Qumran Minor Prophets manuscripts (4QXII series) and in the Wadi Murabba'at scroll (Mur88).",
       "The Nahal Hever Greek Minor Prophets Scroll preserves portions of the Twelve, including Zephaniah, in an early revision of the Septuagint text.",
       "A commentary fragment on Zephaniah is among the pesharim found at Qumran, indicating the community's study of the book.",
-      "The Masoretic text of Zephaniah is preserved in the medieval Aleppo and Leningrad Codices, the basis for modern Hebrew Bibles."
+      "The Masoretic text of Zephaniah is preserved complete in the medieval Leningrad Codex, the base text of the standard scholarly editions, and in the Aleppo Codex to within a few words of its end, where a run of lost leaves begins in 3:20."
     ]
   },
   {
@@ -1045,8 +1045,8 @@ export const bookIntros: BookIntro[] = [
       "Haggai is preserved among the Dead Sea Scrolls as part of the Book of the Twelve, notably in the Wadi Murabba'at scroll (Mur88), which contains a continuous Hebrew text of the Minor Prophets.",
       "Haggai also appears within the Cave 4 Qumran Minor Prophets manuscripts (4QXII series).",
       "The book's precise dating to the reign of Darius I is corroborated by extensive Persian-period records, and the historical rebuilding of the temple (completed around 516 BC) fits the well-documented Persian policy of permitting subject peoples to restore their sanctuaries.",
-      "The Nahal Hever Greek Minor Prophets Scroll preserves portions of the Twelve in an early Greek revision, aiding the study of Haggai's textual transmission.",
-      "The Masoretic text of Haggai is preserved in the Aleppo and Leningrad Codices."
+      "The Nahal Hever Greek Minor Prophets Scroll shows the Greek text of the Twelve being revised toward the Hebrew around the turn of the era, though its surviving portions cover six other books and do not include Haggai.",
+      "The Masoretic text of Haggai is preserved in the Leningrad Codex. The Aleppo Codex once contained it, but Haggai falls entirely within a run of lost leaves stretching from the last verse of Zephaniah into Zechariah 9."
     ]
   },
   {
@@ -1070,7 +1070,7 @@ export const bookIntros: BookIntro[] = [
       "Zechariah is preserved among the Dead Sea Scrolls as part of the Book of the Twelve, including in the Cave 4 Qumran Minor Prophets manuscripts (4QXII series) and the Wadi Murabba'at scroll (Mur88).",
       "The Nahal Hever Greek Minor Prophets Scroll (8HevXIIgr) preserves portions of Zechariah in Greek, representing an early revision of the Septuagint.",
       "Several passages from Zechariah's later chapters are quoted in the New Testament Gospels in connection with Jesus — including the donkey-riding king (9:9), the thirty pieces of silver, and the pierced one (12:10) — giving early attestation to those verses.",
-      "The Masoretic text of Zechariah is preserved in the medieval Aleppo and Leningrad Codices."
+      "The Masoretic text of Zechariah is preserved complete in the medieval Leningrad Codex. The Aleppo Codex has lost most of the book: its surviving text resumes only at the end of chapter 9."
     ]
   },
   {
@@ -1204,7 +1204,7 @@ export const bookIntros: BookIntro[] = [
       { label: "The ascension", chapter: 24, verse: 50 },
     ],
     manuscripts: [
-      "Papyrus 75 (P75), dated to around 200 AD, is a major early manuscript containing large portions of both Luke and John, and it closely agrees with Codex Vaticanus, showing the stability of the text over time.",
+      "Papyrus 75 (P75), conventionally dated to around AD 200 — though some palaeographers now argue for the third or even the fourth century — is a major early manuscript containing large portions of this Gospel and of the Fourth Gospel. Its text agrees with Codex Vaticanus more closely than any other pair of early New Testament manuscripts, long taken as proof that Vaticanus's text was transmitted from an earlier exemplar rather than created in the fourth century; the later dating proposals have reopened how far that argument reaches.",
       "Papyrus 45 (P45), the 3rd-century Chester Beatty codex, also preserves portions of Luke along with the other Gospels and Acts.",
       "The 4th-century Codex Sinaiticus and Codex Vaticanus both contain the complete Gospel of Luke and are among the most important witnesses to its text.",
       "Luke is the first half of a two-volume work; both Luke and Acts open with a dedication to 'Theophilus,' and Acts refers back to the 'former book,' which strongly links the two as a single project by one author.",
@@ -1242,9 +1242,9 @@ export const bookIntros: BookIntro[] = [
       { label: "Jesus restores Peter", chapter: 21, verse: 15 },
     ],
     manuscripts: [
-      "Papyrus 52 (P52), the Rylands Library Papyrus, is a small fragment containing a few verses from John chapter 18; usually dated on paleographic grounds to the first half of the 2nd century — though paleography yields a range rather than a fixed year, and some scholars argue for a somewhat later window — it is among the earliest known fragments of any New Testament text. Its significance is geographic as much as chronological: it was acquired in Egypt, far from Ephesus, where John is traditionally held to have been written. That a copy had already traveled that distance within a few decades of composition points to a Gospel written in the first century, and it undercuts the older critical theory that John was a mid-2nd-century work.",
-      "Papyrus 66 (P66), dated to around 200 AD, is a remarkably well-preserved near-complete copy of John and one of the oldest substantial New Testament manuscripts.",
-      "Papyrus 75 (P75), also from around 200 AD, contains large portions of both Luke and John and is an important early witness to John's text.",
+      "Papyrus 52 (P52), the Rylands Library Papyrus, is a small fragment containing a few verses from John chapter 18; its first editor dated it on paleographic grounds to the first half of the 2nd century, and it remains among the earliest known fragments of any New Testament text — though paleography yields a range rather than a fixed year, and the holding library's own record now notes research pointing to a date nearer AD 200. Its significance is geographic as much as chronological: it was acquired in Egypt, far from Ephesus, where John is traditionally held to have been written, so a copy of the Gospel was circulating there almost certainly within the 2nd century. On the earlier dating it tells strongly against the older critical theory that John was a mid-2nd-century work; on the later one it carries less of that weight, though the late-first-century date most scholars hold does not rest on P52 alone.",
+      "Papyrus 66 (P66), conventionally dated to around AD 200 (proposals run from the 2nd century to the 4th), is a substantial early copy of this Gospel — intact as a book from 1:1 to 14:26, with portions of the remaining chapters on separate leaves — and one of the oldest substantial New Testament manuscripts.",
+      "Papyrus 75 (P75), also conventionally dated to around AD 200 though some palaeographers place it later, contains large portions of both Luke and John and is an important early witness to John's text.",
       "The 4th-century Codex Sinaiticus and Codex Vaticanus both contain the complete Gospel of John, providing full early witnesses to its wording.",
       "The story of the woman caught in adultery (traditionally John 7:53–8:11) is absent from the earliest and best manuscripts, including P66, P75, Sinaiticus, and Vaticanus, so most scholars conclude it was not part of John's original text even though it is treasured as an ancient tradition.",
       "The wide geographic spread of these early copies, from Egypt where the papyri were found to the codices used across the Mediterranean, points to John circulating broadly and early in the church.",
@@ -1282,7 +1282,7 @@ export const bookIntros: BookIntro[] = [
     manuscripts: [
       "Acts is preserved in Papyrus 45 (P45), the 3rd-century Chester Beatty codex that originally contained the Gospels and Acts, making it one of the earliest substantial witnesses to the book.",
       "The 4th-century Codex Sinaiticus and Codex Vaticanus both contain the full text of Acts and are foundational to reconstructing its wording.",
-      "Acts survives in two noticeably different text forms, a shorter 'Alexandrian' text and a longer 'Western' text (well represented by the 5th–6th-century Codex Bezae), and the differences between them are a distinctive feature of the book's textual history.",
+      "Acts survives in two noticeably different text forms, a shorter 'Alexandrian' text and a longer 'Western' text (well represented by Codex Bezae, copied about AD 400), and the differences between them are a distinctive feature of the book's textual history.",
       "Historians have long noted Luke's precise use of local terminology: Acts calls the city officials of Thessalonica 'politarchs,' a title once doubted but since confirmed by ancient inscriptions found in the region, an example of the author's attention to detail.",
       "Acts also accurately reflects other regional titles and offices of the Roman world, such as 'proconsul' for the governor of a senatorial province and the 'first man' of Malta, details consistent with the political geography of the first-century empire.",
       "Because Acts is the second volume of Luke's work, both books open with a dedication to 'Theophilus,' and Acts explicitly refers back to the 'former book,' firmly linking the two as a single two-part history.",
@@ -1309,7 +1309,7 @@ export const bookIntros: BookIntro[] = [
     ],
     manuscripts: [
       "Papyrus 46 (P46), the Chester Beatty biblical papyrus dated to roughly around AD 200, is the earliest substantial manuscript of the Pauline letters and preserves large portions of Romans, making it a key early witness.",
-      "Romans appears in full in the great fourth- and fifth-century uncial codices — Codex Sinaiticus, Codex Vaticanus, and Codex Alexandrinus — which contain the complete Pauline corpus.",
+      "Romans appears in full in the great fourth- and fifth-century uncial codices — Codex Sinaiticus, Codex Vaticanus, and Codex Alexandrinus. Of the three, only Sinaiticus still carries the complete Pauline corpus: Vaticanus breaks off at Hebrews 9:14, before the Pastoral Epistles and Philemon, and Alexandrinus has lost 2 Corinthians 4:13–12:6.",
       "The letter's closing doxology and final chapters show some variation in placement across the manuscript tradition, a well-known textual feature that scholars study when reconstructing how Romans circulated.",
       "The sheer number of Greek manuscripts, early translations (Latin, Syriac, Coptic), and quotations by early church writers gives Romans exceptionally rich attestation among ancient texts."
     ]
@@ -1360,7 +1360,7 @@ export const bookIntros: BookIntro[] = [
     ],
     manuscripts: [
       "Papyrus 46 (P46), from roughly around AD 200, contains portions of 2 Corinthians and is the earliest major witness to the letter.",
-      "The complete text appears in the fourth- and fifth-century uncials Sinaiticus, Vaticanus, and Alexandrinus.",
+      "The complete text appears in the fourth-century uncials Sinaiticus and Vaticanus; the fifth-century Codex Alexandrinus also carries the letter but has lost a run of leaves covering 2 Corinthians 4:13–12:6.",
       "Scholarly debate over whether 2 Corinthians was compiled from several letters is based on internal shifts in tone rather than on any manuscript evidence — no surviving manuscript divides the letter, which is transmitted as a unified whole.",
       "As with the rest of the Pauline corpus, the letter enjoys broad and consistent support across the Greek manuscripts and early translations."
     ]

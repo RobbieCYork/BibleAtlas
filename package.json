@@ -9,11 +9,17 @@
     "lint": "oxlint",
     "preview": "vite preview",
     "test:admin-add-user": "node --test supabase/functions/admin-add-user/handler.test.ts",
+    "test:bible-packs": "node --test scripts/bible-packs/test.mjs",
     "test:linker": "node scripts/name-linker/run.mjs && node scripts/name-linker/modern-names.mjs --check && node scripts/name-linker/self-name.mjs --check",
     "validate:archaeology": "node scripts/archaeology-validate/run.mjs",
+    "validate:games": "node scripts/games-data/daily-name.mjs --check && node scripts/games-data/daily-name-rules.mjs && node scripts/games-data/twenty-questions.mjs --check",
+    "validate:welcome-tour": "node scripts/welcome-tour-validate/run.mjs",
+    "validate:chronology": "node scripts/chronology-validate/run.mjs",
+    "verify:signed-in": "node scripts/signed-in-harness/run.mjs",
+    "bodies:sql": "node scripts/article-bodies/build-sql.mjs",
+    "check:bodies": "node scripts/article-bodies/check-dist.mjs dist",
     "cap:sync": "node scripts/check-app-env.mjs && npm run build && cap sync",
     "cap:assets": "capacitor-assets generate --iconBackgroundColor '#7c3aed' --splashBackgroundColor '#7c3aed'",
-    "verify:signed-in": "node scripts/signed-in-harness/run.mjs",
     "test:store-app": "for f in scripts/store-app-tests/*.test.mjs; do node $f || exit 1; done"
   },
   "dependencies": {

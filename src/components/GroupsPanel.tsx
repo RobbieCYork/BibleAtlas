@@ -14,11 +14,18 @@ import {
 } from "../lib/supabase";
 import ViewSwitcher, { type FriendsView } from "./ViewSwitcher";
 import { useChurchesAvailable } from "../lib/churchApi";
-import BackButton from "./BackButton";
+import SocialHeader from "./SocialHeader";
 import ModerationMenu from "./ModerationMenu";
 import Icon from "./Icon";
 import { nativeShareLink, webOrigin, webPathname } from "../lib/nativeShare";
 import { checkContent } from "../lib/contentFilter";
+
+/** add_group_member() and create_group() refuse anyone who is not the caller's accepted friend, or
+ * who is blocked either way (sql/056), with an exception whose message starts "not_friend:". A group
+ * reaches everyone else only through the invite link, which an admin still has to approve. */
+const NOT_FRIEND_MESSAGE =
+  "You can only add your friends to a group. To bring in someone else, send them a friend request, or copy the invite link above and send it to them so they can ask to join.";
+const isNotFriendError = (e: { message?: string } | null | undefined): boolean => !!e?.message?.includes("not_friend");
 
 type Screen = "list" | "create" | "detail";
 type DetailTab = "chat" | "members";
@@ -85,6 +92,8 @@ export default function GroupsPanel({
   const [addingMember, setAddingMember] = useState(false);
   const [inviteStatus, setInviteStatus] = useState<string | null>(null);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
+  const [confirmingLeave, setConfirmingLeave] = useState(false);
+  const [leaveError, setLeaveError] = useState<string | null>(null);
 
   const [friendOptions, setFriendOptions] = useState<Profile[]>([]);
   const [newName, setNewName] = useState("");
@@ -188,6 +197,8 @@ export default function GroupsPanel({
     setDetailTab("chat");
     setEditingInfo(false);
     setConfirmingDelete(false);
+    setConfirmingLeave(false);
+    setLeaveError(null);
     setScreen("detail");
     const g = groups.find((x) => x.group_id === groupId);
     fetchGroupDetail(groupId, g?.my_role === "owner" || g?.my_role === "admin");
@@ -316,7 +327,11 @@ export default function GroupsPanel({
     }
     setCreating(false);
     if (error || !data) {
-      setCreateError("Couldn't create the group — try again.");
+      setCreateError(
+        error && isNotFriendError(error)
+          ? "You can only add your friends to a group. Remove anyone who isn't your friend any more, then try again."
+          : "Couldn't create the group — try again.",
+      );
       return;
     }
     await fetchGroups();
@@ -377,7 +392,7 @@ export default function GroupsPanel({
     const { error: addErr } = await supabase.rpc("add_group_member", { p_group_id: activeGroupId, p_member_id: foundId });
     setAddingMember(false);
     if (addErr) {
-      setAddMemberStatus("Couldn't add them — they may already be a member.");
+      setAddMemberStatus(isNotFriendError(addErr) ? NOT_FRIEND_MESSAGE : "Couldn't add them — they may already be a member.");
       return;
     }
     setAddMemberStatus("Added!");
@@ -394,7 +409,7 @@ export default function GroupsPanel({
     const { error: addErr } = await supabase.rpc("add_group_member", { p_group_id: activeGroupId, p_member_id: friendId });
     setAddingMember(false);
     if (addErr) {
-      setAddMemberStatus("Couldn't add them — they may already be a member.");
+      setAddMemberStatus(isNotFriendError(addErr) ? NOT_FRIEND_MESSAGE : "Couldn't add them — they may already be a member.");
       return;
     }
     setAddMemberStatus("Added!");
@@ -422,7 +437,13 @@ export default function GroupsPanel({
 
   const handleLeaveGroup = async () => {
     if (!activeGroupId || !userId) return;
-    await supabase.from("group_members").delete().eq("group_id", activeGroupId).eq("user_id", userId);
+    setLeaveError(null);
+    const { error } = await supabase.from("group_members").delete().eq("group_id", activeGroupId).eq("user_id", userId);
+    if (error) {
+      setLeaveError("Couldn't leave the group — try again.");
+      return;
+    }
+    setConfirmingLeave(false);
     setScreen("list");
     setActiveGroupId(null);
     fetchGroups();
@@ -472,16 +493,14 @@ export default function GroupsPanel({
   if (screen === "detail" && activeGroup) {
     return (
       <div className={`friends-panel ${expand ? "panel-expand" : ""} ${hidden ? "bible-panel-hidden" : ""}`} style={expand ? undefined : style}>
-        <div className="bible-panel-header no-print">
-          <BackButton
-            onClick={() => {
-              setScreen("list");
-              setActiveGroupId(null);
-            }}
-            ariaLabel="Back to groups list"
-          />
-          <h3>{activeGroup.name}</h3>
-        </div>
+        <SocialHeader
+          title={activeGroup.name}
+          onBack={() => {
+            setScreen("list");
+            setActiveGroupId(null);
+          }}
+          backLabel="Back to groups list"
+        />
 
         <div className="group-detail-tabs">
           <button type="button" className={detailTab === "chat" ? "active" : ""} onClick={() => setDetailTab("chat")}>
@@ -647,7 +666,7 @@ export default function GroupsPanel({
                     type="text"
                     value={addMemberContact}
                     onChange={(e) => setAddMemberContact(e.target.value)}
-                    placeholder="Add by email or phone"
+                    placeholder="Add a friend by email or phone"
                     required
                   />
                   <button type="submit" disabled={addingMember || !addMemberContact.trim()}>
@@ -714,17 +733,53 @@ export default function GroupsPanel({
             </div>
 
             <div className="group-danger-zone">
-              <button type="button" className="friends-decline" onClick={handleLeaveGroup}>
-                Leave Group
-              </button>
-              {isOwner && (
+              {confirmingLeave ? (
+                <>
+                  <p className="comment-status">
+                    {isOwner
+                      ? "Leave this group? You own it: once you leave, no one can delete it or change who its admins are. To end the group, delete it instead."
+                      : "Leave this group? You'll stop seeing its messages. To come back, you'll need an admin to add you or approve a request."}
+                  </p>
+                  <button type="button" className="church-action-btn church-action-btn--danger is-confirming" onClick={handleLeaveGroup}>
+                    Yes, leave group
+                  </button>
+                  <button type="button" className="church-action-btn" onClick={() => setConfirmingLeave(false)}>
+                    Cancel
+                  </button>
+                </>
+              ) : (
                 <button
                   type="button"
-                  className="friends-decline"
-                  onClick={() => (confirmingDelete ? handleDeleteGroup() : setConfirmingDelete(true))}
+                  className="church-action-btn"
+                  onClick={() => {
+                    setConfirmingDelete(false);
+                    setConfirmingLeave(true);
+                  }}
                 >
-                  {confirmingDelete ? "Confirm Delete Group" : "Delete Group"}
+                  Leave group
                 </button>
+              )}
+              {leaveError && <p className="comment-status">{leaveError}</p>}
+              {isOwner && !confirmingLeave && (
+                <>
+                  {confirmingDelete && (
+                    <p className="comment-status">
+                      Delete this group for everyone? Its messages and members list go with it. This can't be undone.
+                    </p>
+                  )}
+                  <button
+                    type="button"
+                    className={`church-action-btn church-action-btn--danger${confirmingDelete ? " is-confirming" : ""}`}
+                    onClick={() => (confirmingDelete ? handleDeleteGroup() : setConfirmingDelete(true))}
+                  >
+                    {confirmingDelete ? "Yes, delete group" : "Delete group"}
+                  </button>
+                  {confirmingDelete && (
+                    <button type="button" className="church-action-btn" onClick={() => setConfirmingDelete(false)}>
+                      Cancel
+                    </button>
+                  )}
+                </>
               )}
             </div>
           </div>
@@ -737,10 +792,7 @@ export default function GroupsPanel({
   if (screen === "create") {
     return (
       <div className={`friends-panel ${expand ? "panel-expand" : ""} ${hidden ? "bible-panel-hidden" : ""}`} style={expand ? undefined : style}>
-        <div className="bible-panel-header no-print">
-          <BackButton onClick={() => setScreen("list")} ariaLabel="Back to groups list" />
-          <h3>New Group</h3>
-        </div>
+        <SocialHeader title="New Group" onBack={() => setScreen("list")} backLabel="Back to groups list" />
         <form className="group-create-form" onSubmit={handleCreateGroup}>
           <input type="text" value={newName} onChange={(e) => setNewName(e.target.value)} placeholder="Group name" required maxLength={80} autoFocus />
           <textarea
@@ -781,9 +833,7 @@ export default function GroupsPanel({
   // --- List screen ---
   return (
     <div className={`friends-panel ${expand ? "panel-expand" : ""} ${hidden ? "bible-panel-hidden" : ""}`} style={expand ? undefined : style}>
-      <div className="bible-panel-header no-print">
-        <h3>Groups</h3>
-      </div>
+      <SocialHeader title="Groups" />
       <ViewSwitcher
         active="groups"
         onSelectView={onSelectView}

@@ -216,7 +216,7 @@ interface PostgrestLikeError {
  * surface — its roster, its outlines, the thing the congregation is looking at
  * — for the rest of the session. Only the errors that specifically mean "no
  * such relation / no such function" count. */
-function isMissingSchema(error: PostgrestLikeError | null | undefined): boolean {
+export function isMissingSchema(error: PostgrestLikeError | null | undefined): boolean {
   if (!error) return false;
   // PGRST205: table not found in the schema cache. PGRST202: function not found.
   // 42P01 / 42883: Postgres' own undefined_table / undefined_function, which is
@@ -307,8 +307,12 @@ export function humanizeChurchError(err: unknown): string {
   }
   if (raw.startsWith("church_name_required:")) return "A church needs a name.";
   if (raw.startsWith("guest_account:")) {
-    return "You're signed in as a guest. Churches need a real account — sign up and you can register or join one.";
+    return "Guest accounts can't do that. Sign up for a free account and you can register, join and manage a church.";
   }
+  if (raw.startsWith("not_friend:")) {
+    return "You can only add your friends. Send everyone else the invite link.";
+  }
+  if (raw.startsWith("member_invalid:")) return "You can't add yourself.";
   if (raw.startsWith("not_signed_in:")) return "Sign in first.";
   if (raw.startsWith("not_church_admin:")) {
     return "Only a church admin can do that. If that's a surprise, your role may have changed since this screen loaded — reload and try again.";

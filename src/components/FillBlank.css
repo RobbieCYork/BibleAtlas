@@ -103,9 +103,15 @@
   line-height: 1.8;
   text-align: center;
   color: var(--text);
+  /* Wrap, never push the screen sideways: at the largest text size a long verse or a multi-word blank
+     is wider than a 375px phone. */
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
 }
 
 .fillblank-blank-wrap {
+  max-width: 100%;
   display: inline-flex;
   flex-direction: column;
   align-items: center;
@@ -122,6 +128,8 @@
   border-bottom: 2px solid var(--accent);
   color: var(--text-h);
   padding: 2px 4px;
+  max-width: 100%;
+  box-sizing: border-box;
 }
 
 .fillblank-input:focus {
@@ -228,4 +236,36 @@
   gap: 10px;
   width: 100%;
   max-width: 280px;
+}
+
+/* ------------------------------------------------------------------ phones */
+
+@media (max-width: 768px) {
+  .fillblank-play .fillblank-timer-bar {
+    margin-bottom: 8px;
+    flex-shrink: 0;
+  }
+
+  .fillblank-play .fillblank-form {
+    gap: 6px;
+  }
+
+  .fillblank-play .fillblank-verse-text {
+    font-size: calc(18px * var(--tsz, 1));
+    line-height: 1.6;
+    margin: 0;
+  }
+
+  .fillblank-play .fillblank-round-result {
+    gap: 6px;
+  }
+
+  .fillblank-play .fillblank-result-correct,
+  .fillblank-play .fillblank-result-wrong {
+    margin: 0;
+  }
+
+  .fillblank-play .fillblank-missing-count {
+    margin-top: 4px;
+  }
 }

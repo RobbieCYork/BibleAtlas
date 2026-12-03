@@ -42,6 +42,7 @@ import {
   personPage,
   poiPage,
   topicPage,
+  beliefPage,
 } from "./render.mjs";
 
 const RENDERERS = {
@@ -49,6 +50,7 @@ const RENDERERS = {
   pois: poiPage,
   people: personPage,
   topics: topicPage,
+  beliefTopics: beliefPage,
   timelineEvents: eventPage,
 };
 
@@ -58,6 +60,7 @@ const DESCRIBERS = {
   pois: (r) => r.description,
   people: (r) => r.role,
   topics: (r) => r.summary,
+  beliefTopics: (r) => `${r.role} — ${r.summary}`,
   timelineEvents: (r) => `${r.dateLabel} — ${r.summary}`,
 };
 
@@ -80,7 +83,13 @@ function siblingsFor(records, i, item, span = 8) {
   return out;
 }
 
-export async function generateSeo(outDir) {
+/**
+ * `supabase` ({ url, anonKey }) is only for /about's saved-text loader (render.mjs, aboutPage). It is
+ * optional: without it /about is emitted with the built-in text and no script, exactly as before.
+ * vite-plugin-seo.ts passes the build's own VITE_SUPABASE_URL / VITE_SUPABASE_ANON_KEY — the public
+ * values already in the app bundle.
+ */
+export async function generateSeo(outDir, { supabase = null } = {}) {
   const data = await loadData();
   const sets = Object.fromEntries(KINDS.map((k) => [k.key, data[k.key]]));
 
@@ -90,11 +99,23 @@ export async function generateSeo(outDir) {
   const urlFor = (linkKind, id) =>
     idsByLinkKind.get(linkKind)?.has(id) ? itemPath(itemByLinkKind.get(linkKind), id) : null;
   const linkify = makeLinkifier(data.computeLinkAnnotations, urlFor);
+  // A record's display name by kind and id, for hand-written cross-references (`relatedIds` on the
+  // Religions and Denominations records) that need a label as well as a URL.
+  const namesByLinkKind = new Map(
+    KINDS.map((k) => [k.linkKind, new Map(sets[k.key].map((r) => [r.id, r.name ?? r.title]))])
+  );
+  const nameFor = (linkKind, id) => namesByLinkKind.get(linkKind)?.get(id) ?? null;
 
-  const urls = ["/", "/library", "/about", "/delete-account", "/terms", "/privacy", "/support"];
+  const urls = ["/", "/about", "/delete-account", "/terms", "/privacy", "/support"];
   let pages = 0;
 
-  for (const kind of KINDS) {
+  // THE LIBRARY IS BEHIND SIGN-IN (Robbie, 2026-11-30). The article, index and hub pages below are no
+  // longer emitted, so nothing under /library, /places, /sites, /people, /topics, /religions, /events
+  // or /place|site|person|topic|religion|event/<id> exists as a public static document, and none is in
+  // the sitemap. Those paths are rewritten to the app shell in vercel.json, which shows the sign-in
+  // screen to a signed-out visitor. The renderers stay so the link-snapshot suite keeps running.
+  const PUBLISH_LIBRARY = false;
+  for (const kind of PUBLISH_LIBRARY ? KINDS : []) {
     const records = sets[kind.key];
     const render = RENDERERS[kind.key];
     records.forEach((record, i) => {
@@ -103,7 +124,7 @@ export async function generateSeo(outDir) {
       // a discovery's `findSiteId` pointing at the Location or POI it was dug out of — under the
       // same rule the linkifier already follows: it returns null for a record this run did not
       // emit, so a stale id renders as plain text instead of a dead link.
-      write(outDir, fileForPath(p), render(record, { linkify, urlFor, siblings: siblingsFor(records, i, kind.item) }));
+      write(outDir, fileForPath(p), render(record, { linkify, urlFor, nameFor, datingDebate: data.datingDebate, personEvidence: data.personEvidence, personLikeness: data.personLikeness, siblings: siblingsFor(records, i, kind.item) }));
       urls.push(p);
       pages++;
     });
@@ -113,14 +134,24 @@ export async function generateSeo(outDir) {
     pages++;
   }
 
+  // The ids that exist behind each article URL (/person/<id> ...), for the front door's not-found
+  // check (src/main.tsx): a junk /topic/zzzz must say "not found" instead of showing the landing page.
+  // Ids only, no text; they are already in the app bundle.
+  const libraryIds = {};
+  for (const k of KINDS) libraryIds[k.item] = sets[k.key].map((r) => r.id);
+  write(outDir, "library-ids.json", JSON.stringify(libraryIds));
+
   const counts = Object.fromEntries(KINDS.map((k) => [k.key, sets[k.key].length]));
   const total = Object.values(counts).reduce((a, b) => a + b, 0);
-  write(outDir, fileForPath("/library"), hubPage(counts, total));
-  pages++;
+  if (PUBLISH_LIBRARY) {
+    write(outDir, fileForPath("/library"), hubPage(counts, total));
+    pages++;
+  }
 
   // About Capstone Bible, for readers without an account. The app shows the same words from the same
-  // module (src/data/aboutPage.ts) in AboutView. Linked from the sign-in card and every footer.
-  write(outDir, fileForPath("/about"), aboutPage(data.aboutContent));
+  // module (src/data/aboutPage.ts) in AboutView. Linked from the sign-in card and every footer. When
+  // the owner has saved new words (sql/051), the page's one small loader swaps them in — see aboutPage.
+  write(outDir, fileForPath("/about"), aboutPage(data.aboutContent, supabase));
   pages++;
 
   // Google Play rejects an app that has no account-deletion route reachable without installing it,
@@ -134,8 +165,8 @@ export async function generateSeo(outDir) {
   // person deciding whether to sign up, and an app-store reviewer, must be able to read both without
   // an account — and generated from src/data/legalDocuments.ts so there is one copy of the words.
   const legal = data.legalDocuments;
-  write(outDir, fileForPath("/terms"), legalPage(legal.TERMS_OF_SERVICE, { path: "/terms", effectiveDate: legal.LEGAL_EFFECTIVE_DATE }));
-  write(outDir, fileForPath("/privacy"), legalPage(legal.PRIVACY_POLICY, { path: "/privacy", effectiveDate: legal.LEGAL_EFFECTIVE_DATE }));
+  write(outDir, fileForPath("/terms"), legalPage(legal.TERMS_OF_SERVICE, { path: "/terms", effectiveDate: legal.TERMS_EFFECTIVE_DATE }));
+  write(outDir, fileForPath("/privacy"), legalPage(legal.PRIVACY_POLICY, { path: "/privacy", effectiveDate: legal.PRIVACY_EFFECTIVE_DATE }));
   pages += 2;
 
   // The Support page: the "Support URL" required by App Store Connect and Play Console. Generated from
@@ -159,7 +190,10 @@ export async function generateSeo(outDir) {
 if (process.argv[1] && path.resolve(process.argv[1]) === path.resolve(fileURLToPath(import.meta.url))) {
   const outDir = path.resolve(process.argv[2] ?? path.join(REPO_ROOT, "dist"));
   const started = Date.now();
-  const result = await generateSeo(outDir);
+  const env = process.env;
+  const result = await generateSeo(outDir, {
+    supabase: env.VITE_SUPABASE_URL && env.VITE_SUPABASE_ANON_KEY ? { url: env.VITE_SUPABASE_URL, anonKey: env.VITE_SUPABASE_ANON_KEY } : null,
+  });
   console.log(
     `seo: ${result.pages} pages + sitemap.xml (${result.urls} urls) → ${outDir} in ${Date.now() - started}ms`
   );

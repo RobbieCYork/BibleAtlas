@@ -1,7 +1,7 @@
 /**
  * Verse-action sheet: one-line action row, yellow + rainbow, the Colors sheet, custom highlight colours
  * (stored "#rrggbb@NN" in highlights.color), legacy named highlights still rendering/removable, and the
- * inline "Add a note..." box; the Grid/Spectrum/Sliders tabs (real CDP touch), saved swatches, hostile
+ * inline "Add a note..." box; the Grid/Spectrum/Sliders tabs (real CDP touch), the Recent row, hostile
  * storage, a stubbed EyeDropper, and fit + contrast in every skin and at large/small text. Run at 375x667 and 1280x800, light and dark:
  *   node scripts/signed-in-harness/run.mjs --persona member --viewport 375x667 --script scripts/signed-in-harness/examples/highlight-colors.mjs
  * Screenshots are hints; every assertion reads the DOM or the fake backend's write log.
@@ -50,7 +50,13 @@ async function selectVerse(h, v, from = 0, to = 40) {
 
 const rectOf = (h, sel) => h.evaluate((sel) => { const el = document.querySelector(sel); el.scrollIntoView({ block: "nearest", behavior: "instant" }); const r = el.getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height }; }, sel);
 const tapEl = async (h, sel) => { const r = await rectOf(h, sel); await h.touch([{ x: r.x + r.w / 2, y: r.y + r.h / 2 }]); };
-const pickedText = (h) => h.evaluate(() => document.querySelector(".hl-colors-preview-hex").textContent);
+/** The chosen colour, read off the Highlight button (it wears it; there is no preview box any more): "#RRGGBB · NN%", "" until picked. */
+const pickedText = (h) => h.evaluate(() => {
+  const b = document.querySelector(".hl-colors-confirm");
+  const m = /rgb\((\d+), (\d+), (\d+)\)/.exec(b.style.borderColor);
+  if (!m) return "";
+  return "#" + [m[1], m[2], m[3]].map((v) => Number(v).toString(16).padStart(2, "0")).join("").toUpperCase() + " \u00b7 " + document.querySelector(".hl-colors-opacity-value").textContent;
+});
 const channels = (h) => h.evaluate(() => [...document.querySelectorAll(".hl-colors-channel input")].map((i) => Number(i.value)));
 const hexField = (h) => h.evaluate(() => document.querySelector(".hl-colors-hex input").value);
 
@@ -89,7 +95,7 @@ const sheetContrast = (h) => h.evaluate(() => {
   const bgOf = (el) => { const stack = []; for (let e = el; e; e = e.parentElement) { const c = rgba(getComputedStyle(e).backgroundColor); if (c[3] > 0) stack.push(c); if (c[3] >= 1) break; } return stack.reverse().reduce((acc, c) => over(c, acc), [255, 255, 255, 1]); };
   const lum = (c) => { const f = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(c[0]) + 0.7152 * f(c[1]) + 0.0722 * f(c[2]); };
   const out = {};
-  for (const sel of [".hl-colors-head h2", ".hl-colors-close", '.hl-colors-tabs [aria-selected="true"]', '.hl-colors-tabs [aria-selected="false"]', ".hl-colors-channel label", ".hl-colors-channel output", ".hl-colors-hex label", ".hl-colors-hex input", ".hl-colors-saved-hint", ".hl-colors-opacity-value"]) {
+  for (const sel of [".hl-colors-head h2", ".hl-colors-close", '.hl-colors-tabs [aria-selected="true"]', '.hl-colors-tabs [aria-selected="false"]', ".hl-colors-channel label", ".hl-colors-channel output", ".hl-colors-hex label", ".hl-colors-hex input", ".hl-colors-recent-label", ".hl-colors-opacity-value"]) {
     const el = document.querySelector(sel); if (!el) continue;
     const bg = bgOf(el), fg = over(rgba(getComputedStyle(el).color), bg);
     const [a, b] = [lum(fg), lum(bg)].sort((x, y) => y - x);
@@ -114,6 +120,7 @@ async function pickerTabs(h) {
   const sp = await rectOf(h, ".hl-colors-spectrum");
   h.assert(Math.abs((await rectOf(h, ".hl-colors-panel")).h - gridH) <= 3, `panel keeps the Grid's height (${gridH} vs ${sp.h})`);
   h.assert((await h.count(".hl-colors-spectrum-marker")) === 0 && (await h.evaluate(() => document.querySelector(".hl-colors-confirm").disabled)), "nothing picked yet: no marker, Highlight disabled");
+  h.assert((await pickedText(h)) === "", "nothing picked yet: the Highlight button wears no colour");
   await h.touch([{ x: sp.x + sp.w * 0.5, y: sp.y + sp.h * 0.5 }]);
   const mid = await pickedText(h);
   h.assert(/^#0[0-9A-F]F[0-9A-F]F[0-9A-F]/.test(mid), "tap in the middle picks the pure hue at 180 degrees (cyan): " + mid);
@@ -169,47 +176,47 @@ async function pickerTabs(h) {
   const l3 = await sheetLayout(h);
   h.assert(l3.sideways <= 0 && !l3.wide.length && !l3.cut.length && l3.goVisible, "Sliders layout fits: " + JSON.stringify(l3));
 
-  h.section("saved swatches (localStorage, per device)");
-  await tapEl(h, ".hl-colors-save");
+  h.section("Recent colours row (this device's list in localStorage, plus the account's own highlights)");
+  const recentLabels = (h) => h.evaluate(() => [...document.querySelectorAll(".hl-colors-recent .hl-colors-saved-swatch")].map((b) => b.getAttribute("aria-label")));
+  await tapEl(h, '[data-tab="sliders"]');
   await h.type(".hl-colors-hex input", "8844cc");
   await h.evaluate(() => { document.querySelector(".hl-colors-hex input").blur(); const i = document.querySelector(".hl-colors-opacity input"); const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set; set.call(i, "35"); i.dispatchEvent(new Event("input", { bubbles: true })); });
   await h.sleep(150);
-  await tapEl(h, ".hl-colors-save");
-  const stored = await h.evaluate(() => localStorage.getItem("highlight-saved-colors"));
-  h.assert(stored === '["#00ff00@100","#8844cc@35"]', "two swatches stored with their opacity: " + stored);
-  h.assert((await h.count(".hl-colors-saved-swatch")) === 2, "both swatches drawn");
-  await tapEl(h, ".hl-colors-saved-swatch:nth-of-type(1)");
-  h.assert((await pickedText(h)) === "#00FF00 · 100%", "tapping a swatch restores colour and opacity: " + (await pickedText(h)));
-  h.assert((await h.evaluate(() => document.querySelector(".hl-colors-save").getAttribute("aria-label"))) === "Remove this saved color", "on a saved colour the + becomes remove");
-  await h.screenshot(`saved-${tag}.png`);
-  await toReader(h);
-  await openColors(h);
-  h.assert((await h.count(".hl-colors-saved-swatch")) === 2, "swatches survive a reload");
-  await tapEl(h, ".hl-colors-saved-swatch:nth-of-type(1)");
-  await tapEl(h, ".hl-colors-save");
-  h.assert((await h.evaluate(() => localStorage.getItem("highlight-saved-colors"))) === '["#8844cc@35"]', "remove takes just that one out");
-  await tapEl(h, ".hl-colors-saved-swatch");
+  h.assert((await pickedText(h)) === "#8844CC \u00b7 35%", "the Highlight button wears the chosen colour: " + (await pickedText(h)));
+  h.assert((await h.count(".hl-colors-save")) === 0 && (await h.count(".hl-colors-preview")) === 0, "no save-colour button and no preview box");
   const nBefore = h.backend.tables.highlights.length;
   await tapEl(h, ".hl-colors-confirm"); await h.sleep(600);
   const row = h.backend.tables.highlights.find((r) => r.start_verse === 9);
-  h.assert(h.backend.tables.highlights.length === nBefore + 1 && row?.color === "#8844cc@35", "saved swatch -> Highlight writes #8844cc@35: " + row?.color);
+  h.assert(h.backend.tables.highlights.length === nBefore + 1 && row?.color === "#8844cc@35", "Highlight writes #8844cc@35: " + row?.color);
+  h.assert((await h.evaluate(() => localStorage.getItem("highlight-recent-colors") ?? "")).startsWith('["#8844cc@35"'), "applying puts it first in this device's recent list: " + (await h.evaluate(() => localStorage.getItem("highlight-recent-colors"))));
+  await toReader(h);
+  await openColors(h, 10);
+  let labels = await recentLabels(h);
+  h.assert(labels[0] === "Recent color #8844CC, 35% opacity" && labels.length >= 1 && labels.length <= 6, "after a reload, Recent leads with it (<= 6): " + JSON.stringify(labels));
+  await tapEl(h, ".hl-colors-recent .hl-colors-saved-swatch:nth-of-type(1)");
+  h.assert((await pickedText(h)) === "#8844CC \u00b7 35%", "tapping a Recent swatch restores colour and opacity: " + (await pickedText(h)));
+  h.assert((await h.evaluate(() => document.querySelector(".hl-colors-recent .hl-colors-saved-swatch").getAttribute("aria-pressed"))) === "true", "the swatch for the current colour reads as pressed");
+  await h.screenshot(`recent-${tag}.png`);
+  await closeColors(h);
 
   h.section("hostile / broken storage");
-  await h.evaluate(() => localStorage.setItem("highlight-saved-colors", JSON.stringify(["red;background:url(//evil)", "#123456@60", 5, { a: 1 }, "#123456@60", "#ABCDEF@50", "#abcdef@0"])));
+  await h.evaluate(() => localStorage.setItem("highlight-recent-colors", JSON.stringify(["red;background:url(//evil)", "#123456@60", 5, { a: 1 }, "#123456@60", "#ABCDEF@50", "#abcdef@0", "#123456@60"])));
   await openColors(h, 10);
-  h.assert((await h.count(".hl-colors-saved-swatch")) === 1, "only the one strictly valid, de-duplicated entry is drawn");
+  labels = await recentLabels(h);
+  h.assert(labels.every((l) => /^Recent color #[0-9A-F]{6}, \d+% opacity$/.test(l)) && new Set(labels).size === labels.length && labels.length <= 6 && !labels.some((l) => /evil|ABCDEF/.test(l)), "only strictly valid, de-duplicated entries are drawn: " + JSON.stringify(labels));
+  h.assert(labels.includes("Recent color #123456, 60% opacity"), "the valid entry is kept");
   await closeColors(h);
-  await h.evaluate(() => localStorage.setItem("highlight-saved-colors", "{not json"));
+  await h.evaluate(() => localStorage.setItem("highlight-recent-colors", "{not json"));
   await openColors(h, 10);
-  h.assert((await h.count(".hl-colors-saved-swatch")) === 0 && (await h.count(".hl-colors-saved-hint")) === 1, "unparseable storage reads as empty");
+  h.assert((await h.count(".hl-colors-dialog")) === 1 && (await recentLabels(h)).every((l) => /^Recent color #[0-9A-F]{6}, \d+% opacity$/.test(l)), "unparseable storage: sheet opens, nothing malformed drawn");
   await closeColors(h);
-  await h.evaluate(() => { for (const m of ["getItem", "setItem"]) { const real = Storage.prototype[m]; window["__real_" + m] = real; Storage.prototype[m] = function (k, ...a) { if (k === "highlight-saved-colors") throw new DOMException("blocked", "SecurityError"); return real.call(this, k, ...a); }; } });
+  await h.evaluate(() => { for (const m of ["getItem", "setItem"]) { const real = Storage.prototype[m]; window["__real_" + m] = real; Storage.prototype[m] = function (k, ...a) { if (k === "highlight-recent-colors" || k === "highlight-saved-colors") throw new DOMException("blocked", "SecurityError"); return real.call(this, k, ...a); }; } });
   await openColors(h, 10);
   await tapEl(h, ".hl-colors-swatch:nth-child(30)");
-  await tapEl(h, ".hl-colors-save");
-  h.assert((await h.count(".hl-colors-saved-swatch")) === 1 && (await h.count(".hl-colors-dialog")) === 1, "storage that throws: sheet works, swatch kept in memory");
-  await closeColors(h);
-  await h.evaluate(() => { for (const m of ["getItem", "setItem"]) Storage.prototype[m] = window["__real_" + m]; localStorage.removeItem("highlight-saved-colors"); });
+  const wr = h.backend.tables.highlights.length;
+  await tapEl(h, ".hl-colors-confirm"); await h.sleep(600);
+  h.assert((await h.count(".hl-colors-dialog")) === 0 && h.backend.tables.highlights.length >= wr, "storage that throws: sheet still applies a colour and closes");
+  await h.evaluate(() => { for (const m of ["getItem", "setItem"]) Storage.prototype[m] = window["__real_" + m]; localStorage.removeItem("highlight-recent-colors"); localStorage.removeItem("highlight-saved-colors"); });
 
   h.section("eyedropper where window.EyeDropper exists (stubbed)");
   await h.evaluate(() => { window.__dim = null; window.EyeDropper = class { open() { return new Promise((res) => setTimeout(() => { window.__dim = getComputedStyle(document.querySelector(".hl-colors-backdrop")).backgroundColor; res({ sRGBHex: "#12AB34" }); }, 80)); } }; });
@@ -407,7 +414,7 @@ export default async function (h) {
   h.assert((await h.count(".verse-sheet-actions .verse-popup-color-yellow")) === 1, "yellow swatch present");
   await h.screenshot(`sheet-${h.viewport}-${h.theme}.png`);
 
-  h.section("inline note box focused on open");
+  h.section("inline note box focused on open (mouse and keyboard; touch is verse-sheet-keyboard.mjs)");
   const focused = await h.evaluate(() => document.activeElement?.className ?? "");
   h.assert(/\bverse-popup-inline-note\b/.test(await h.evaluate(() => document.activeElement?.closest("form")?.className ?? "")) , "inline note textarea has focus on open (" + focused + ")");
   h.assert((await h.count(".verse-sheet")) === 1, "sheet stayed open after focus moved into the textarea");
@@ -427,9 +434,9 @@ export default async function (h) {
   await h.evaluate(() => { const s = document.querySelectorAll(".hl-colors-swatch")[12 + 12 * 3 + 8]; s.click(); });
   await h.evaluate(() => { const i = document.querySelector(".hl-colors-opacity input"); const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set; set.call(i, "55"); i.dispatchEvent(new Event("input", { bubbles: true })); });
   await h.sleep(200);
-  const pv = await h.evaluate(() => ({ readout: document.querySelector(".hl-colors-opacity-value").textContent, hex: document.querySelector(".hl-colors-preview-hex").textContent, sel: document.querySelector(".hl-colors-swatch.is-selected")?.getAttribute("aria-label"), markBg: getComputedStyle(document.querySelector(".hl-colors-preview mark")).backgroundColor }));
-  console.log("  preview:", JSON.stringify(pv));
-  h.assert(pv.readout === "55%" && /55%/.test(pv.hex) && !!pv.sel && /rgba/.test(pv.markBg), "opacity readout, selected swatch and live preview all update");
+  const pv = await h.evaluate(() => ({ readout: document.querySelector(".hl-colors-opacity-value").textContent, sel: document.querySelector(".hl-colors-swatch.is-selected")?.getAttribute("aria-label"), btnBg: getComputedStyle(document.querySelector(".hl-colors-confirm")).backgroundColor }));
+  console.log("  chosen:", JSON.stringify(pv), await pickedText(h));
+  h.assert(pv.readout === "55%" && /55%/.test(await pickedText(h)) && !!pv.sel && /rgba/.test(pv.btnBg), "opacity readout, selected swatch and the Highlight button's colour all update");
   await h.screenshot(`colors-${h.theme}-${h.viewport}.png`);
   const wBefore = h.writes.length;
   await h.click(".hl-colors-confirm");

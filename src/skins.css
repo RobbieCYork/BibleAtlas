@@ -52,36 +52,6 @@
  * decorative brand (logo tile, active-tab bar, focus ring).
  * ========================================================================== */
 
-/* ---------- Skin picker (My Profile → Appearance) ----------
- * Unscoped on purpose: it must look right on Default and inside every skin, so it uses only the
- * app's own tokens. Each card is a <label> around a native radio (kept in the accessibility tree,
- * visually hidden), 56px tall, so the whole card is the touch target. */
-.skin-picker { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px; }
-.skin-card {
-  position: relative; display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 8px 12px;
-  border: 1px solid var(--border-strong); border-radius: 10px; background: var(--panel-bg); color: var(--text); cursor: pointer;
-}
-.skin-card-selected { border-color: var(--accent); background: var(--accent-bg); box-shadow: inset 0 0 0 1px var(--accent); }
-.skin-card-input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
-.skin-card:has(.skin-card-input:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
-.skin-card-swatch { display: inline-flex; flex: 0 0 auto; width: 40px; height: 40px; border-radius: 8px; overflow: hidden; border: 1px solid var(--border-strong); }
-.skin-card-swatch > span { flex: 1; }
-.skin-card-text { display: flex; flex-direction: column; min-width: 0; flex: 1; }
-.skin-card-name { font-weight: 600; color: var(--text-h); font-size: calc(14px * var(--tsz, 1)); }
-.skin-card-blurb { font-size: calc(12px * var(--tsz, 1)); color: var(--text-muted); line-height: 1.3; }
-.skin-card-check { flex: 0 0 auto; width: 20px; text-align: center; font-weight: 700; color: var(--accent); }
-.skin-toggle {
-  display: flex; align-items: center; gap: 10px; width: 100%; min-height: 44px; padding: 8px 4px; margin: 0;
-  background: transparent; border: 0; color: var(--text-h); font: inherit; text-align: left; cursor: pointer;
-}
-.skin-toggle:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 6px; }
-.skin-toggle-title { font-weight: 600; font-size: calc(14px * var(--tsz, 1)); }
-.skin-toggle-hint { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: calc(13px * var(--tsz, 1)); color: var(--text-muted); }
-.skin-toggle-hint::before { content: "\2014\00a0"; }
-.skin-collapse { display: flex; flex-direction: column; gap: 8px; }
-.skin-collapse[hidden] { display: none; }
-.skin-picker-note { font-size: calc(12px * var(--tsz, 1)); color: var(--text-muted); }
-
 /* ============================================================================
  * LAYER 1 — TOKENS
  * ========================================================================== */
@@ -532,7 +502,6 @@ html:root[data-skin="skyreader"] { --sk-bw: 2px; --sk-r: 16px; --sk-r-lg: 24px; 
 /* --- Controls: header buttons, chips, map overlays --- */
 html[data-skin] .panel-menu-button,
 html[data-skin] .mobile-nav-menu-button,
-html[data-skin] .bible-translation-compact,
 html[data-skin] .bible-listen-chip,
 html[data-skin] .then-now-buttons,
 html[data-skin] .release-view-switch {
@@ -588,7 +557,6 @@ html[data-skin="sticker"] .mobile-tab-label { font-size: calc(10px * var(--tsz, 
 html[data-skin="sticker"] .mobile-tab.active { background: var(--sk-sun); border-color: #15110e; box-shadow: 3px 3px 0 #15110e; color: #15110e; }
 html[data-skin="sticker"] .bible-verses { background: #ffffff; }
 html[data-skin="sticker"] .bible-verse-num { color: #15110e; background: var(--sk-sun); border: 2px solid #15110e; border-radius: 50%; display: inline-block; min-width: 1.5em; text-align: center; font-size: 0.7em; line-height: 1.35; vertical-align: 0.4em; margin-right: 6px; }
-html[data-skin="sticker"] .bible-translation-compact { background: var(--sk-mint); color: #15110e; font-weight: 800; }
 html[data-skin="sticker"] .bible-listen-chip { background: var(--sk-tomato); color: #15110e; border-color: #15110e; font-weight: 800; }
 html[data-skin="sticker"] .bible-passage-title-btn { background: #ffffff; border-color: #15110e; }
 html[data-skin="sticker"] .bible-chapter-nav-small { background: var(--sk-pink); border-color: #15110e; color: #15110e; }
@@ -607,7 +575,6 @@ html[data-skin="clarity"] .mobile-tab-bar { background: #ffffff; border-top: 0; 
 html[data-skin="clarity"] .mobile-tab.active { color: var(--accent); font-weight: 600; }
 html[data-skin="clarity"] .bible-verses { background: #ffffff; border-color: var(--border); }
 html[data-skin="clarity"] .bible-verse-num { color: var(--accent); }
-html[data-skin="clarity"] .bible-translation-compact,
 html[data-skin="clarity"] .bible-listen-chip { background: #ffffff; border-color: var(--border); }
 html[data-skin="clarity"] .bible-listen-chip { background: var(--accent); color: var(--accent-contrast); border-color: var(--accent); box-shadow: 0 4px 12px rgba(53, 108, 86, 0.3); }
 html[data-skin="clarity"] .bible-passage-title-btn { background: #ffffff; border-color: var(--border-strong); }
@@ -628,7 +595,6 @@ html[data-skin="midnight"] .mobile-tab.active { color: var(--accent); font-weigh
 html[data-skin="midnight"] .mobile-tab.active::after { content: ""; position: absolute; left: 24%; right: 24%; bottom: 4px; height: 3px; border-radius: 3px; background: #7c5cff; }
 html[data-skin="midnight"] .bible-verses { background: var(--panel-bg); border-color: var(--border); box-shadow: 0 8px 28px rgba(0, 0, 0, 0.35); }
 html[data-skin="midnight"] .bible-verse-num { color: #b6a5ff; }
-html[data-skin="midnight"] .bible-translation-compact,
 html[data-skin="midnight"] .bible-listen-chip { background: var(--panel-bg); border-color: var(--border-strong); }
 html[data-skin="midnight"] .bible-passage-title-btn { background: transparent; border-color: #7c5cff; border-width: 1.5px; }
 html[data-skin="midnight"] .bible-chapter-nav-small { background: transparent; border-color: #7c5cff; color: #b6a5ff; }
@@ -651,7 +617,6 @@ html[data-skin="sage"] .bible-verses { background: #ffffff; border-color: var(--
 html[data-skin="sage"] .bible-verses p { line-height: 1.78; }
 html[data-skin="sage"] .bible-verse-num { color: var(--sk-gold-deep); }
 html[data-skin="sage"] .verse-location-link { color: var(--accent); text-decoration: underline dotted; text-decoration-thickness: 0.1em; text-underline-offset: 0.2em; }
-html[data-skin="sage"] .bible-translation-compact { background: #ffffff; border-color: var(--border-strong); border-radius: 12px; }
 html[data-skin="sage"] .bible-listen-chip { background: #ffffff; color: var(--accent); border-color: var(--border-strong); border-radius: 12px; }
 html[data-skin="sage"] .bible-passage-title-btn { background: #ffffff; border-color: var(--accent); border-radius: 999px; font-family: var(--serif); }
 html[data-skin="sage"] .bible-chapter-nav-small { background: #ffffff; border-color: var(--accent); color: var(--accent); border-radius: 50%; }
@@ -681,16 +646,17 @@ html[data-skin="skyreader"] .bible-verses p.verse-flash { border-left: 5px solid
  * background painted over the line above. Vertical padding is zero: the inline box already fills the leading, so any vertical padding overlaps the chip on the next line
  * (measured: chips on adjacent lines overlap by 0px at 80%, 100% and 180%). */
 html[data-skin="skyreader"] .verse-location-link { color: var(--link); font-weight: 700; background: var(--accent-bg); border-radius: 0.5em; padding: 0 0.3em; margin: 0 -0.1em; -webkit-box-decoration-break: clone; box-decoration-break: clone; text-decoration: underline; text-decoration-color: var(--sk-orange); text-decoration-thickness: 0.12em; text-underline-offset: 0.2em; }
-html[data-skin="skyreader"] .bible-translation-compact { background: #ffffff; border-color: #ffffff; font-weight: 800; }
 html[data-skin="skyreader"] .bible-listen-chip { background: var(--sk-orange); color: var(--sk-navy); border-color: var(--sk-orange); font-weight: 800; }
 html[data-skin="skyreader"] .bible-passage-title-btn { background: var(--accent); color: #ffffff; border-color: var(--accent); border-radius: 999px; font-family: var(--sans); font-weight: 800; }
+/* Baloo 2 has a ~2em ascent+descent; the label clips overflow (FitLabel measures width), so at the default
+ * line-height the chip clipped the glyph boxes by ~3px. A 2 line-height gives the clip box the whole face. */
+html[data-skin="skyreader"] .bible-passage-title-btn > .bible-passage-title-label { line-height: 2; }
 html[data-skin="skyreader"] .bible-chapter-nav-small { background: #ffffff; border-color: #ffffff; color: var(--accent); border-radius: 50%; }
 html[data-skin="skyreader"] .cluster-marker { background: var(--sk-orange); color: var(--sk-navy); border: 3px solid var(--sk-navy); box-shadow: 0 3px 0 rgba(15, 37, 71, 0.3); min-width: 44px; min-height: 44px; }
 html[data-skin="skyreader"] .then-now-buttons button.active,
 html[data-skin="skyreader"] .admin-tab-active { background: var(--accent-bg); color: var(--accent); }
 html[data-skin="skyreader"] .verse-sheet { border-top: 0; border-radius: 24px 24px 0 0; }
-html[data-skin="skyreader"] button,
-html[data-skin="skyreader"] .skin-card { font-family: var(--sans); }
+html[data-skin="skyreader"] button { font-family: var(--sans); }
 
 /* ---- My Profile buttons and panel headings, every skin ------------------------------------------
  * Robbie's phone (iOS Safari, Sky Reader): My Profile's plain buttons (Download Backup, Delete My
@@ -716,7 +682,8 @@ html[data-skin="skyreader"] .skin-card { font-family: var(--sans); }
 }
 :where(html[data-skin] .myprofile-body button:not([class]):disabled) { opacity: 0.55; }
 html[data-skin] .bible-panel-header h3,
-html[data-skin] .myprofile-title { line-height: 1.5; padding-block: 0.12em; }
+html[data-skin] .myprofile-title,
+html[data-skin] .social-title { line-height: 1.5; padding-block: 0.12em; }
 
 /* ---------------------------------------------------------------- TRAILHEAD
  * Warm cream ground, forest green, sunny yellow. Lexend everywhere (designed for reading fluency),
@@ -735,7 +702,6 @@ html[data-skin="trailhead"] .bible-verses p { font-size: calc(22px * var(--tsz, 
 html[data-skin="trailhead"] .bible-verse-num { color: var(--accent); font-weight: 700; }
 html[data-skin="trailhead"] .bible-verses p.verse-flash { border-left: 5px solid var(--sk-sun); padding-left: 10px; }
 html[data-skin="trailhead"] .verse-location-link { color: var(--link); font-weight: 600; background: #fff0b8; border-radius: 0.5em; padding: 0 0.3em; margin: 0 -0.1em; -webkit-box-decoration-break: clone; box-decoration-break: clone; text-decoration: underline; text-underline-offset: 0.18em; }
-html[data-skin="trailhead"] .bible-translation-compact { background: #ffffff; border-color: var(--border-strong); font-weight: 600; }
 html[data-skin="trailhead"] .bible-listen-chip { background: var(--sk-sun); color: var(--sk-ink); border-color: var(--sk-sun); font-weight: 700; }
 html[data-skin="trailhead"] .bible-passage-title-btn { background: var(--sk-sky); color: var(--sk-ink); border-color: var(--sk-sky); border-radius: 999px; font-weight: 700; }
 html[data-skin="trailhead"] .bible-chapter-nav-small { background: #ffffff; border-color: var(--border-strong); color: var(--accent); border-radius: 50%; }
@@ -760,7 +726,6 @@ html[data-skin="highlighter"] .bible-verses { background: #ffffff; border-color:
 html[data-skin="highlighter"] .bible-verses p { font-size: calc(20.5px * var(--tsz, 1)); line-height: 1.72; }
 html[data-skin="highlighter"] .bible-verse-num { color: var(--accent); }
 html[data-skin="highlighter"] .verse-location-link { color: var(--link); font-weight: 600; background: linear-gradient(transparent 55%, var(--sk-hl) 55%); text-decoration: none; }
-html[data-skin="highlighter"] .bible-translation-compact { background: #ffffff; border-color: var(--border-strong); }
 html[data-skin="highlighter"] .bible-listen-chip { background: var(--accent); color: #ffffff; border-color: var(--accent); }
 html[data-skin="highlighter"] .bible-passage-title-btn { background: #ffffff; border-color: var(--accent); color: var(--accent); }
 html[data-skin="highlighter"] .bible-chapter-nav-small { background: #ffffff; border-color: var(--accent); color: var(--accent); }
@@ -816,8 +781,6 @@ html[data-skin="highlighter"] .map-pin .pin-body { stroke: #ffffff; stroke-width
   html[data-skin="trailhead"] .release-view-option,
   html[data-skin="skyreader"] .auth-back-link,
   html[data-skin="trailhead"] .auth-back-link,
-  html[data-skin="skyreader"] .bible-translation-compact,
-  html[data-skin="trailhead"] .bible-translation-compact,
   html[data-skin="skyreader"] .bible-listen-chip,
   html[data-skin="trailhead"] .bible-listen-chip,
   html[data-skin="skyreader"] .bible-passage-title-btn,
@@ -841,3 +804,96 @@ html[data-skin="midnight"] .fillblank-result-wrong,
 html[data-skin="midnight"] .memchallenge-input-wrong,
 html[data-skin="midnight"] .memchallenge-result-wrong { color: #ff8fa3; }
 html[data-skin="midnight"] .game-video-leave { border-color: #ff8fa3; }
+
+/* ============================================================================
+ * SLATE — cool granite grey and deep navy (light). Same three layers as the skins above.
+ * ========================================================================== */
+
+/* ---------- SLATE (light) ---------- */
+html:root[data-skin="slate"] {
+  --display: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --sans: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --serif: "Source Serif 4", "Iowan Old Style", Georgia, serif;
+  --tracking-label: 0.05em;
+  --text: #242b33;
+  --text-h: #12171d;
+  --text-muted: #566270;
+  --bg: #eef0f2;
+  --panel-bg: #ffffff;
+  --reading-bg: #f2f0ea;
+  --surface-sunken: #dfe3e7;
+  --border: #cdd3d9;
+  --border-strong: #9aa5b1;
+  --input-border: #8794a2;
+  --accent: #1f4a7a;
+  --accent-hover: #16365a;
+  --accent-bg: rgba(31,74,122, 0.12);
+  --accent-contrast: #f5f9fd;
+  --link: #8a3d1c;
+  --danger: #a83c24;
+  --verse-flash-bg: rgba(31,74,122, 0.22);
+  --brand: #1f4a7a;
+  --brand-tint: #6d28d9;
+  --note-red:#a8402a;
+  --note-gold:#8a5a14;
+  --note-green:#2f5a43;
+  --note-blue:#34647f;
+  --note-violet:#6d28d9;
+  --growth-series: #1f4a7a;
+  --growth-series-hover: #16365a;
+  --growth-grid: #cdd3d9;
+  --growth-axis: #9aa5b1;
+  --growth-boundary: #566270;
+  --pin-city: #1f4a7a;
+  --pin-region: #8a3d1c;
+  --pin-water: #4f7f95;
+  --pin-terrain: #566270;
+  --pin-poi: #8a3d1c;
+  --pin-selected: #a83c24;
+  --release-live: #8a3d1c;
+  --release-test: #1f4a7a;
+  --release-test-bg: rgba(31,74,122, 0.16);
+  --sk-gold: #1f4a7a;
+  --sk-gold-deep: #1f4a7a;
+  color-scheme: light;
+}
+html:root[data-skin="slate"] { --sk-bw: 1px; --sk-r: 12px; --sk-r-lg: 18px; --sk-sh: 0 1px 2px rgba(36,43,51, 0.1); --sk-sh-lg: 0 6px 22px rgba(36,43,51, 0.09); }
+html:root[data-skin="slate"] .tl-root {
+  --tl-biblical: #1f4a7a; --tl-biblical-rgb: 31,74,122;
+  --tl-church: #8a3d1c; --tl-church-rgb: 138,61,28;
+  --tl-movement: #a83c24; --tl-movement-rgb: 168,60,36;
+  --tl-world: #566270; --tl-world-rgb: 86,98,112;
+  --tl-religion: #16365a; --tl-religion-rgb: 22,54,90;
+  --tl-life: #6d28d9; --tl-life-rgb: 109,40,217;
+  --tl-book-rgb: 109,40,217;
+  --tl-on-cat: #ffffff;
+}
+html[data-skin="slate"] body { background: var(--bg); }
+html[data-skin="slate"] .app-header { background: var(--panel-bg); border-bottom: 1px solid var(--border-strong); }
+html[data-skin="slate"] .panel-menu-button,
+html[data-skin="slate"] .mobile-nav-menu-button { background: var(--panel-bg); border-color: var(--border-strong); }
+html[data-skin="slate"] .app-logo-button .app-logo { border-radius: 12px; box-shadow: 0 0 0 1px var(--border-strong); }
+html[data-skin="slate"] .search-bar input { background: var(--panel-bg); border-color: var(--input-border); border-radius: 999px; }
+html[data-skin="slate"] .auth-avatar { background: var(--accent); color: var(--accent-contrast); font-weight: 700; }
+html[data-skin="slate"] .mobile-tab-bar { background: var(--panel-bg); border-top: 1px solid var(--border-strong); }
+html[data-skin="slate"] .mobile-tab { position: relative; }
+html[data-skin="slate"] .mobile-tab.active { color: var(--accent); font-weight: 600; }
+html[data-skin="slate"] .mobile-tab.active::after { content: ""; position: absolute; left: 30%; right: 30%; bottom: 3px; height: 3px; border-radius: 3px; background: var(--accent); }
+/* The reading card is the same cool grey as the WEB pill above it (--surface-sunken), not the warm beige
+ * --reading-bg, and its edge is the utility-page control edge (text-muted blended toward the page) so the
+ * card stands off the page at 3:1. Text on it: 11.1 body, 5.9 linked names, 7.0 verse numbers, 4.6+ notes. */
+html[data-skin="slate"] .bible-verses { background: var(--surface-sunken); border-color: color-mix(in srgb, var(--text-muted) 78%, var(--bg)); box-shadow: 0 1px 2px rgba(36,43,51, 0.14); }
+html[data-skin="slate"] .bible-verses p { line-height: 1.75; }
+html[data-skin="slate"] .bible-verse-num { color: var(--accent); }
+html[data-skin="slate"] .verse-location-link { color: var(--link); text-decoration: underline dotted; text-decoration-thickness: 0.1em; text-underline-offset: 0.2em; }
+html[data-skin="slate"] .bible-listen-chip { background: var(--panel-bg); border-color: var(--border-strong); color: var(--text); }
+html[data-skin="slate"] .bible-passage-title-btn { background: var(--panel-bg); border-color: var(--accent); color: var(--text-h); border-radius: 999px; font-family: var(--serif); }
+html[data-skin="slate"] .bible-chapter-nav-small { background: var(--panel-bg); border-color: var(--accent); color: var(--accent); border-radius: 50%; }
+html[data-skin="slate"] .cluster-marker { background: var(--accent); color: var(--accent-contrast); border: 2px solid rgba(255,255,255,0.85); box-shadow: 0 3px 10px rgba(36,43,51, 0.35); }
+html[data-skin="slate"] .then-now-buttons button.active,
+html[data-skin="slate"] .admin-tab-active { background: var(--accent-bg); color: var(--accent); }
+html[data-skin="slate"] .verse-sheet { border-top: 3px solid var(--accent); }
+html[data-skin="slate"] .map-container:not([data-map-mode="satellite"]) .maplibregl-canvas { filter: saturate(0.22) hue-rotate(185deg) brightness(1) contrast(1.08); }
+html[data-skin="slate"] .map-pin .pin-body { stroke: #ffffff; stroke-width: 1.5px; }
+html[data-skin="slate"] .map-pin .pin-dot { fill: #ffffff; }
+

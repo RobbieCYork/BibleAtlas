@@ -1,3 +1,4 @@
+import { lockGamesIfMembersOnly } from "./gamesAccess";
 import { supabase } from "./supabase";
 import { buildQuestionSequence, MIN_ROUND_QUESTIONS, type QuizSettings } from "../data/gameQuestions";
 
@@ -61,7 +62,8 @@ export async function createGameRoom(
     p_target_score: targetScore,
     p_question_ids: questionIds,
   });
-  if (error) throw error;
+  // A free account while the paywall is ON (sql/061 §8): the Games screen turns into the upgrade prompt.
+  if (error) throw lockGamesIfMembersOnly(error);
   return data as GameRoom;
 }
 
@@ -69,7 +71,8 @@ export async function createGameRoom(
  * game already started (and the caller wasn't already in it), or the room is full. */
 export async function joinGameRoom(code: string): Promise<GameRoom> {
   const { data, error } = await supabase.rpc("join_game_room", { p_code: code.trim() });
-  if (error) throw error;
+  // A free account while the paywall is ON (sql/061 §8): the Games screen turns into the upgrade prompt.
+  if (error) throw lockGamesIfMembersOnly(error);
   return data as GameRoom;
 }
 

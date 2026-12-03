@@ -20,6 +20,7 @@ import { join, resolve, dirname } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { PERSONAS, FAKE_URL, FAKE_ANON_KEY, STORAGE_KEY } from "./lib/personas.mjs";
 import { createBackend } from "./lib/backend.mjs";
+import { installArticleBodies } from "./lib/articleBodies.mjs";
 import { launchChrome, openTab, closeNetwork, sleep } from "./lib/browser.mjs";
 import { createPage } from "./lib/page.mjs";
 
@@ -83,6 +84,8 @@ try {
   // 3. Fake backend, closed-network Chrome.
   const overrides = fixturesPath ? JSON.parse(readFileSync(resolve(fixturesPath), "utf8")) : {};
   const backend = createBackend({ persona: persona === "signedout" ? null : persona, overrides });
+  // Articles read their bodies from get_article_body (sql/061): serve the real ones, paywall off.
+  await installArticleBodies(backend);
   const chrome = await launchChrome();
   cleanups.push(() => chrome.close());
   const tab = await openTab(chrome.cdpPort);
@@ -98,6 +101,7 @@ try {
   await tab.send("Emulation.setDeviceMetricsOverride", { width: w, height: h, deviceScaleFactor: 1, mobile: w < 768 });
   // 4. The signed-in state: a session in the client's own storage, seeded once per tab.
   const seed = `(()=>{ try { if (sessionStorage.getItem('__harness_seeded')) return; sessionStorage.setItem('__harness_seeded','1');
+    ${process.env.HARNESS_WALK_PROMPT ? "" : "sessionStorage.setItem('seasonal-walk-prompt-shown','1');"}
     localStorage.setItem('bible-atlas-remember-me','true'); localStorage.setItem('app-theme', ${JSON.stringify(theme)});
     ${backend.session ? `localStorage.setItem(${JSON.stringify(STORAGE_KEY)}, ${JSON.stringify(JSON.stringify(backend.session))});` : ""} } catch (e) {} })()`;
   await tab.send("Page.addScriptToEvaluateOnNewDocument", { source: seed });

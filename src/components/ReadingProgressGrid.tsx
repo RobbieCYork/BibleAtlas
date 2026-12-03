@@ -203,10 +203,16 @@ export default function ReadingProgressGrid({ userId, displayName, isOwn }: Read
         <span>
           <strong>{shown.size}</strong> / {totalChapters} chapters read
         </span>
-        <span>
-          <strong>{monthChapters !== null ? monthChapters : "…"}</strong>{" "}
-          {monthChapters === 1 ? "chapter" : "chapters"} {isOwn ? "read this month" : "this month"}
-        </span>
+        {/* On the 1st this is zero for everyone; "0 chapters read this month" next to the all-time
+            total read as though the marks had been wiped (Robbie, 2026-12-01). */}
+        {monthChapters === 0 ? (
+          <span>None yet this month</span>
+        ) : (
+          <span>
+            <strong>{monthChapters !== null ? monthChapters : "…"}</strong>{" "}
+            {monthChapters === 1 ? "chapter" : "chapters"} {isOwn ? "read this month" : "this month"}
+          </span>
+        )}
       </div>
       <button
         type="button"

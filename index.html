@@ -18,8 +18,8 @@
     <meta name="apple-mobile-web-app-title" content="Capstone Bible" />
     <!-- Page-level pinch-zoom disabled: on iOS it visually detaches the fixed bottom tab bar from
          the rest of the layout mid-zoom (a native viewport quirk, not something CSS can prevent).
-         Map (MapLibre) and Timeline each implement their own independent pinch/wheel zoom directly on
-         their own canvas, so this doesn't affect either of those. Text size has its own dedicated
+         The Map (MapLibre) implements its own pinch/wheel zoom on its canvas, so this doesn't affect
+         it; the Timeline has one fixed scale and swallows pinches. Text size has its own dedicated
          accessibility control in Settings (the A-/A+ toggle) as the alternative to page pinch-zoom. -->
     <!-- interactive-widget=resizes-visual: when the on-screen keyboard opens it must NOT resize the
          layout viewport. The app shell is a fixed-height flex column with the bottom tab bar as its
@@ -29,29 +29,27 @@
          bottom of the page, behind the keyboard, while only the visual viewport scrolls to reveal the
          field. This is the default on iOS Safari; declaring it explicitly pins the same behavior on
          Chrome/Android, and src/lib/viewportHeight.ts enforces the matching rule for --app-height. -->
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover, interactive-widget=resizes-visual" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-visual" />
     <!-- The root document is the app, and the app is entirely behind sign-in — so what a crawler
          gets here is the auth gate, not article content. These tags exist so a brand search
          ("capstone bible") and a link pasted into a group chat both resolve to something that
          reads properly, and so the sitemap has a front door.
-         The ~880 pages that carry the actual content are pre-rendered as separate static documents
-         under /library, /places, /sites, /people, /topics and /events — see scripts/seo/build-seo.mjs,
-         which emits their title, description, canonical, Open Graph and JSON-LD from the data files
-         on every build. Only the root is hand-written here, so this block and the generator cannot
-         drift apart: they describe different pages. -->
-    <title>Capstone Bible — Bible Map, Timeline &amp; Study Library</title>
+         The article library is behind sign-in and is NOT pre-rendered or in the sitemap (see
+         scripts/seo/build-seo.mjs, PUBLISH_LIBRARY). Only /about, /terms, /privacy and /delete-account
+         are static public pages. -->
+    <title>Capstone Bible — Bible Map, Timeline &amp; Study App</title>
     <meta
       name="description"
-      content="A free interactive Bible study app: a map of every place in Scripture, a zoomable timeline of biblical and church history, the Bible text with every name linked to its article and personal notes."
+      content="A free interactive Bible study app: a map of every place in Scripture, a timeline of biblical and church history, the Bible text with every name linked to its article and personal notes."
     />
     <link rel="canonical" href="https://www.capstonebible.com/" />
     <meta name="robots" content="index,follow,max-image-preview:large" />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="Capstone Bible" />
-    <meta property="og:title" content="Capstone Bible — Bible Map, Timeline &amp; Study Library" />
+    <meta property="og:title" content="Capstone Bible — Bible Map, Timeline &amp; Study App" />
     <meta
       property="og:description"
-      content="A free interactive Bible study app: a map of every place in Scripture, a zoomable timeline of biblical and church history, the Bible text with every name linked to its article and personal notes."
+      content="A free interactive Bible study app: a map of every place in Scripture, a timeline of biblical and church history, the Bible text with every name linked to its article and personal notes."
     />
     <meta property="og:url" content="https://www.capstonebible.com/" />
     <meta property="og:image" content="https://www.capstonebible.com/og-default.png" />
@@ -60,10 +58,10 @@
     <meta property="og:image:alt" content="Capstone Bible" />
     <meta property="og:locale" content="en_US" />
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content="Capstone Bible — Bible Map, Timeline &amp; Study Library" />
+    <meta name="twitter:title" content="Capstone Bible — Bible Map, Timeline &amp; Study App" />
     <meta
       name="twitter:description"
-      content="A free interactive Bible study app: a map of every place in Scripture, a zoomable timeline of biblical and church history and personal notes."
+      content="A free interactive Bible study app: a map of every place in Scripture, a timeline of biblical and church history and personal notes."
     />
     <meta name="twitter:image" content="https://www.capstonebible.com/og-default.png" />
     <script type="application/ld+json">
@@ -72,7 +70,7 @@
         "@type": "WebSite",
         "name": "Capstone Bible",
         "url": "https://www.capstonebible.com/",
-        "description": "A free interactive Bible study app: an atlas of biblical places, a merged biblical and church-history timeline, and a reference library of people, places, sites, topics and dated events.",
+        "description": "A free interactive Bible study app: an atlas of biblical places, a merged biblical and church-history timeline, with articles on its people, places, sites, topics and dated events for signed-in readers.",
         "inLanguage": "en",
         "publisher": {
           "@type": "Organization",
@@ -92,8 +90,9 @@
          hashed files belonging to the deployment currently promoted. So when this HTML is
          served from an edge cache that outlived the deploy it came from, the bundle and
          stylesheet it names no longer exist and both 404: the app either renders with no
-         styles at all, or — because there is no code splitting, so main.tsx *is* the whole
-         bundle — never boots and shows a blank page. In that second case nothing in src/
+         styles at all, or — because the entry script (main.tsx) is what boots everything —
+         never boots and shows a blank page. (The app chunk main.tsx loads later with import()
+         is not covered here; main.tsx's AppLoadBoundary handles that one.) In that second case nothing in src/
          gets the chance to run, which is why this lives inline in the HTML and not in
          lib/updateCheck.ts.
          A reload is the correct response, because the stale HTML is what has to be

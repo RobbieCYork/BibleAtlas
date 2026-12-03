@@ -1,12 +1,17 @@
 import { useEffect, useState } from "react";
 import { supabase, CHAPTER_READ_RESET_EVENT, type Profile } from "../lib/supabase";
 import { useTextSize } from "../lib/textSize";
-import { useTheme } from "../lib/theme";
 import { MIN_VISIBLE_TABS, MOBILE_TAB_META, MOBILE_TAB_ORDER, useMobileTabs, LOCKED_TAB } from "../lib/mobileTabs";
 import { useTabStages } from "../lib/tabFeatures";
 import Icon from "./Icon";
 import { TestingMarker } from "./FeatureRelease";
 import NavBarTestingNotice from "./NavBarTestingNotice";
+import SkinPicker from "./SkinPicker";
+import OfflineBiblesSection from "./OfflineBibles";
+import DeleteAccountControl from "./DeleteAccountControl";
+import { saveFile } from "../lib/nativeShare";
+import { TRANSLATIONS, useBibleTranslation } from "../lib/bibleTranslation";
+import { useFeature } from "../lib/features";
 
 /** Shared with both the logged-in and logged-out dropdown states — text size is a setting, not an
  * account action, so it lives in this menu but isn't gated on being signed in. */
@@ -28,29 +33,9 @@ export function TextSizeControl() {
   );
 }
 
-/** Shared with both the logged-in and logged-out dropdown states, same as TextSizeControl — the
- * app's appearance defaults to dark (see lib/theme.tsx) and is a plain local preference, not tied to
- * an account. */
-export function AppearanceControl() {
-  const { theme, setTheme } = useTheme();
-  return (
-    <div className="auth-settings-section">
-      <span className="auth-settings-label">Appearance</span>
-      <div className="auth-appearance-toggle">
-        <button type="button" className={theme === "light" ? "active" : ""} onClick={() => setTheme("light")}>
-          <Icon name="sun" inline /> Light
-        </button>
-        <button type="button" className={theme === "dark" ? "active" : ""} onClick={() => setTheme("dark")}>
-          <Icon name="moon" inline /> Dark
-        </button>
-      </div>
-    </div>
-  );
-}
-
 /** Lets a reader choose which of the seven destinations the mobile bottom bar shows. Seven buttons
  * on a 375px phone is a crowded row, and not everyone uses all seven — so each can be switched off
- * and back on here, in the same account-menu Settings view as text size and appearance.
+ * and back on here, in the same account-menu Settings view as text size.
  *
  * CALLED "NAVIGATION BAR" TO THE READER, not "tab bar". The owner's word for it, and the accurate
  * one: it is how you get from one part of the app to another. "Tab bar" is a platform term for a
@@ -201,20 +186,129 @@ export function ReadingResetControl({ userId }: { userId: string }) {
   );
 }
 
-/** The account Settings content — text size, appearance, navigation bar, read-mark reset, legal links.
+/** Tables that hold this account's own content — every row is scoped by user_id (profiles by its
+ * primary key `id` instead). Friend requests/messages/groups are deliberately left out: those rows
+ * belong jointly to more than one account, so they don't fit a single-user backup. */
+const BACKUP_TABLES = ["notes", "highlights", "tags", "verse_tags", "sermon_notes", "reading_progress"] as const;
+
+/** Lets an account download everything it owns — profile fields plus every note/highlight/tag/sermon
+ * note/reading position — as a JSON file, so a person's own Bible-study content can never be lost even
+ * if something goes wrong on the server side. Not a full account restore tool, just a personal copy. */
+function DataExportControl({ userId }: { userId: string }) {
+  const [exporting, setExporting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const handleExport = async () => {
+    setExporting(true);
+    setError(null);
+    try {
+      const [profileRes, ...tableResults] = await Promise.all([
+        supabase.from("profiles").select("*").eq("id", userId).single(),
+        ...BACKUP_TABLES.map((table) => supabase.from(table).select("*").eq("user_id", userId)),
+      ]);
+      if (profileRes.error) throw profileRes.error;
+      // The phone column is never part of a backup: a number is only ever kept scrambled (sql/060).
+      const { phone: _phone, ...profileRow } = (profileRes.data ?? {}) as Record<string, unknown>;
+      void _phone;
+      const backup: Record<string, unknown> = { exported_at: new Date().toISOString(), profile: profileRow };
+      BACKUP_TABLES.forEach((table, i) => {
+        const res = tableResults[i];
+        if (res.error) throw res.error;
+        backup[table] = res.data;
+      });
+      const blob = new Blob([JSON.stringify(backup, null, 2)], { type: "application/json" });
+      await saveFile(blob, `biblical-atlas-backup-${new Date().toISOString().slice(0, 10)}.json`);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Couldn't export — try again.");
+    } finally {
+      setExporting(false);
+    }
+  };
+
+  return (
+    <div className="auth-settings-section auth-settings-section-stacked">
+      <span className="auth-settings-label">Back Up My Data</span>
+      <p className="auth-benefits">
+        Download your profile, notes, highlights, tags, sermon notes, and reading position as a JSON file you keep
+        yourself.
+      </p>
+      <button type="button" onClick={handleExport} disabled={exporting}>
+        {exporting ? "Preparing…" : "Download Backup"}
+      </button>
+      {error && <p className="auth-status auth-error">{error}</p>}
+    </div>
+  );
+}
+
+/** "Bible version" — the same saved preference as the reader's translation chip (lib/bibleTranslation),
+ * so changing it here changes what the Bible tab shows next, and vice versa. Stored on this device. */
+function BibleVersionSetting() {
+  const [translation, setTranslation] = useBibleTranslation();
+  return (
+    <div className="auth-settings-section auth-settings-section-stacked">
+      <label className="auth-settings-label" htmlFor="myprofile-bible-version">
+        Bible version
+      </label>
+      <select id="myprofile-bible-version" value={translation} onChange={(e) => setTranslation(e.target.value)}>
+        {TRANSLATIONS.map((t) => (
+          <option key={t.id} value={t.id}>
+            {t.label}
+          </option>
+        ))}
+      </select>
+    </div>
+  );
+}
+
+/** The account Settings content, in page order: how the app looks and reads (text size, light or
+ * dark, Theme, Bible version, navigation bar), read-mark reset, offline Bibles, data backup, My Reports
+ * and the welcome tour, legal links, and account deletion last.
  * One copy, rendered in two homes: the full-screen SettingsView (every real account) and the account
  * menu's own Settings view (guests). Both open from the account menu's Settings row. `userId` is null
- * for a guest, who has no reading marks to reset. */
-export default function AccountSettingsBody({ userId }: { userId: string | null }) {
+ * for a guest, who gets only the device controls and the legal links. */
+export default function AccountSettingsBody({
+  userId,
+  onOpenTour,
+  onOpenMyReports,
+}: {
+  userId: string | null;
+  /** Real accounts only (SettingsView): the row that reopens the welcome tour. */
+  onOpenTour?: () => void;
+  /** Real accounts only (SettingsView): the row that opens My Reports & Suggestions. */
+  onOpenMyReports?: () => void;
+}) {
+  const deletionFeature = useFeature("account_deletion");
   return (
     <>
       <TextSizeControl />
-      <AppearanceControl />
+      {userId && <SkinPicker />}
+      {/* Guests read the Bible too, and this is now the only place to choose the version. */}
+      <BibleVersionSetting />
       <NavBarControl />
       {userId && (
         <>
           <div className="auth-settings-divider" />
           <ReadingResetControl userId={userId} />
+          <div className="auth-settings-divider" />
+          <OfflineBiblesSection />
+          <DataExportControl userId={userId} />
+        </>
+      )}
+      {(onOpenMyReports || onOpenTour) && (
+        <>
+          <div className="auth-settings-divider" />
+          <div className="auth-settings-section auth-settings-section-stacked myprofile-link-rows">
+            {onOpenMyReports && (
+              <button type="button" className="myprofile-link-row settings-reports-row" onClick={onOpenMyReports}>
+                <Icon name="doc" inline /> My Reports &amp; Suggestions
+              </button>
+            )}
+            {onOpenTour && (
+              <button type="button" className="myprofile-link-row settings-tour-row" onClick={onOpenTour}>
+                <Icon name="play" inline /> Welcome tour
+              </button>
+            )}
+          </div>
         </>
       )}
       <div className="auth-settings-divider" />
@@ -226,6 +320,12 @@ export default function AccountSettingsBody({ userId }: { userId: string | null 
         <span aria-hidden="true"> · </span>
         <a href="/support" target="_blank" rel="noopener noreferrer">Support</a>
       </p>
+      {userId && deletionFeature.visible && (
+        <>
+          <div className="auth-settings-divider" />
+          <DeleteAccountControl />
+        </>
+      )}
     </>
   );
 }

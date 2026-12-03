@@ -110,8 +110,7 @@ export default function ModerationQueuePanel() {
           the app.
         </p>
         <p>
-          Applying it is a decision, not a deploy step: <code>psql "$SUPABASE_DB_URL" -f sql/028_moderation.sql</code>.
-          Nothing here works, and App Store Review Guideline 1.2 is not met, until it has run.
+          Switching it on is a database change that the owner makes deliberately. Until then the queue stays empty.
         </p>
       </div>
     );

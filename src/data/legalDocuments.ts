@@ -2,7 +2,7 @@
  * The Terms of Service and Privacy Policy, published at /terms and /privacy.
  *
  * WHERE THESE WORDS COME FROM. Every statement in the Privacy Policy is a claim about what the app
- * and its database actually do, audited from the code on the effective date below: the tables and
+ * and its database actually do, audited from the code on its effective date below: the tables and
  * row-level-security policies in `sql/000_baseline.sql` and the applied migrations, the analytics
  * client in `src/lib/analytics.ts`, the deletion Edge Function in
  * `supabase/functions/delete-account/index.ts`, and the hosts the browser contacts. If one of those
@@ -12,17 +12,12 @@
  * This module has no imports on purpose: `scripts/seo/loadData.mjs` bundles it for the public-page
  * generator, exactly as it bundles the deletion notice.
  *
- * SWITCHED-OFF FEATURES. Friends, groups and direct messages (SOCIAL_CONNECTIONS_ENABLED) and Reading
- * Plans (READING_PLANS_ENABLED), both in `src/lib/features.ts`, are off as of 2026-11-15 with their
- * code and stored data kept. The text below was edited to match: it says those features are off,
- * keeps every statement about the data already stored, and drops only claims about things a user
- * cannot do today. If either switch is flipped back on, revisit in the same commit:
- *   - SOCIAL_FEATURES_OFF_SHORT and SOCIAL_FEATURES_OFF_DETAIL below, and the sentence closing
- *     "Social activity" in Privacy §2 — delete them;
- *   - Terms §5: put back the Report option on messages and profiles, blocking from a profile, and
- *     the **Safety & Contact** screen in the account menu (if it returns with the switch);
- *   - Privacy §8: a pending friend or group invitation is stored in the browser during sign-up;
- *   - Privacy §2 "Usage information": "a reading plan was opened" is an example event again.
+ * SWITCHED-OFF FEATURES. Reading Plans (READING_PLANS_ENABLED in `src/lib/features.ts`) are off as
+ * of 2026-11-15 with their code and stored data kept, so "a reading plan was opened" is not given as
+ * an example usage event in Privacy §2. If that switch is flipped back on, put the example back in the
+ * same commit. Friends, groups and direct messages (SOCIAL_CONNECTIONS_ENABLED) were off from
+ * 2026-11-15 and are back on; the social wording below is the text published on 2026-11-09, restored
+ * verbatim from commit c73a1fa's parent.
  *
  * Markup: a string in `body` is a paragraph, an array of strings is a bulleted list. Inside either,
  * `[text](href)` is a link (href must start with `/`, `mailto:` or `https://`) and `**text**` is
@@ -30,17 +25,23 @@
  */
 
 // ── THE ONE PLACE THE OPERATOR'S LEGAL IDENTITY GOES ─────────────────────────────────────────────
-// When the company that operates Capstone Bible is formed, put its exact registered name (e.g.
-// "Example Name LLC, a Washington limited liability company") and its mailing address here. Both
-// documents read them from here and nowhere else. Never put a person's own name, home address or
-// personal email in this file.
-export const LEGAL_ENTITY: { name: string | null; mailingAddress: string | null } = {
-  name: null,
-  mailingAddress: null,
+// Both documents read the operator's name from here and nowhere else. Robbie decided on 2026-11-28
+// that NO mailing address is published: contact is by email only. Never put a person's own name,
+// home address or personal email in this file.
+export const LEGAL_ENTITY: { name: string } = {
+  name: "Capstone Digital LLC, a Washington limited liability company",
 };
 
 export const LEGAL_CONTACT_EMAIL = "admin@capstonebible.com";
-export const LEGAL_EFFECTIVE_DATE = "November 9, 2026";
+// Each document carries its own date: a change to one must not re-date the other. Both moved on
+// 2026-11-28 for offline reading and for Friends, Groups and Messages switching back on; the
+// Privacy Policy also for report screenshots (sql/055).
+// The Privacy Policy's phone and profile-visibility wording (§2, §4) describes sql/060: phone numbers
+// kept only as a keyed hash plus an optional encrypted friends copy, and Public / Friends / Only me
+// per field. It is untrue before 060 is applied, so the branch carrying it ships only after 060 —
+// and PRIVACY_EFFECTIVE_DATE moves to that ship date in the same commit if it is not today.
+export const TERMS_EFFECTIVE_DATE = "December 1, 2026";
+export const PRIVACY_EFFECTIVE_DATE = "December 1, 2026";
 
 export interface LegalSection {
   heading: string;
@@ -57,16 +58,7 @@ export interface LegalDocument {
 
 const EMAIL = `[${LEGAL_CONTACT_EMAIL}](mailto:${LEGAL_CONTACT_EMAIL})`;
 
-// Friends, groups and messages are switched off (see the header). Said once here, used in Privacy §1
-// and §4, so the two cannot drift; delete both when SOCIAL_CONNECTIONS_ENABLED goes back on.
-const SOCIAL_FEATURES_OFF_SHORT =
-  "**Friends, groups and direct messages are switched off for now.** You cannot add friends, join a group or send a message in the app at the moment. Nothing that already existed was deleted; section 4 explains what that means.";
-const SOCIAL_FEATURES_OFF_DETAIL =
-  "**Friends, groups and direct messages are currently switched off.** While they are off, no one can send a friend request, create or join a group, or send a message in the app. Friendships, groups and messages from before they were switched off are still stored, and the rest of this section still describes who can see them. In particular, notes and posts you mark **Public** still go to the friends you were already connected with. Deleting your account deletes or keeps this information exactly as our [account-deletion page](/delete-account) sets out.";
-
-const OPERATOR_SENTENCE = LEGAL_ENTITY.name
-  ? `Capstone Bible is operated by ${LEGAL_ENTITY.name}${LEGAL_ENTITY.mailingAddress ? `, ${LEGAL_ENTITY.mailingAddress}` : ""}.`
-  : "The legal name and mailing address of the business that operates Capstone Bible will be published here once it has been formed.";
+const OPERATOR_SENTENCE = `Capstone Bible is operated by ${LEGAL_ENTITY.name}.`;
 
 // ================================================================================================
 // TERMS OF SERVICE
@@ -77,7 +69,7 @@ export const TERMS_OF_SERVICE: LegalDocument = {
   description:
     "The terms for using the Capstone Bible app and website: accounts, what you may post, how moderation and copyright complaints work, and the limits of our responsibility.",
   intro: [
-    `These Terms of Service ("Terms") are an agreement between you and the operator of Capstone Bible ("Capstone Bible", "we", "us"). They cover the Capstone Bible app and website at capstonebible.com, including the public library pages (together, the "Service"). ${OPERATOR_SENTENCE}`,
+    `These Terms of Service ("Terms") are an agreement between you and the operator of Capstone Bible ("Capstone Bible", "we", "us"). They cover the Capstone Bible app and website at capstonebible.com (together, the "Service"). ${OPERATOR_SENTENCE}`,
     "By creating an account or using the Service you agree to these Terms and to our [Privacy Policy](/privacy). If you do not agree, please do not use the Service.",
   ],
   sections: [
@@ -91,7 +83,7 @@ export const TERMS_OF_SERVICE: LegalDocument = {
     {
       heading: "2. Your account",
       body: [
-        "You need an account, with a working email address and a password, to use the app. The public library pages can be read without one.",
+        "You need an account, with a working email address and a password, to use the app.",
         [
           "Give us accurate information when you sign up, and keep your email address current so you can reset your password.",
           "Keep your password private. You are responsible for what happens under your account. Tell us promptly at " +
@@ -105,7 +97,7 @@ export const TERMS_OF_SERVICE: LegalDocument = {
     {
       heading: "3. What you post",
       body: [
-        "Everything you write or share on the Service — notes, posts, photos and videos, comments, profile details, any messages or group messages you have sent, and more — is \"your content\". **You keep ownership of your content.**",
+        "The Service lets you write and share things — notes, posts, photos and videos, comments, messages, group messages, profile details and more (\"your content\"). **You keep ownership of your content.**",
         "So that we can run the Service, you give us a worldwide, non-exclusive, royalty-free licence to store, host, copy, display and transmit your content, only as needed to operate and provide the Service and only to the people you have chosen to share it with (for example your friends or a group). This licence ends when your content is deleted, except for copies held for a limited time in routine backups and copies that other people have already received (for example a message you sent).",
         "You are responsible for your content. Only post content you have the right to share, and do not post anything that breaks the rules in section 4.",
       ],
@@ -125,7 +117,7 @@ export const TERMS_OF_SERVICE: LegalDocument = {
           "post content that infringes someone else's copyright, trademark or other rights;",
           "upload viruses or other harmful code, or interfere with or disrupt the Service;",
           "try to get into another person's account, or into any part of the Service or its systems you are not authorised to use, or get around any security or access control;",
-          "scrape, harvest or bulk-download other people's information, or use automated tools to access the app (the public library pages may be read and indexed in the normal way); or",
+          "scrape, harvest or bulk-download other people's information, or use automated tools to access the app; or",
           "misuse the reporting tools, for example by filing reports you know to be false.",
         ],
         "Disagreement is welcome; contempt is not. You can discuss and debate Scripture and theology, including with people who see things differently, but do it with respect.",
@@ -135,7 +127,7 @@ export const TERMS_OF_SERVICE: LegalDocument = {
       heading: "5. Moderation, reporting and blocking",
       body: [
         "We do not review everything posted on the Service and we are not obliged to. But we may — without notice — remove or hide content, or limit, suspend or close an account, if we believe it breaks these Terms, puts anyone at risk, or exposes us or others to legal liability.",
-        "If you see something that breaks these Terms, report it with the Report option on the post, note or comment, or use **Report a Problem** in the account menu. The same menu lets you block the person who wrote it; blocking hides each of you from the other. You can also write to " +
+        "If you see something that breaks these Terms, report it with the Report option on the post, comment, note, message or profile, or use **Report a Problem** in the account menu. You can block another person at any time; blocking hides each of you from the other. The **Safety & Contact** screen in the account menu explains how reporting and blocking work. You can also write to " +
           EMAIL +
           ".",
         "If you report content, the people who review reports will see the report and a short excerpt of the content you reported, so they can decide what to do with it.",
@@ -171,7 +163,7 @@ export const TERMS_OF_SERVICE: LegalDocument = {
     {
       heading: "8. Bible text, sources and other people's websites",
       body: [
-        "Bible text in the app is provided in translations that are in the public domain in the United States: the World English Bible (WEB), the King James Version (KJV) and the American Standard Version (ASV). Passages are retrieved from the free service bible-api.com, and Bible search results come from bolls.life. Chapter audio of the World English Bible is streamed from the Internet Archive.",
+        "Bible text in the app is provided in translations that are in the public domain in the United States: the World English Bible (WEB), the King James Version (KJV), the American Standard Version (ASV) and the Berean Standard Bible (BSB, dedicated to the public domain by its publisher, the Berean Bible). Passages come from our own copies of these texts, with the free service bible-api.com as a stand-in for the WEB, KJV and ASV. You can download a translation to your device and read it without a connection. Bible search results come from bolls.life, or from the copy on your device for a translation you have downloaded. Chapter audio of the World English Bible is streamed from the Internet Archive.",
         "Historical source texts reproduced in the app come from public-domain editions, such as those published on Wikisource. Other works are cited and linked, not reproduced. Images are used under the licences stated by their owners, most of them from Wikimedia Commons, and are credited to their sources. Map data is © OpenStreetMap contributors (available under the Open Database License) and © OpenMapTiles, served by OpenFreeMap, with Natural Earth for low-zoom relief; satellite imagery is provided by Esri, Vantor, Earthstar Geographics and the GIS User Community.",
         "The Service links to many websites we do not control — museums, libraries, publishers, reference works and others. Those sites are their owners' responsibility, not ours, and their own terms and privacy policies apply when you visit them.",
       ],
@@ -179,7 +171,7 @@ export const TERMS_OF_SERVICE: LegalDocument = {
     {
       heading: "9. Ending your account",
       body: [
-        "You can stop using the Service at any time. You can delete your account yourself: open **My Profile**, scroll to **Delete My Account**, type DELETE to confirm, and confirm once more. Deletion is immediate and permanent and cannot be undone. [What is deleted and what is kept](/delete-account) is set out in full on its own page. If you cannot sign in, write to " +
+        "You can stop using the Service at any time. You can delete your account yourself: open **Settings** from the account menu at the top right, scroll to **Delete My Account**, type DELETE to confirm, and confirm once more. Deletion is immediate and permanent and cannot be undone. [What is deleted and what is kept](/delete-account) is set out in full on its own page. If you cannot sign in, write to " +
           EMAIL +
           " from the email address on the account.",
         "We may suspend or close your account if you break these Terms, if we are required to by law, or if we stop offering the Service. Where it is reasonable and safe to do so, we will tell you first.",
@@ -189,7 +181,7 @@ export const TERMS_OF_SERVICE: LegalDocument = {
     {
       heading: "10. Disclaimers",
       body: [
-        "The Service is provided free of charge, **\"as is\" and \"as available\"**. To the fullest extent the law allows, we disclaim all warranties, express or implied, including warranties of merchantability, fitness for a particular purpose, title, non-infringement and accuracy. We do not promise that the Service will always be available, uninterrupted, secure or free of errors, or that your content will never be lost — please use **Back Up My Data** in My Profile to keep your own copy of your study material.",
+        "The core Service is provided free of charge. Optional paid features, such as a Capstone Plus membership, may be offered on terms shown to you at the time of purchase. The Service is provided **\"as is\" and \"as available\"**. To the fullest extent the law allows, we disclaim all warranties, express or implied, including warranties of merchantability, fitness for a particular purpose, title, non-infringement and accuracy. We do not promise that the Service will always be available, uninterrupted, secure or free of errors, or that your content will never be lost — please use **Back Up My Data** in My Profile to keep your own copy of your study material.",
         "Content posted by other users is theirs, not ours. We do not endorse it and are not responsible for it.",
       ],
     },
@@ -254,9 +246,8 @@ export const PRIVACY_POLICY: LegalDocument = {
           "We collect what you give us to make the app work — your email address, display name, and the notes, posts, messages and other things you create — plus a small amount of usage information about which features are used.",
           "**We do not sell your personal information, we do not show ads, and we do not use advertising or third-party analytics trackers.**",
           "Your private notes, sermon notes, prayer list, highlights and tags are visible only to you in the app. Things you share go to the people you share them with: friends, a group, or the people in a game.",
-          SOCIAL_FEATURES_OFF_SHORT,
           "Your data is not end-to-end encrypted. The people who run Capstone Bible can technically access what is stored in its database, as described in section 5.",
-          "You can download a copy of your study material and delete your account yourself, at any time, from My Profile.",
+          "You can download a copy of your study material and delete your account yourself, at any time, from Settings.",
         ],
       ],
     },
@@ -264,14 +255,15 @@ export const PRIVACY_POLICY: LegalDocument = {
       heading: "2. What we collect",
       body: [
         "**Account information.** Your email address and password when you sign up, and the display name you choose. Your password is handled by our authentication provider (Supabase) and stored only in hashed form — we never see it. We also keep the date your account was created and when you last signed in.",
-        "**Profile information — all optional.** A profile photo, phone number, church and church website, favourite verse, bio, city, birthday, relationship status, hobbies, work experience, education, favourite music, TV shows, films and sports teams, and links to your social-media accounts.",
+        "**Profile information — all optional.** A profile photo, the name of the church you attend (which you can add when you sign up or later), its website, favourite verse, bio, city and state or region, birthday, relationship status, hobbies, work experience, education, favourite music, TV shows, films and sports teams, links to your social-media accounts, and who you have chosen to show each of these to.",
+        "**Your phone number — optional.** If you add a mobile number, we store it scrambled (as a keyed hash), only so that someone who already has your number can find your account. It is never shown to anyone, including our team. If you choose to show it to your friends, we also keep an encrypted copy that only your accepted friends can see; switching back to **Only me** deletes that copy straight away. Removing your number deletes both.",
         "**Your Bible study.** Notes on passages (including the verses and text you quoted), highlights, tags, sermon notes (title, speaker, Scripture reference, your notes, and any photographs you add), prayer-list items and whether you have marked them answered, your reading position, the chapters you mark as read, your reading-plan progress, and how many seconds you spend reading each day.",
-        "**Social activity.** Friend requests and friendships; posts (text, photos, videos, and friends you tag); comments; direct messages to friends (including when they were read, and messages you pin); groups you create or join, join requests, and group messages; the people you block and the content you hide. Friends, groups and messages are switched off in the app for now (see section 4); what was stored before then is kept.",
+        "**Social activity.** Friend requests and friendships; posts (text, photos, videos, and friends you tag); comments; direct messages to friends (including when they were read, and messages you pin); groups you create or join, join requests, and group messages; the people you block and the content you hide.",
         "**Games.** The game rooms you host or join, your answers and scores, and your high scores (stored with your display name). In multiplayer games you can turn on your camera and microphone: see section 6.",
-        "**Reports.** If you use Report a Problem, the report itself plus technical details to help us fix it: the page and screen you were on, any text you selected, the app version, your browser's user-agent string, your screen size and platform. If you report a person's content, the reason, any details you add, and a short excerpt (up to 1,000 characters) of the content you reported.",
+        "**Reports.** If you use Report a Problem, the report itself plus technical details to help us fix it: the page and screen you were on, any text you selected, the app version, your browser's user-agent string, your screen size and platform. When you open the report form, the app makes a picture of the screen you were on, on your device; it is sent only if you tick **Include this screenshot**, and it may show anything that was on your screen, such as your notes or messages. If you report a person's content, the reason, any details you add, and a short excerpt (up to 1,000 characters) of the content you reported.",
         "**Usage information.** The app records which features are used — for example that the app was opened, a panel was opened, a chapter was read, a note or post was created, a search was run (whether in places or in Scripture — never what you searched for), or a game was played. Each event is a name from a fixed list the app chose, sometimes with a fixed label such as which panel or game, and never anything you typed: no note, message or post text, no search words, no verse text. Events are grouped into a visit using a random identifier held in your browser tab, with the visit's start and last-active times, so we can see how long the app is used. When you are signed in, these records are linked to your account. Visits to the sign-in screen are recorded without an account.",
         "**Technical information.** Like any website, the services that host the app automatically receive your IP address, browser and device type, and the time of each request, and keep them in their server logs.",
-        "We do not collect payment information, precise location, or your contacts.",
+        "We do not collect precise location or your contacts. If we offer paid features, payments are processed by our payment provider; we do not receive or store your card numbers.",
       ],
     },
     {
@@ -279,7 +271,7 @@ export const PRIVACY_POLICY: LegalDocument = {
       body: [
         [
           "**To provide the Service:** to create and secure your account, save your study material, show your content to the people you share it with, deliver messages, and run games.",
-          "**To communicate with you:** to send account emails — confirming your address and resetting your password — and to answer you when you write to us. We do not send marketing email.",
+          "**To communicate with you:** to send account emails — confirming your address and resetting your password — and to answer you when you write to us. If you choose to share your church name, church website or city and state or region, we may also use them to understand our community and to send you updates we think are relevant to you. You can change or remove those details in My Profile at any time. We never sell them.",
           "**To keep people safe:** to review reports, remove content that breaks our [Terms of Service](/terms), and enforce blocks.",
           "**To improve the Service:** to understand which features are used, find and fix problems, and decide what to build next.",
           "**To meet legal obligations:** to respond to lawful requests and protect our rights and the rights and safety of others.",
@@ -290,13 +282,12 @@ export const PRIVACY_POLICY: LegalDocument = {
     {
       heading: "4. Who can see what",
       body: [
-        SOCIAL_FEATURES_OFF_DETAIL,
         "**Only you** (in the app): your private notes, sermon notes and their photographs, prayer list, highlights, tags, reading position, reading-plan progress, the people you have blocked, and posts you have not marked Public.",
         "**Your friends:** notes and posts you mark **Public** (despite the label, these go to your accepted friends, not to the whole internet), and comments on them; the chapters you have marked as read and your daily reading time; and social links you set to **My friends**.",
-        "**Your profile details.** Your accepted friends see your display name, profile photo, email address, church and church website, favourite verse, bio and the date you joined, plus only those optional details (such as your phone number, city or birthday) whose privacy switch you have turned on. Someone with a pending friend request between you, sent by either of you, sees only your display name and profile photo. No one else can see your profile details — including someone whose friend request was declined — apart from your display name in games and on high-score boards, your display name and photo in name search if you turn it on, and the people described in section 5.",
+        "**Your profile details.** Each optional profile detail — church and church website, favourite verse, bio, city, birthday, relationship status, hobbies, work, education and favourites — has its own setting in My Profile: **Public** (anyone signed in to Capstone Bible, unless one of you has blocked the other), **Friends** (your accepted friends only) or **Only me**. Your display name and profile photo can be seen by anyone signed in to the app. Your accepted friends also see your email address and the date you joined. Everyone else, including someone with a pending or declined friend request, sees only your display name, profile photo and the details you set to Public. Your phone number is never shown unless you set it to Friends, and then only to your accepted friends. The people described in section 5 can access what is stored in the database, except that your phone number is stored scrambled and is never shown, including to our team.",
         "**Groups:** the members of a group can see its name, description, members and messages. A group marked Public can be found by its name and description by anyone signed in to the app.",
         "**Direct messages** can only be sent between friends and are visible to the two people in the conversation.",
-        "**Finding you.** Someone signed in to a Capstone Bible account who already knows your exact email address or phone number can find your account to send you a friend request. Searching for you by name only works if you turn on **Let people find me by searching my name** in My Profile; a name search shows your display name and profile photo.",
+        "**Finding you.** Someone signed in to a Capstone Bible account who already knows your exact email address, or the exact phone number you added, can find your account to send you a friend request. The search shows only your display name and profile photo — never your email address or phone number — and only exact matches are found. Searching for you by name only works if you turn on **Let people find me by searching my name** in My Profile.",
         "**Games:** the other players in a room see your display name, answers and score. High-score boards show your display name and score to all users.",
         "**Everyone:** social links you set to **Everyone**.",
         "**Anyone with the link:** profile photos and the photos and videos attached to posts are stored as files that can be opened by anyone who has their web address, without signing in. The app only shows them to the people described above, but a copied link works for anyone.",
@@ -306,7 +297,7 @@ export const PRIVACY_POLICY: LegalDocument = {
     {
       heading: "5. Administrators and the people who run Capstone Bible",
       body: [
-        "A small number of people we appoint as administrators can use an in-app console that shows: the list of accounts, with each account's email address, display name, sign-up date, last sign-in, last activity, number of visits and total time in the app; usage statistics; recent posts that are shared with friends and recent comments; problem reports; and reports about content, including the reported excerpt. Administrators can remove posts and comments that break the rules, and can send an account a password-reset email (they never see or set your password).",
+        "A small number of people we appoint as administrators can use an in-app console that shows: the list of accounts, with each account's email address, display name, sign-up date, last sign-in, last activity, number of visits and total time in the app; usage statistics; recent posts that are shared with friends and recent comments; problem reports, including any screenshot the reporter chose to attach; and reports about content, including the reported excerpt. Administrators can remove posts and comments that break the rules, and can send an account a password-reset email (they never see or set your password).",
         "Beyond that console, the people who operate the Service have administrative access to its database and file storage, which means they can technically access everything stored there — including private notes, sermon notes, prayer-list items and messages. **Nothing in Capstone Bible is end-to-end encrypted.** We do not look at private content, except where it is needed to keep the Service running or secure, to investigate a report or a suspected breach of our Terms, or where the law requires it.",
       ],
     },
@@ -326,8 +317,8 @@ export const PRIVACY_POLICY: LegalDocument = {
           "**Resend** — delivers account emails (sign-up confirmation and password reset) from noreply@capstonebible.com.",
           "**Microsoft 365** — receives email you send to " + EMAIL + ".",
           "**OpenFreeMap** and **Esri** — supply map tiles and satellite imagery for the map.",
-          "**bible-api.com** — supplies Bible text. Your browser asks it for the passage you are reading.",
-          "**bolls.life** — supplies Bible search. When you search the Bible text, the words you search for are sent to it.",
+          "**bible-api.com** — a stand-in source of Bible text. If our own copy of a passage can't be loaded, your browser asks it for that passage.",
+          "**bolls.life** — supplies Bible search. When you search a translation you haven't downloaded, the words you search for are sent to it.",
           "**Internet Archive** — streams chapter audio.",
           "**Wikimedia Commons** — supplies many of the images in articles and games.",
           "**Google** — a public Google server helps connect devices for multiplayer video (section 6).",
@@ -338,8 +329,8 @@ export const PRIVACY_POLICY: LegalDocument = {
     {
       heading: "8. Cookies and storage on your device",
       body: [
-        "Capstone Bible does not use advertising or tracking cookies. The app stores a few things in your browser's own storage so it works properly: your sign-in session, your preferences (theme, your chosen appearance (skin, kept only on your device), text size, which tabs and timeline lanes you show, sort orders, \"Remember me\"), the random visit identifier used for usage information (cleared when you close the tab), and — if you use the photo-to-text feature in sermon notes — the text-recognition model, which runs on your device rather than on a server.",
-        "Clearing your browser's storage signs you out and resets these preferences.",
+        "Capstone Bible does not use advertising or tracking cookies. The app stores a few things in your browser's own storage so it works properly: your sign-in session, your last reading position (erased when you log out), your preferences (theme, your chosen appearance (skin, kept only on your device), text size, which tabs and timeline lanes you show, sort orders, \"Remember me\"), a pending friend or group invitation while you sign up, the random visit identifier used for usage information (cleared when you close the tab), and — if you use the photo-to-text feature in sermon notes — the text-recognition model, which runs on your device rather than on a server. If you download a Bible translation to read offline, your device also stores that text and a copy of the app and, if you chose \"Remember me\", a copy of your highlights, notes and tags. The copy of your highlights, notes and tags is erased when you log out or delete your last download.",
+        "Clearing your browser's storage signs you out, resets these preferences and removes downloaded translations.",
       ],
     },
     {
@@ -354,9 +345,9 @@ export const PRIVACY_POLICY: LegalDocument = {
       heading: "10. Your choices and rights",
       body: [
         [
-          "**See and download your data.** My Profile has a **Back Up My Data** button that downloads your profile, notes, highlights, tags, sermon notes and reading position as a file. For a copy of anything else we hold about you, email us.",
+          "**See and download your data.** **Settings** has a **Back Up My Data** button that downloads your profile, notes, highlights, tags, sermon notes and reading position as a file. For a copy of anything else we hold about you, email us.",
           "**Correct it.** You can edit your profile and your content in the app at any time.",
-          "**Delete it.** You can delete individual items in the app, or [delete your whole account](/delete-account) from My Profile.",
+          "**Delete it.** You can delete individual items in the app, or [delete your whole account](/delete-account) from Settings.",
           "**Control who sees it.** Use the visibility settings on your posts, notes, profile details and social links, the name-search setting in My Profile, and blocking.",
         ],
         "Depending on where you live, you may have further legal rights over your personal information — for example to object to or restrict how we use it, or to complain to a data-protection authority. To make any request, email " +

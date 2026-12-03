@@ -9,7 +9,7 @@ location	ai	ai	reader	37
 location	ai	ai	reader:asv	37
 location	ai	ai	reader:kjv	36
 location	alexandria	alexandria	panel	2
-location	alexandria	alexandria	prose	38
+location	alexandria	alexandria	prose	40
 location	alexandria	alexandria	reader	2
 location	alexandria	alexandria	reader:asv	2
 location	alexandria	alexandria	reader:kjv	3
@@ -38,7 +38,7 @@ location	ashkelon	ashkelon	reader	12
 location	ashkelon	ashkelon	reader:asv	12
 location	ashkelon	ashkelon	reader:kjv	9
 location	asia	asia-province	panel	19
-location	asia	asia-province	prose	17
+location	asia	asia-province	prose	18
 location	asia	asia-province	reader	19
 location	asia	asia-province	reader:asv	20
 location	asia	asia-province	reader:kjv	21
@@ -63,7 +63,7 @@ location	babel	babylon	reader	2
 location	babel	babylon	reader:asv	2
 location	babel	babylon	reader:kjv	2
 location	babylon	babylon	panel	294
-location	babylon	babylon	prose	126
+location	babylon	babylon	prose	123
 location	babylon	babylon	reader	294
 location	babylon	babylon	reader:asv	294
 location	babylon	babylon	reader:kjv	295
@@ -123,7 +123,7 @@ location	colossae	colossae	prose	5
 location	colossae	colossae	reader	1
 location	colossae	colossae	reader:asv	1
 location	corinth	corinth	panel	6
-location	corinth	corinth	prose	62
+location	corinth	corinth	prose	63
 location	corinth	corinth	reader	6
 location	corinth	corinth	reader:asv	6
 location	corinth	corinth	reader:kjv	6
@@ -143,7 +143,7 @@ location	cyrene	cyrene	reader	4
 location	cyrene	cyrene	reader:asv	4
 location	cyrene	cyrene	reader:kjv	4
 location	damascus	damascus	panel	61
-location	damascus	damascus	prose	38
+location	damascus	damascus	prose	39
 location	damascus	damascus	reader	61
 location	damascus	damascus	reader:asv	60
 location	damascus	damascus	reader:kjv	60
@@ -172,7 +172,7 @@ location	edom	edom	reader	81
 location	edom	edom	reader:asv	83
 location	edom	edom	reader:kjv	76
 location	egypt	egypt	panel	618
-location	egypt	egypt	prose	344
+location	egypt	egypt	prose	349
 location	egypt	egypt	reader	618
 location	egypt	egypt	reader:asv	623
 location	egypt	egypt	reader:kjv	612
@@ -187,7 +187,7 @@ location	en gedi	en-gedi	reader	6
 location	en-mishpat	kadesh-barnea	reader:asv	1
 location	engedi	en-gedi	reader:kjv	6
 location	ephesus	ephesus	panel	17
-location	ephesus	ephesus	prose	48
+location	ephesus	ephesus	prose	50
 location	ephesus	ephesus	reader	17
 location	ephesus	ephesus	reader:asv	18
 location	ephesus	ephesus	reader:kjv	17
@@ -272,6 +272,7 @@ location	haran	haran	prose	16
 location	haran	haran	reader	21
 location	haran	haran	reader:asv	21
 location	haran	haran	reader:kjv	19
+location	harran	haran	prose	1
 location	horeb	mount-sinai	panel	17
 location	horeb	mount-sinai	prose	10
 location	horeb	mount-sinai	reader	17
@@ -285,7 +286,7 @@ location	iconium	iconium	reader:kjv	6
 location	idumea	edom	prose	4
 location	idumea	edom	reader:kjv	4
 location	jerusalem	jerusalem	panel	813
-location	jerusalem	jerusalem	prose	625
+location	jerusalem	jerusalem	prose	633
 location	jerusalem	jerusalem	reader	813
 location	jerusalem	jerusalem	reader:asv	811
 location	jerusalem	jerusalem	reader:kjv	816
@@ -304,7 +305,7 @@ location	judaea	judea	prose	2
 location	judaea	judea	reader:asv	42
 location	judaea	judea	reader:kjv	43
 location	judea	judea	panel	43
-location	judea	judea	prose	113
+location	judea	judea	prose	114
 location	judea	judea	reader	43
 location	judea	judea	reader:asv	3
 location	judea	judea	reader:kjv	2
@@ -319,7 +320,7 @@ location	kadesh barnea	kadesh-barnea	reader	10
 location	kiriath-arba	hebron	prose	2
 location	kiriath-arba	hebron	reader:asv	9
 location	lachish	lachish	panel	24
-location	lachish	lachish	prose	31
+location	lachish	lachish	prose	33
 location	lachish	lachish	reader	24
 location	lachish	lachish	reader:asv	24
 location	lachish	lachish	reader:kjv	24
@@ -476,7 +477,7 @@ location	phrygia	phrygia	prose	6
 location	phrygia	phrygia	reader	3
 location	phrygia	phrygia	reader:asv	3
 location	phrygia	phrygia	reader:kjv	3
-location	pisidian antioch	antioch-pisidia	prose	4
+location	pisidian antioch	antioch-pisidia	prose	5
 location	pontus	pontus	panel	3
 location	pontus	pontus	prose	6
 location	pontus	pontus	reader	3
@@ -508,7 +509,7 @@ location	red sea	red-sea	reader:kjv	28
 location	region of the gerasenes	gadara	prose	1
 location	roman province of asia	asia-province	prose	3
 location	rome	rome	panel	9
-location	rome	rome	prose	290
+location	rome	rome	prose	296
 location	rome	rome	reader	9
 location	rome	rome	reader:asv	9
 location	rome	rome	reader:kjv	9
@@ -601,7 +602,7 @@ location	tekoa	tekoa	reader:asv	9
 location	tekoa	tekoa	reader:kjv	6
 location	tel miqne	ekron	prose	1
 location	tell es-safi	gath	prose	1
-location	temple mount	mount-moriah	prose	3
+location	temple mount	mount-moriah	prose	4
 location	the jordan	jordan-river	panel	189
 location	the jordan	jordan-river	prose	59
 location	the jordan	jordan-river	reader	189
@@ -633,7 +634,7 @@ location	tyre	tyre	reader	59
 location	tyre	tyre	reader:asv	59
 location	tyre	tyre	reader:kjv	37
 location	ur	ur	panel	5
-location	ur	ur	prose	24
+location	ur	ur	prose	25
 location	ur	ur	reader	5
 location	ur	ur	reader:asv	5
 location	ur	ur	reader:kjv	5
@@ -673,7 +674,7 @@ person	abiud	abiud	reader	2
 person	abiud	abiud	reader:asv	2
 person	abiud	abiud	reader:kjv	2
 person	abraham	abraham	panel	249
-person	abraham	abraham	prose	138
+person	abraham	abraham	prose	141
 person	abraham	abraham	reader	249
 person	abraham	abraham	reader:asv	248
 person	abraham	abraham	reader:kjv	249
@@ -688,14 +689,14 @@ person	achim	achim	reader	2
 person	achim	achim	reader:asv	2
 person	achim	achim	reader:kjv	2
 person	adam	adam	panel	21
-person	adam	adam	prose	39
+person	adam	adam	prose	43
 person	adam	adam	reader	21
 person	adam	adam	reader:asv	21
 person	adam	adam	reader:kjv	31
 person	agrippa i	herod-agrippa-i	prose	5
-person	agrippa ii	herod-agrippa-ii	prose	8
+person	agrippa ii	herod-agrippa-ii	prose	7
 person	ahaz	ahaz	panel	44
-person	ahaz	ahaz	prose	24
+person	ahaz	ahaz	prose	25
 person	ahaz	ahaz	reader	37
 person	ahaz	ahaz	reader:asv	37
 person	ahaz	ahaz	reader:kjv	35
@@ -870,7 +871,7 @@ person	christ jesus	jesus-of-nazareth	reader	84
 person	christ jesus	jesus-of-nazareth	reader:asv	86
 person	christ jesus	jesus-of-nazareth	reader:kjv	58
 person	claudius	claudius-caesar	panel	2
-person	claudius	claudius-caesar	prose	27
+person	claudius	claudius-caesar	prose	29
 person	claudius	claudius-caesar	reader	2
 person	claudius	claudius-caesar	reader:asv	2
 person	claudius	claudius-caesar	reader:kjv	1
@@ -955,7 +956,7 @@ person	eliakim	eliakim-son-of-abiud	reader	2
 person	eliakim	eliakim-son-of-abiud	reader:asv	2
 person	eliakim	eliakim-son-of-abiud	reader:kjv	2
 person	elijah	elijah	panel	101
-person	elijah	elijah	prose	84
+person	elijah	elijah	prose	86
 person	elijah	elijah	reader	101
 person	elijah	elijah	reader:asv	100
 person	elijah	elijah	reader:kjv	69
@@ -996,7 +997,7 @@ person	esther	esther	reader:asv	55
 person	esther	esther	reader:kjv	60
 person	eusebius of caesarea	eusebius-of-caesarea	prose	4
 person	eve	eve	panel	4
-person	eve	eve	prose	24
+person	eve	eve	prose	25
 person	eve	eve	reader	4
 person	eve	eve	reader:asv	4
 person	eve	eve	reader:kjv	4
@@ -1013,7 +1014,7 @@ person	ezra	ezra	reader:kjv	26
 person	father in heaven	god-the-father	panel	4
 person	father in heaven	god-the-father	reader	4
 person	felix	antonius-felix	panel	9
-person	felix	antonius-felix	prose	17
+person	felix	antonius-felix	prose	16
 person	felix	antonius-felix	reader	9
 person	felix	antonius-felix	reader:asv	9
 person	felix	antonius-felix	reader:kjv	9
@@ -1024,7 +1025,7 @@ person	festus	porcius-festus	reader:asv	12
 person	festus	porcius-festus	reader:kjv	12
 person	francis of assisi	francis-of-assisi	prose	1
 person	gabriel	gabriel-archangel	panel	4
-person	gabriel	gabriel-archangel	prose	11
+person	gabriel	gabriel-archangel	prose	12
 person	gabriel	gabriel-archangel	reader	4
 person	gabriel	gabriel-archangel	reader:asv	4
 person	gabriel	gabriel-archangel	reader:kjv	4
@@ -1045,7 +1046,7 @@ person	gideon	gideon	reader	40
 person	gideon	gideon	reader:asv	40
 person	gideon	gideon	reader:kjv	39
 person	god the father	god-the-father	panel	14
-person	god the father	god-the-father	prose	4
+person	god the father	god-the-father	prose	5
 person	god the father	god-the-father	reader	14
 person	god the father	god-the-father	reader:asv	15
 person	god the father	god-the-father	reader:kjv	12
@@ -1074,7 +1075,7 @@ person	herod	herod-antipas	reader:kjv	23
 person	herod	herod-the-great	reader	11
 person	herod	herod-the-great	reader:asv	11
 person	herod	herod-the-great	reader:kjv	11
-person	herod agrippa i	herod-agrippa-i	prose	11
+person	herod agrippa i	herod-agrippa-i	prose	12
 person	herod agrippa ii	herod-agrippa-ii	prose	3
 person	herod antipas	herod-antipas	prose	23
 person	herod archelaus	herod-archelaus	prose	3
@@ -1189,7 +1190,7 @@ person	jehoshaphat	jehoshaphat	reader:asv	84
 person	jehoshaphat	jehoshaphat	reader:kjv	83
 person	jehoshua	joshua	reader:kjv	2
 person	jeremiah	jeremiah	panel	150
-person	jeremiah	jeremiah	prose	62
+person	jeremiah	jeremiah	prose	63
 person	jeremiah	jeremiah	reader	134
 person	jeremiah	jeremiah	reader:asv	134
 person	jeremiah	jeremiah	reader:kjv	131
@@ -1204,13 +1205,13 @@ person	jesse	jesse	reader	47
 person	jesse	jesse	reader:asv	47
 person	jesse	jesse	reader:kjv	47
 person	jesus	jesus-of-nazareth	panel	716
-person	jesus	jesus-of-nazareth	prose	847
+person	jesus	jesus-of-nazareth	prose	852
 person	jesus	jesus-of-nazareth	reader	715
 person	jesus	jesus-of-nazareth	reader:asv	679
 person	jesus	jesus-of-nazareth	reader:kjv	706
 person	jesus	joshua	reader:kjv	2
 person	jesus christ	jesus-of-nazareth	panel	165
-person	jesus christ	jesus-of-nazareth	prose	21
+person	jesus christ	jesus-of-nazareth	prose	25
 person	jesus christ	jesus-of-nazareth	reader	165
 person	jesus christ	jesus-of-nazareth	reader:asv	142
 person	jesus christ	jesus-of-nazareth	reader:kjv	198
@@ -1273,7 +1274,7 @@ person	john, who was called mark	john-mark	panel	1
 person	john, who was called mark	john-mark	reader	1
 person	john, whose surname was mark	john-mark	reader:kjv	3
 person	jonah	jonah	panel	31
-person	jonah	jonah	prose	31
+person	jonah	jonah	prose	35
 person	jonah	jonah	reader	26
 person	jonah	jonah	reader:asv	26
 person	jonah	jonah	reader:kjv	18
@@ -1287,6 +1288,7 @@ person	joram	joram-king-of-israel	reader	15
 person	joram	joram-king-of-israel	reader:asv	15
 person	joram	joram-king-of-israel	reader:kjv	14
 person	joram	joram-king-of-judah	panel	25
+person	joram	joram-king-of-judah	prose	1
 person	joram	joram-king-of-judah	reader	7
 person	joram	joram-king-of-judah	reader:asv	7
 person	joram	joram-king-of-judah	reader:kjv	7
@@ -1306,7 +1308,7 @@ person	joseph	joseph-of-arimathea	reader	9
 person	joseph	joseph-of-arimathea	reader:asv	9
 person	joseph	joseph-of-arimathea	reader:kjv	9
 person	joseph	joseph-son-of-jacob	panel	248
-person	joseph	joseph-son-of-jacob	prose	82
+person	joseph	joseph-son-of-jacob	prose	83
 person	joseph	joseph-son-of-jacob	reader	222
 person	joseph	joseph-son-of-jacob	reader:asv	222
 person	joseph	joseph-son-of-jacob	reader:kjv	223
@@ -1372,7 +1374,7 @@ person	levi	matthew-levi	reader:asv	3
 person	levi	matthew-levi	reader:kjv	3
 person	lucifer	satan	reader:kjv	1
 person	luke	luke-evangelist	panel	3
-person	luke	luke-evangelist	prose	155
+person	luke	luke-evangelist	prose	154
 person	luke	luke-evangelist	reader	3
 person	luke	luke-evangelist	reader:asv	3
 person	luke	luke-evangelist	reader:kjv	2
@@ -1472,7 +1474,7 @@ person	mordecai	mordecai	reader	60
 person	mordecai	mordecai	reader:asv	60
 person	mordecai	mordecai	reader:kjv	60
 person	moses	moses	panel	830
-person	moses	moses	prose	189
+person	moses	moses	prose	191
 person	moses	moses	reader	830
 person	moses	moses	reader:asv	827
 person	moses	moses	reader:kjv	827
@@ -1508,7 +1510,7 @@ person	nicodemus	nicodemus	reader	5
 person	nicodemus	nicodemus	reader:asv	5
 person	nicodemus	nicodemus	reader:kjv	5
 person	noah	noah	panel	58
-person	noah	noah	prose	43
+person	noah	noah	prose	44
 person	noah	noah	reader	58
 person	noah	noah	reader:asv	58
 person	noah	noah	reader:kjv	53
@@ -1524,7 +1526,7 @@ person	onesimus	onesimus	reader	2
 person	onesimus	onesimus	reader:asv	2
 person	onesimus	onesimus	reader:kjv	2
 person	paul	paul-of-tarsus	panel	161
-person	paul	paul-of-tarsus	prose	618
+person	paul	paul-of-tarsus	prose	621
 person	paul	paul-of-tarsus	reader	161
 person	paul	paul-of-tarsus	reader:asv	157
 person	paul	paul-of-tarsus	reader:kjv	162
@@ -1534,12 +1536,12 @@ person	perez	perez	reader	18
 person	perez	perez	reader:asv	18
 person	perez	perez	reader:kjv	3
 person	peter	simon-peter	panel	136
-person	peter	simon-peter	prose	185
+person	peter	simon-peter	prose	186
 person	peter	simon-peter	reader	136
 person	peter	simon-peter	reader:asv	134
 person	peter	simon-peter	reader:kjv	141
 person	philemon	philemon	panel	1
-person	philemon	philemon	prose	21
+person	philemon	philemon	prose	22
 person	philemon	philemon	reader	1
 person	philemon	philemon	reader:asv	1
 person	philemon	philemon	reader:kjv	1
@@ -1823,7 +1825,7 @@ person	the tempter	satan	reader	2
 person	the tempter	satan	reader:asv	2
 person	the tempter	satan	reader:kjv	2
 person	theophilus	theophilus	panel	2
-person	theophilus	theophilus	prose	5
+person	theophilus	theophilus	prose	4
 person	theophilus	theophilus	reader	2
 person	theophilus	theophilus	reader:asv	2
 person	theophilus	theophilus	reader:kjv	2
@@ -1856,11 +1858,11 @@ person	uriah the hittite	uriah-the-hittite	reader	10
 person	uriah the hittite	uriah-the-hittite	reader:asv	10
 person	uriah the hittite	uriah-the-hittite	reader:kjv	10
 person	uzziah	uzziah	panel	29
-person	uzziah	uzziah	prose	16
+person	uzziah	uzziah	prose	17
 person	uzziah	uzziah	reader	29
 person	uzziah	uzziah	reader:asv	29
 person	uzziah	uzziah	reader:kjv	27
-person	william carey	william-carey	prose	1
+person	william carey	william-carey	prose	2
 person	william j. seymour	william-seymour	prose	1
 person	william wilberforce	william-wilberforce	prose	2
 person	yeshua	jesus-of-nazareth	prose	1
@@ -1951,7 +1953,7 @@ poi	bethsaida	bethsaida	reader	7
 poi	bethsaida	bethsaida	reader:asv	7
 poi	bethsaida	bethsaida	reader:kjv	7
 poi	caesarea	caesarea-maritima	panel	15
-poi	caesarea	caesarea-maritima	prose	33
+poi	caesarea	caesarea-maritima	prose	34
 poi	caesarea	caesarea-maritima	reader	15
 poi	caesarea	caesarea-maritima	reader:asv	15
 poi	caesarea	caesarea-maritima	reader:kjv	15
@@ -1968,7 +1970,7 @@ poi	chorazin	chorazin	reader	2
 poi	chorazin	chorazin	reader:asv	2
 poi	chorazin	chorazin	reader:kjv	2
 poi	church of the holy sepulchre	golgotha	prose	4
-poi	city of david	city-of-david	prose	29
+poi	city of david	city-of-david	prose	30
 poi	city of david	city-of-david	reader:asv	46
 poi	city of david	city-of-david	reader:kjv	46
 poi	dura-europos house church	dura-europos-house-church	prose	1
@@ -1995,9 +1997,9 @@ poi	hebron	hebron	prose	32
 poi	hebron	hebron	reader	72
 poi	hebron	hebron	reader:asv	72
 poi	hebron	hebron	reader:kjv	73
-poi	herodium	herodium	prose	5
+poi	herodium	herodium	prose	6
 poi	hierapolis	hierapolis	panel	1
-poi	hierapolis	hierapolis	prose	6
+poi	hierapolis	hierapolis	prose	7
 poi	hierapolis	hierapolis	reader	1
 poi	hierapolis	hierapolis	reader:asv	1
 poi	hierapolis	hierapolis	reader:kjv	1
@@ -2016,7 +2018,7 @@ poi	mamertine prison	mamertine-prison-rome	prose	1
 poi	mars hill	areopagus-athens	prose	1
 poi	masada	masada	prose	9
 poi	megiddo	megiddo	panel	12
-poi	megiddo	megiddo	prose	13
+poi	megiddo	megiddo	prose	14
 poi	megiddo	megiddo	reader	12
 poi	megiddo	megiddo	reader:asv	11
 poi	megiddo	megiddo	reader:kjv	11
@@ -2121,7 +2123,7 @@ timeline	gethsemane and the arrest of jesus	bib-loc-gethsemane-arrest	prose	1
 timeline	jesus walks on water	bib-loc-jesus-walks-on-water	prose	1
 timeline	korah's rebellion	bib-exo-korahs-rebellion	prose	2
 timeline	naboth's vineyard	bib-dki-naboth-vineyard	prose	3
-timeline	noah's flood	bib-prim-flood	prose	2
+timeline	noah's flood	bib-prim-flood	prose	5
 timeline	parable of the good samaritan	bib-loc-parable-good-samaritan	prose	3
 timeline	parable of the prodigal son	bib-loc-parable-prodigal-son	prose	1
 timeline	parable of the sower	bib-loc-parable-of-the-sower	prose	1
@@ -2146,6 +2148,7 @@ timeline	temptation in the wilderness	bib-loc-temptation-wilderness	prose	1
 timeline	temptation in the wilderness	bib-loc-temptation-wilderness	reader:kjv	2
 timeline	the ascension	bib-loc-ascension	prose	7
 timeline	the battle of actium	wld-rom-battle-of-actium	prose	1
+timeline	the bhagavad gita	rel-hindu-bhagavad-gita	prose	3
 timeline	the binding of isaac	bib-pat-binding-isaac	prose	1
 timeline	the birth of jacob and esau	bib-pat-birth-jacob-esau	prose	1
 timeline	the burial of jesus	bib-loc-burial-of-jesus	prose	1
@@ -2181,6 +2184,7 @@ timeline	the resurrection	bib-loc-resurrection	prose	52
 timeline	the resurrection	bib-loc-resurrection	reader	26
 timeline	the resurrection	bib-loc-resurrection	reader:asv	26
 timeline	the resurrection	bib-loc-resurrection	reader:kjv	25
+timeline	the second great awakening	second-great-awakening-c1800	prose	1
 timeline	the table of nations	bib-prim-table-of-nations	prose	1
 timeline	the tower of babel	bib-prim-tower-of-babel	prose	5
 timeline	the transfiguration	bib-loc-transfiguration	prose	5
@@ -2189,7 +2193,7 @@ timeline	trials of jesus before the sanhedrin and pilate	bib-loc-trials-of-jesus
 timeline	triumphal entry into jerusalem	bib-loc-triumphal-entry	prose	2
 timeline	wedding at cana	bib-loc-wedding-at-cana	prose	2
 topic	4qsam-a	4qsamuel-a	prose	3
-topic	aleppo codex	aleppo-codex	prose	11
+topic	aleppo codex	aleppo-codex	prose	17
 topic	alexandrinus	codex-alexandrinus	prose	10
 topic	amarna letters	amarna-letters	prose	8
 topic	ammonite	moabites-and-ammonites	panel	8
@@ -2203,7 +2207,7 @@ topic	ammonites	moabites-and-ammonites	reader	8
 topic	ammonites	moabites-and-ammonites	reader:asv	8
 topic	ammonites	moabites-and-ammonites	reader:kjv	22
 topic	an angel	angels	panel	36
-topic	an angel	angels	prose	30
+topic	an angel	angels	prose	31
 topic	an angel	angels	reader	36
 topic	an angel	angels	reader:asv	35
 topic	an angel	angels	reader:kjv	35
@@ -2229,7 +2233,7 @@ topic	assyrians	assyrians	reader	10
 topic	assyrians	assyrians	reader:asv	9
 topic	assyrians	assyrians	reader:kjv	10
 topic	babylonian	babylonians	panel	1
-topic	babylonian	babylonians	prose	89
+topic	babylonian	babylonians	prose	90
 topic	babylonian	babylonians	reader	1
 topic	babylonian chronicle	babylonian-chronicles	prose	9
 topic	babylonian chronicles	babylonian-chronicles	prose	7
@@ -2238,7 +2242,7 @@ topic	babylonians	babylonians	prose	11
 topic	babylonians	babylonians	reader	4
 topic	babylonians	babylonians	reader:asv	4
 topic	babylonians	babylonians	reader:kjv	4
-topic	baruch bullae	baruch-bullae	prose	1
+topic	baruch bullae	baruch-bullae	prose	2
 topic	behistun inscription	behistun-inscription	prose	5
 topic	beni hasan tomb painting	beni-hasan-tomb-painting	prose	1
 topic	bethsaida-julias	bethsaida-candidate-sites	prose	2
@@ -2248,7 +2252,7 @@ topic	bodmer collection	bodmer-papyri	prose	1
 topic	bodmer papyri	bodmer-papyri	prose	1
 topic	broad wall	broad-wall-jerusalem	reader:asv	2
 topic	broad wall	broad-wall-jerusalem	reader:kjv	2
-topic	brooklyn papyrus 35.1446	brooklyn-papyrus-35-1446	prose	1
+topic	brooklyn papyrus 35.1446	brooklyn-papyrus-35-1446	prose	2
 topic	bubastite portal	bubastite-portal	prose	1
 topic	bubastite portal at karnak	bubastite-portal	prose	1
 topic	burnt house	burnt-house-jerusalem	prose	1
@@ -2302,7 +2306,7 @@ topic	children of israel	israelites	prose	1
 topic	children of israel	israelites	reader	643
 topic	children of israel	israelites	reader:asv	639
 topic	children of israel	israelites	reader:kjv	647
-topic	codex alexandrinus	codex-alexandrinus	prose	3
+topic	codex alexandrinus	codex-alexandrinus	prose	4
 topic	codex bezae	codex-bezae	prose	4
 topic	codex claromontanus	codex-claromontanus	prose	1
 topic	codex ephraemi rescriptus	codex-ephraemi-rescriptus	prose	1
@@ -2339,7 +2343,7 @@ topic	edomites	edomites	reader	12
 topic	edomites	edomites	reader:asv	11
 topic	edomites	edomites	reader:kjv	13
 topic	egyptian	egyptians	panel	30
-topic	egyptian	egyptians	prose	178
+topic	egyptian	egyptians	prose	179
 topic	egyptian	egyptians	reader	30
 topic	egyptian	egyptians	reader:asv	27
 topic	egyptian	egyptians	reader:kjv	27
@@ -2357,7 +2361,7 @@ topic	elders	jewish-elders	reader	33
 topic	elders	jewish-elders	reader:asv	32
 topic	elders	jewish-elders	reader:kjv	33
 topic	elephantine papyri	elephantine-papyri	prose	4
-topic	enuma elish	enuma-elish	prose	5
+topic	enuma elish	enuma-elish	prose	6
 topic	epic of gilgamesh	epic-of-gilgamesh	prose	5
 topic	evil spirit	demons	panel	9
 topic	evil spirit	demons	reader	9
@@ -2371,14 +2375,14 @@ topic	evil spirits	demons	reader:kjv	4
 topic	first apocalypse of james	nag-hammadi-codices	prose	1
 topic	gehenna	gehenna	panel	12
 topic	gehenna	gehenna	reader	12
-topic	gemariah bulla	gemariah-bulla	prose	1
+topic	gemariah bulla	gemariah-bulla	prose	2
 topic	gentile	gentiles	panel	2
 topic	gentile	gentiles	prose	56
 topic	gentile	gentiles	reader	2
 topic	gentile	gentiles	reader:asv	1
 topic	gentile	gentiles	reader:kjv	2
 topic	gentiles	gentiles	panel	83
-topic	gentiles	gentiles	prose	33
+topic	gentiles	gentiles	prose	34
 topic	gentiles	gentiles	reader	83
 topic	gentiles	gentiles	reader:asv	103
 topic	gentiles	gentiles	reader:kjv	131
@@ -2387,11 +2391,11 @@ topic	gospel of thomas	gospel-of-thomas	prose	3
 topic	great isaiah scroll	great-isaiah-scroll	prose	5
 topic	great psalms scroll	great-psalms-scroll	prose	1
 topic	greek	greeks	panel	15
-topic	greek	greeks	prose	393
+topic	greek	greeks	prose	398
 topic	greek	greeks	reader	15
 topic	greek	greeks	reader:asv	14
 topic	greek	greeks	reader:kjv	12
-topic	greek minor prophets scroll	greek-minor-prophets-scroll	prose	3
+topic	greek minor prophets scroll	greek-minor-prophets-scroll	prose	4
 topic	greek old testament	septuagint	prose	5
 topic	greeks	greeks	panel	19
 topic	greeks	greeks	prose	8
@@ -2418,7 +2422,7 @@ topic	hinnom	gehenna	reader	1
 topic	hinnom	gehenna	reader:asv	1
 topic	hinnom	gehenna	reader:kjv	1
 topic	holy of holies	holy-of-holies	panel	1
-topic	holy of holies	holy-of-holies	prose	3
+topic	holy of holies	holy-of-holies	prose	4
 topic	holy of holies	holy-of-holies	reader	1
 topic	holy of holies	holy-of-holies	reader:asv	1
 topic	ipuwer papyrus	ipuwer-papyrus	prose	2
@@ -2435,7 +2439,7 @@ topic	jehoash inscription	jehoash-inscription	prose	1
 topic	jehoiachin's rations tablets	jehoiachin-ration-tablets	prose	1
 topic	jesus boat	galilee-boat	prose	3
 topic	jewish	jews	panel	7
-topic	jewish	jews	prose	390
+topic	jewish	jews	prose	391
 topic	jewish	jews	reader	7
 topic	jewish	jews	reader:asv	1
 topic	jewish	jews	reader:kjv	1
@@ -2444,6 +2448,7 @@ topic	jews	jews	prose	63
 topic	jews	jews	reader	38
 topic	jews	jews	reader:asv	36
 topic	jews	jews	reader:kjv	27
+topic	ketef hinnom silver amulets	ketef-hinnom-amulets	prose	1
 topic	khirbet el-maqatir	ai-candidate-sites	prose	3
 topic	khirbet en-nahas	khirbet-en-nahas	prose	2
 topic	khirbet nisya	ai-candidate-sites	prose	2
@@ -2452,7 +2457,7 @@ topic	kurkh monolith	kurkh-monolith	prose	3
 topic	lachish letters	lachish-letters	prose	5
 topic	lachish reliefs	lachish-reliefs	prose	3
 topic	large stone structure	large-stone-structure	prose	3
-topic	leningrad codex	leningrad-codex	prose	7
+topic	leningrad codex	leningrad-codex	prose	13
 topic	letter of peter to philip	nag-hammadi-codices	prose	1
 topic	levite	levites	panel	29
 topic	levite	levites	prose	9
@@ -2467,11 +2472,11 @@ topic	levites	levites	reader:kjv	265
 topic	lmlk seal impressions	lmlk-seal-impressions	prose	1
 topic	lxx	septuagint	prose	2
 topic	mari tablets	mari-tablets	prose	2
-topic	masoretic text	masoretic-text	prose	43
+topic	masoretic text	masoretic-text	prose	44
 topic	merneptah stele	merneptah-stele	prose	8
 topic	mesha stele	mesha-stele	prose	8
 topic	messiah	the-christ	panel	2
-topic	messiah	the-christ	prose	37
+topic	messiah	the-christ	prose	38
 topic	messiah	the-christ	reader	2
 topic	messiah	the-christ	reader:asv	2
 topic	messiah	the-christ	reader:kjv	2
@@ -2489,8 +2494,9 @@ topic	moabites	moabites-and-ammonites	reader:kjv	19
 topic	most holy place	holy-of-holies	panel	1
 topic	most holy place	holy-of-holies	prose	2
 topic	most holy place	holy-of-holies	reader	1
-topic	nabonidus chronicle	babylonian-chronicles	prose	1
-topic	nabonidus cylinder	nabonidus-cylinder	prose	2
+topic	nabonidus chronicle	babylonian-chronicles	prose	2
+topic	nabonidus cylinder	nabonidus-cylinder	prose	1
+topic	nabonidus cylinders	nabonidus-cylinder	prose	1
 topic	nag hammadi codices	nag-hammadi-codices	prose	2
 topic	nahal hever greek minor prophets scroll	greek-minor-prophets-scroll	prose	7
 topic	nash papyrus	nash-papyrus	prose	1
@@ -2501,15 +2507,15 @@ topic	new covenant	new-covenant	prose	7
 topic	new covenant	new-covenant	reader	10
 topic	new covenant	new-covenant	reader:asv	8
 topic	new covenant	new-covenant	reader:kjv	4
-topic	nicene creed	nicene-creed	prose	6
+topic	nicene creed	nicene-creed	prose	7
 topic	nicene-constantinopolitan creed	nicene-creed	prose	1
-topic	nuzi tablets	nuzi-tablets	prose	3
+topic	nuzi tablets	nuzi-tablets	prose	4
 topic	oriental institute prism	sennacherib-prism	prose	1
 topic	oxyrhynchus finds	oxyrhynchus-papyri	prose	1
 topic	oxyrhynchus papyri	oxyrhynchus-papyri	prose	3
 topic	p137	papyrus-137-first-century-mark	prose	2
 topic	p46	chester-beatty-papyri	prose	5
-topic	p52	rylands-papyrus-p52	prose	1
+topic	p52	rylands-papyrus-p52	prose	2
 topic	p66	papyrus-66	prose	3
 topic	p72	papyrus-72	prose	2
 topic	p75	papyrus-75	prose	4
@@ -2525,7 +2531,7 @@ topic	passover	passover	reader	12
 topic	passover	passover	reader:asv	12
 topic	passover	passover	reader:kjv	14
 topic	persian	persians	panel	2
-topic	persian	persians	prose	140
+topic	persian	persians	prose	142
 topic	persian	persians	reader	2
 topic	persian	persians	reader:asv	2
 topic	persian	persians	reader:kjv	3
@@ -2536,12 +2542,12 @@ topic	persians	persians	reader:asv	5
 topic	persians	persians	reader:kjv	7
 topic	peshitta	peshitta	prose	4
 topic	pharisee	topic-pharisees	panel	12
-topic	pharisee	topic-pharisees	prose	13
+topic	pharisee	topic-pharisees	prose	14
 topic	pharisee	topic-pharisees	reader	12
 topic	pharisee	topic-pharisees	reader:asv	12
 topic	pharisee	topic-pharisees	reader:kjv	13
 topic	pharisees	topic-pharisees	panel	89
-topic	pharisees	topic-pharisees	prose	60
+topic	pharisees	topic-pharisees	prose	61
 topic	pharisees	topic-pharisees	reader	89
 topic	pharisees	topic-pharisees	reader:asv	86
 topic	pharisees	topic-pharisees	reader:kjv	87
@@ -2564,7 +2570,7 @@ topic	preparation day	day-of-preparation	reader	1
 topic	preparation day	day-of-preparation	reader:kjv	1
 topic	qumran scrolls	dead-sea-scrolls	prose	2
 topic	roman	romans	panel	8
-topic	roman	romans	prose	484
+topic	roman	romans	prose	486
 topic	roman	romans	reader	8
 topic	roman	romans	reader:asv	7
 topic	roman	romans	reader:kjv	5
@@ -2586,7 +2592,7 @@ topic	sabbath day	sabbath	reader:asv	45
 topic	sabbath day	sabbath	reader:kjv	56
 topic	sadducee	topic-sadducees	prose	1
 topic	sadducees	topic-sadducees	panel	14
-topic	sadducees	topic-sadducees	prose	46
+topic	sadducees	topic-sadducees	prose	47
 topic	sadducees	topic-sadducees	reader	14
 topic	sadducees	topic-sadducees	reader:asv	14
 topic	sadducees	topic-sadducees	reader:kjv	14
@@ -2608,10 +2614,10 @@ topic	scribes	scribes	reader	66
 topic	scribes	scribes	reader:asv	62
 topic	scribes	scribes	reader:kjv	66
 topic	sennacherib's prism	sennacherib-prism	prose	5
-topic	septuagint	septuagint	prose	66
+topic	septuagint	septuagint	prose	72
 topic	siloam inscription	siloam-inscription	prose	2
 topic	siloam tunnel	hezekiahs-tunnel	prose	1
-topic	sinaiticus	codex-sinaiticus	prose	21
+topic	sinaiticus	codex-sinaiticus	prose	22
 topic	son of man	son-of-man	panel	197
 topic	son of man	son-of-man	prose	10
 topic	son of man	son-of-man	reader	87
@@ -2646,7 +2652,7 @@ topic	tent of meeting	tabernacle	prose	1
 topic	tent of meeting	tabernacle	reader	146
 topic	tent of meeting	tabernacle	reader:asv	146
 topic	the angel	angels	panel	67
-topic	the angel	angels	prose	23
+topic	the angel	angels	prose	24
 topic	the angel	angels	reader	67
 topic	the angel	angels	reader:asv	123
 topic	the angel	angels	reader:kjv	128
@@ -2703,19 +2709,19 @@ topic	the search for mount sinai	mount-sinai-candidates	prose	1
 topic	the search for noah's ark	noahs-ark-claims	prose	1
 topic	the syriac peshitta	peshitta	prose	1
 topic	the temple	the-temple	panel	150
-topic	the temple	the-temple	prose	263
+topic	the temple	the-temple	prose	264
 topic	the temple	the-temple	reader	150
 topic	the temple	the-temple	reader:asv	158
 topic	the temple	the-temple	reader:kjv	174
 topic	the temple scroll	temple-scroll	prose	1
-topic	the trinity	the-trinity	prose	16
+topic	the trinity	the-trinity	prose	17
 topic	theodotus inscription	theodotus-inscription	prose	1
 topic	topheth	gehenna	panel	9
 topic	topheth	gehenna	reader	9
 topic	topheth	gehenna	reader:asv	10
 topic	topheth	gehenna	reader:kjv	1
-topic	torah	torah	prose	37
-topic	trinitarian	the-trinity	prose	6
+topic	torah	torah	prose	38
+topic	trinitarian	the-trinity	prose	7
 topic	ugaritic texts	ugarit-tablets	prose	1
 topic	unclean spirit	demons	panel	13
 topic	unclean spirit	demons	prose	1
@@ -2735,11 +2741,11 @@ topic	valley of the son of hinnom	gehenna	panel	9
 topic	valley of the son of hinnom	gehenna	reader	9
 topic	valley of the son of hinnom	gehenna	reader:asv	9
 topic	valley of the son of hinnom	gehenna	reader:kjv	9
-topic	vaticanus	codex-vaticanus	prose	24
+topic	vaticanus	codex-vaticanus	prose	26
 topic	vetus latina	vetus-latina	prose	1
 topic	warren's shaft	warrens-shaft	prose	1
 topic	weidner tablets	jehoiachin-ration-tablets	prose	1
-topic	young earth and old earth creationism	young-earth-old-earth-creationism	prose	1
+topic	young earth and old earth creationism	young-earth-old-earth-creationism	prose	6
 verse	1 chronicles 11:41	-	prose	1
 verse	1 chronicles 11:6	-	prose	1
 verse	1 chronicles 14:1	-	prose	1
@@ -2753,6 +2759,7 @@ verse	1 chronicles 2:11	-	prose	1
 verse	1 chronicles 2:12	-	prose	1
 verse	1 chronicles 2:5	-	prose	1
 verse	1 chronicles 2:9-10	-	prose	1
+verse	1 chronicles 3:11-12	-	prose	1
 verse	1 chronicles 3:17	-	prose	1
 verse	1 chronicles 3:17-19	-	prose	1
 verse	1 chronicles 3:19	-	prose	2
@@ -2785,6 +2792,7 @@ verse	1 corinthians 6:19	-	prose	1
 verse	1 corinthians 8	-	prose	1
 verse	1 corinthians 9	-	prose	1
 verse	1 john 2:22	-	prose	1
+verse	1 john 4:15	-	prose	1
 verse	1 john 5	-	prose	1
 verse	1 john 5:7	-	prose	4
 verse	1 kings 1	-	prose	3
@@ -2866,7 +2874,7 @@ verse	1 kings 3:5-14	-	prose	1
 verse	1 kings 4:25	-	prose	1
 verse	1 kings 5	-	prose	1
 verse	1 kings 6	-	prose	1
-verse	1 kings 6:1	-	prose	15
+verse	1 kings 6:1	-	prose	17
 verse	1 kings 6:16	-	prose	1
 verse	1 kings 6:3-33	-	prose	1
 verse	1 kings 6:38	-	prose	1
@@ -3025,7 +3033,7 @@ verse	2 corinthians 11:32-33	-	prose	1
 verse	2 corinthians 12:7	-	prose	1
 verse	2 corinthians 13:14	-	prose	4
 verse	2 corinthians 1:1	-	prose	1
-verse	2 corinthians 4:13	-	prose	1
+verse	2 corinthians 4:13	-	prose	3
 verse	2 corinthians 5:21	-	prose	1
 verse	2 corinthians 7:6-7	-	prose	1
 verse	2 corinthians 8:1-5	-	prose	1
@@ -3133,7 +3141,7 @@ verse	2 kings 9	-	prose	4
 verse	2 kings 9:14-26	-	prose	1
 verse	2 kings 9:30-37	-	prose	3
 verse	2 peter 1:16	-	prose	1
-verse	2 peter 1:21	-	prose	1
+verse	2 peter 1:21	-	prose	2
 verse	2 peter 2:15-16	-	prose	1
 verse	2 peter 2:4	-	prose	1
 verse	2 peter 2:5	-	prose	2
@@ -3242,6 +3250,7 @@ verse	acts 13	-	prose	4
 verse	acts 13:1-3	-	prose	2
 verse	acts 13:13	-	prose	3
 verse	acts 13:13-14	-	prose	1
+verse	acts 13:14	-	prose	1
 verse	acts 13:14-41	-	prose	1
 verse	acts 13:15	-	prose	1
 verse	acts 13:2	-	prose	2
@@ -3251,7 +3260,7 @@ verse	acts 13:5	-	prose	2
 verse	acts 13:50-51	-	prose	1
 verse	acts 13:6-12	-	prose	3
 verse	acts 13:6-8	-	prose	1
-verse	acts 13:7	-	prose	1
+verse	acts 13:7	-	prose	2
 verse	acts 13:9-12	-	prose	1
 verse	acts 14:1-7	-	prose	1
 verse	acts 14:12	-	prose	1
@@ -3439,6 +3448,7 @@ verse	acts 3:22	-	prose	3
 verse	acts 4	-	prose	1
 verse	acts 4:1-2	-	prose	3
 verse	acts 4:1-3	-	prose	1
+verse	acts 4:12	-	prose	1
 verse	acts 4:27	-	prose	1
 verse	acts 4:31	-	prose	1
 verse	acts 4:32-35	-	prose	1
@@ -3541,7 +3551,7 @@ verse	daniel 4	-	prose	3
 verse	daniel 4:17	-	prose	1
 verse	daniel 4:30	-	prose	1
 verse	daniel 4:32	-	prose	1
-verse	daniel 5	-	prose	7
+verse	daniel 5	-	prose	6
 verse	daniel 5:16	-	prose	1
 verse	daniel 5:30	-	prose	1
 verse	daniel 6	-	prose	3
@@ -3594,10 +3604,10 @@ verse	deuteronomy 34:10	-	prose	2
 verse	deuteronomy 34:5-7	-	prose	1
 verse	deuteronomy 34:7	-	prose	2
 verse	deuteronomy 3:16	-	prose	1
-verse	deuteronomy 5	-	prose	1
+verse	deuteronomy 5	-	prose	2
 verse	deuteronomy 5:12-15	-	prose	2
 verse	deuteronomy 6:20-23	-	prose	1
-verse	deuteronomy 6:4	-	prose	3
+verse	deuteronomy 6:4	-	prose	4
 verse	deuteronomy 6:4-5	-	prose	1
 verse	deuteronomy 7:6-8	-	prose	1
 verse	deuteronomy 7:9	-	prose	1
@@ -3652,7 +3662,7 @@ verse	exodus 12:2	-	prose	1
 verse	exodus 12:26-27	-	prose	1
 verse	exodus 12:37	-	prose	1
 verse	exodus 12:37-38	-	prose	1
-verse	exodus 12:40	-	prose	5
+verse	exodus 12:40	-	prose	7
 verse	exodus 12:40-41	-	prose	2
 verse	exodus 12:46	-	prose	2
 verse	exodus 12:8-11	-	prose	1
@@ -3677,7 +3687,7 @@ verse	exodus 1:8	-	prose	1
 verse	exodus 1:8-14	-	prose	1
 verse	exodus 1:9-10	-	prose	1
 verse	exodus 2	-	prose	1
-verse	exodus 20	-	prose	1
+verse	exodus 20	-	prose	2
 verse	exodus 20:1-17	-	prose	1
 verse	exodus 20:11	-	prose	1
 verse	exodus 20:2	-	prose	1
@@ -3706,6 +3716,7 @@ verse	exodus 2:5-10	-	prose	1
 verse	exodus 31:1-5	-	prose	1
 verse	exodus 31:13-17	-	prose	2
 verse	exodus 31:16	-	prose	1
+verse	exodus 31:17	-	prose	1
 verse	exodus 32	-	prose	1
 verse	exodus 32:1-6	-	prose	2
 verse	exodus 32:26	-	prose	1
@@ -3787,6 +3798,7 @@ verse	galatians 1:15-16	-	prose	1
 verse	galatians 1:17-18	-	prose	1
 verse	galatians 1:19	-	prose	2
 verse	galatians 1:21	-	prose	1
+verse	galatians 2	-	prose	1
 verse	galatians 2:1-10	-	prose	1
 verse	galatians 2:1-3	-	prose	1
 verse	galatians 2:11-13	-	prose	1
@@ -3807,7 +3819,7 @@ verse	galatians 5:18	-	prose	1
 verse	galatians 5:19-23	-	prose	1
 verse	galatians 5:6	-	prose	1
 verse	galatians 6:11	-	prose	1
-verse	genesis 1	-	prose	10
+verse	genesis 1	-	prose	14
 verse	genesis 10	-	prose	7
 verse	genesis 10:10	-	prose	1
 verse	genesis 10:19	-	prose	1
@@ -3815,6 +3827,7 @@ verse	genesis 10:23	-	prose	1
 verse	genesis 10:25	-	prose	1
 verse	genesis 11	-	prose	3
 verse	genesis 11:1-9	-	prose	1
+verse	genesis 11:12	-	prose	1
 verse	genesis 11:27-12	-	prose	1
 verse	genesis 11:27-31	-	prose	1
 verse	genesis 11:28-31	-	prose	1
@@ -3866,8 +3879,9 @@ verse	genesis 19	-	prose	5
 verse	genesis 19:30-38	-	prose	1
 verse	genesis 19:37	-	prose	1
 verse	genesis 19:38	-	prose	1
-verse	genesis 1:1	-	prose	1
+verse	genesis 1:1	-	prose	3
 verse	genesis 1:1-2	-	prose	1
+verse	genesis 1:14-16	-	prose	1
 verse	genesis 1:2	-	prose	2
 verse	genesis 1:21	-	prose	1
 verse	genesis 1:26	-	prose	1
@@ -3875,6 +3889,7 @@ verse	genesis 1:26-27	-	prose	1
 verse	genesis 1:26-28	-	prose	1
 verse	genesis 1:27	-	prose	1
 verse	genesis 1:31	-	prose	1
+verse	genesis 1:5	-	prose	1
 verse	genesis 20	-	prose	2
 verse	genesis 21	-	prose	1
 verse	genesis 21:1-7	-	prose	1
@@ -3921,11 +3936,12 @@ verse	genesis 29:31-30	-	prose	1
 verse	genesis 29:31-35	-	prose	1
 verse	genesis 29:35	-	prose	1
 verse	genesis 29:9-12	-	prose	1
+verse	genesis 2:1-3	-	prose	1
 verse	genesis 2:10-14	-	prose	1
 verse	genesis 2:15	-	prose	1
 verse	genesis 2:16-17	-	prose	1
 verse	genesis 2:18	-	prose	1
-verse	genesis 2:19-20	-	prose	1
+verse	genesis 2:19-20	-	prose	2
 verse	genesis 2:2-3	-	prose	2
 verse	genesis 2:21-23	-	prose	1
 verse	genesis 2:24-25	-	prose	1
@@ -3996,6 +4012,7 @@ verse	genesis 41:42	-	prose	1
 verse	genesis 41:45	-	prose	1
 verse	genesis 41:46	-	prose	2
 verse	genesis 41:46-49	-	prose	1
+verse	genesis 41:57	-	prose	1
 verse	genesis 42	-	prose	2
 verse	genesis 43:8-10	-	prose	1
 verse	genesis 44:18-34	-	prose	1
@@ -4034,7 +4051,7 @@ verse	genesis 4:3-5	-	prose	1
 verse	genesis 4:3-7	-	prose	1
 verse	genesis 4:8-10	-	prose	1
 verse	genesis 4:8-12	-	prose	1
-verse	genesis 5	-	prose	11
+verse	genesis 5	-	prose	14
 verse	genesis 50:15-21	-	prose	1
 verse	genesis 50:20	-	prose	1
 verse	genesis 50:22-26	-	prose	1
@@ -4045,6 +4062,7 @@ verse	genesis 5:22	-	prose	1
 verse	genesis 5:24	-	prose	2
 verse	genesis 5:28	-	prose	1
 verse	genesis 5:28-29	-	prose	2
+verse	genesis 5:3	-	prose	1
 verse	genesis 5:3-5	-	prose	1
 verse	genesis 5:5	-	prose	1
 verse	genesis 6	-	prose	3
@@ -4053,6 +4071,7 @@ verse	genesis 6:1-8	-	prose	1
 verse	genesis 6:14-22	-	prose	1
 verse	genesis 6:3	-	prose	1
 verse	genesis 6:5-8	-	prose	1
+verse	genesis 7:19	-	prose	1
 verse	genesis 7:6	-	prose	1
 verse	genesis 7:6-24	-	prose	1
 verse	genesis 8:1-19	-	prose	1
@@ -4086,10 +4105,12 @@ verse	hebrews 11:5	-	prose	3
 verse	hebrews 11:8	-	prose	1
 verse	hebrews 12:16-17	-	prose	2
 verse	hebrews 13:12	-	prose	1
+verse	hebrews 1:1-2	-	prose	2
 verse	hebrews 1:14	-	prose	1
 verse	hebrews 1:5	-	prose	1
 verse	hebrews 3:7-19	-	prose	1
 verse	hebrews 4:15	-	prose	1
+verse	hebrews 4:3-10	-	prose	1
 verse	hebrews 4:9-10	-	prose	1
 verse	hebrews 5:6	-	prose	1
 verse	hebrews 7	-	prose	1
@@ -4101,10 +4122,11 @@ verse	hebrews 8:8-12	-	prose	1
 verse	hebrews 9:1-5	-	prose	1
 verse	hebrews 9:11	-	prose	1
 verse	hebrews 9:12	-	prose	1
-verse	hebrews 9:14	-	prose	1
+verse	hebrews 9:14	-	prose	2
 verse	hebrews 9:15	-	prose	1
 verse	hebrews 9:2-3	-	prose	1
 verse	hebrews 9:24	-	prose	1
+verse	hebrews 9:26	-	prose	1
 verse	hebrews 9:8	-	prose	1
 verse	hosea 10:15	-	prose	1
 verse	hosea 10:9	-	prose	1
@@ -4128,6 +4150,7 @@ verse	isaiah 42	-	prose	1
 verse	isaiah 44:28	-	prose	3
 verse	isaiah 44:6	-	prose	1
 verse	isaiah 45:1	-	prose	2
+verse	isaiah 45:18	-	prose	1
 verse	isaiah 45:23	-	prose	1
 verse	isaiah 45:5	-	prose	1
 verse	isaiah 46:10	-	prose	1
@@ -4153,6 +4176,7 @@ verse	isaiah 7:3	-	prose	1
 verse	isaiah 8:19	-	prose	1
 verse	isaiah 9:1	-	prose	1
 verse	isaiah 9:6	-	prose	1
+verse	james 1:5	-	prose	1
 verse	james 2:17	-	prose	1
 verse	james 2:19	-	prose	1
 verse	james 2:2	-	prose	1
@@ -4281,7 +4305,7 @@ verse	john 19:42	-	prose	1
 verse	john 19:5	-	prose	1
 verse	john 1:1	-	prose	8
 verse	john 1:1-11	-	prose	1
-verse	john 1:14	-	prose	2
+verse	john 1:14	-	prose	4
 verse	john 1:28	-	prose	1
 verse	john 1:29	-	prose	1
 verse	john 1:35-40	-	prose	1
@@ -4603,6 +4627,7 @@ verse	luke 3:2	-	prose	1
 verse	luke 3:23	-	prose	2
 verse	luke 3:23-24	-	prose	1
 verse	luke 3:23-38	-	prose	1
+verse	luke 3:36	-	prose	1
 verse	luke 3:38	-	prose	2
 verse	luke 4	-	prose	1
 verse	luke 4:1-13	-	prose	1
@@ -4641,7 +4666,7 @@ verse	mark 1	-	prose	2
 verse	mark 10:35-41	-	prose	1
 verse	mark 10:45	-	prose	2
 verse	mark 10:46-52	-	prose	1
-verse	mark 10:6	-	prose	1
+verse	mark 10:6	-	prose	2
 verse	mark 11	-	prose	1
 verse	mark 11:1-3	-	prose	1
 verse	mark 12:13	-	prose	1
@@ -4722,7 +4747,7 @@ verse	mark 8:29	-	prose	1
 verse	mark 8:31	-	prose	5
 verse	mark 9:2	-	prose	1
 verse	mark 9:43-48	-	prose	1
-verse	matthew 1	-	prose	2
+verse	matthew 1	-	prose	1
 verse	matthew 10:1	-	prose	1
 verse	matthew 10:28	-	prose	2
 verse	matthew 10:3	-	prose	4
@@ -4757,6 +4782,7 @@ verse	matthew 16:1-6	-	prose	1
 verse	matthew 16:13-19	-	prose	1
 verse	matthew 16:13-20	-	prose	1
 verse	matthew 16:16	-	prose	1
+verse	matthew 16:18	-	prose	1
 verse	matthew 16:21	-	prose	2
 verse	matthew 17:1-8	-	prose	1
 verse	matthew 18:10	-	prose	1
@@ -4780,6 +4806,7 @@ verse	matthew 1:3-4	-	prose	1
 verse	matthew 1:4	-	prose	1
 verse	matthew 1:5	-	prose	5
 verse	matthew 1:5-6	-	prose	2
+verse	matthew 1:8	-	prose	1
 verse	matthew 2	-	prose	4
 verse	matthew 20:20-24	-	prose	1
 verse	matthew 21	-	prose	1
@@ -5053,6 +5080,7 @@ verse	romans 16:7	-	prose	1
 verse	romans 1:16	-	prose	3
 verse	romans 1:17	-	prose	2
 verse	romans 1:19	-	prose	1
+verse	romans 1:20	-	prose	1
 verse	romans 1:21	-	prose	1
 verse	romans 1:3	-	prose	1
 verse	romans 1:4	-	prose	1
@@ -5061,13 +5089,14 @@ verse	romans 3:20	-	prose	1
 verse	romans 3:28	-	prose	1
 verse	romans 4:19-21	-	prose	1
 verse	romans 4:3	-	prose	1
-verse	romans 5:12	-	prose	3
+verse	romans 5:12	-	prose	4
 verse	romans 5:12-19	-	prose	2
 verse	romans 5:8	-	prose	1
 verse	romans 6:23	-	prose	1
 verse	romans 6:4	-	prose	1
 verse	romans 8:14	-	prose	1
 verse	romans 8:15	-	prose	1
+verse	romans 8:20-21	-	prose	1
 verse	romans 9	-	prose	3
 verse	ruth 1:1	-	prose	1
 verse	ruth 1:1-5	-	prose	2
@@ -5116,4 +5145,5 @@ verse	zechariah 7:1-3	-	prose	1
 verse	zechariah 7:9-10	-	prose	1
 verse	zechariah 8:16-17	-	prose	1
 verse	zechariah 8:19-23	-	prose	1
+verse	zechariah 9	-	prose	1
 verse	zephaniah 2:4-7	-	prose	1

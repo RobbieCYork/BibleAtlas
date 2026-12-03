@@ -1,0 +1,178 @@
+/* ArticleBodyGate.tsx — what sits where an article body would be when it is not readable yet. Tokens
+ * only (index.css), so every theme and skin restyles it with no rule of its own. Phone first. */
+
+.article-body-lines {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.article-body-line {
+  display: block;
+  height: 10px;
+  border-radius: 5px;
+  background: var(--border);
+}
+
+.article-body-skeleton {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+  margin-top: 18px;
+  opacity: 0.7;
+}
+
+.article-body-skeleton .article-body-line {
+  animation: article-body-pulse 1.4s ease-in-out infinite;
+}
+
+@keyframes article-body-pulse {
+  50% {
+    opacity: 0.45;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .article-body-skeleton .article-body-line {
+    animation: none;
+  }
+}
+
+.article-body-message,
+.article-body-offline-note {
+  margin-top: 16px;
+  color: var(--text-muted);
+  font-size: calc(14px * var(--tsz, 1));
+}
+
+.article-body-offline-note {
+  margin: 12px 0 0;
+  font-style: italic;
+}
+
+.article-body-retry,
+.article-locked-join {
+  min-height: 44px;
+  padding: 0 18px;
+  border-radius: 8px;
+  border: 1px solid var(--accent);
+  background: var(--accent);
+  color: var(--accent-contrast);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.article-body-retry {
+  background: transparent;
+  color: var(--accent);
+}
+
+.article-locked {
+  position: relative;
+  margin-top: 18px;
+  max-width: 100%;
+}
+
+/* Shapes of the sections a member would see, faded out downward. Drawn bars, no words behind them. */
+.article-locked-shapes {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  opacity: 0.55;
+  -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 30%, transparent 95%);
+  mask-image: linear-gradient(to bottom, #000 0%, #000 30%, transparent 95%);
+  filter: blur(1.5px);
+  user-select: none;
+  pointer-events: none;
+}
+
+.article-locked-shape-title {
+  display: block;
+  margin-bottom: 8px;
+  font-family: var(--display);
+  font-size: calc(17px * var(--tsz, 1));
+  font-weight: 600;
+  color: var(--text-h);
+}
+
+.article-locked-card {
+  position: relative;
+  margin: -96px auto 8px;
+  padding: 20px 18px 18px;
+  max-width: 420px;
+  box-sizing: border-box;
+  border: 1px solid var(--border-strong);
+  border-radius: 12px;
+  background: var(--panel-bg);
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.18);
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.article-locked-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--accent-bg);
+  color: var(--accent);
+}
+
+.article-locked-card h4 {
+  margin: 10px 0 6px;
+  font-family: var(--display);
+  font-size: calc(20px * var(--tsz, 1));
+  color: var(--text-h);
+}
+
+.article-locked-card p {
+  margin: 0 0 14px;
+  color: var(--text);
+  font-size: calc(15px * var(--tsz, 1));
+  line-height: 1.45;
+}
+
+.article-locked-join {
+  width: 100%;
+  max-width: 280px;
+}
+
+.article-locked-card .article-locked-soon {
+  margin: 0;
+  color: var(--text-h);
+  font-weight: 600;
+}
+
+.article-locked-card .article-locked-preview-note {
+  margin: 12px 0 0;
+  font-size: calc(12px * var(--tsz, 1));
+  color: var(--text-muted);
+}
+
+/* The locked Games screen (GameView). */
+.games-locked {
+  padding: 12px 16px 24px;
+  box-sizing: border-box;
+  max-width: 640px;
+  margin: 0 auto;
+  width: 100%;
+}
+
+.games-locked-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.games-locked-head h2 {
+  margin: 0;
+  font-family: var(--display);
+  color: var(--text-h);
+}
+
+.games-locked .article-body-skeleton {
+  min-height: 120px;
+}

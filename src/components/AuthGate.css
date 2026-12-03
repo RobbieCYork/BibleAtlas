@@ -17,6 +17,14 @@
   background: #14110e;
 }
 
+/* The text-size root. App.css lists .auth-gate among its scaled roots too, but on the signed-out
+ * landing App.css is not loaded at all (main.tsx renders this gate without the app bundle), so the
+ * gate carries its own copy. Identical declarations: where both load, nothing changes. */
+.auth-gate {
+  --tsz: var(--text-scale, 1);
+  font-size: calc(1em * var(--text-scale, 1));
+}
+
 .auth-gate-backdrop {
   position: fixed;
   inset: 0;
@@ -59,10 +67,10 @@
      left a tall band of empty photo above the logo — 288px of it on a 375x812 phone, with the
      card's last row a hair off the bottom edge. Centring lifts the card without touching the
      desktop block at the end of this file, which already centred. */
-  justify-content: center;
-  gap: 28px;
+  justify-content: flex-start;
+  gap: 56px;
   width: 100%;
-  max-width: 460px;
+  max-width: 1120px;
   margin: 0 auto;
   /* Raw env(): the notch and home-indicator clearances are physical device distances and the
      text-size setting must not stretch or shrink them. These used to be divided by --text-scale
@@ -82,39 +90,50 @@
   gap: 14px;
 }
 
-.auth-gate-brand {
+/* Top bar: logo and name. */
+.auth-gate-topbar {
+  width: 100%;
   display: flex;
   align-items: center;
+  justify-content: space-between;
   gap: 12px;
+  margin-bottom: -20px;
+}
+
+.auth-gate-topbar-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-family: var(--display);
+  font-size: calc(22px * var(--tsz, 1));
+  font-weight: 600;
+  color: #f7f1e3;
+  white-space: nowrap;
 }
 
 .auth-gate-logo {
-  width: 40px;
-  height: 40px;
+  width: 32px;
+  height: 32px;
   flex-shrink: 0;
 }
 
-.auth-gate-brand-text {
-  text-align: left;
-}
-
-.auth-gate-brand-text h1 {
+/* The headline is the page's h1 and its largest text, so it is what a phone paints first. */
+.auth-gate-intro h1 {
   margin: 0;
+  max-width: 22ch;
   font-family: var(--display);
-  font-size: calc(30px * var(--tsz, 1));
+  font-size: calc(clamp(32px, 8.6vw, 56px) * var(--tsz, 1));
+  line-height: 1.12;
   font-weight: 600;
   color: #f7f1e3;
-  letter-spacing: 0.01em;
+  letter-spacing: 0.005em;
 }
 
-.auth-gate-tagline {
-  margin: 2px 0 0;
+.auth-gate-trust {
+  margin: 0;
   font-family: var(--sans);
-  font-size: calc(12px * var(--tsz, 1));
-  font-weight: 600;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: #e5b355;
+  font-size: calc(13px * var(--tsz, 1));
+  color: rgba(242, 234, 217, 0.82);
 }
 
 .auth-gate-pitch {
@@ -124,6 +143,15 @@
   font-size: calc(16px * var(--tsz, 1));
   line-height: 1.5;
   color: #f2ead9;
+}
+
+.auth-gate-free {
+  margin: 8px 0 0;
+  font-family: var(--sans);
+  font-size: calc(15px * var(--tsz, 1));
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: #e5b355;
 }
 
 .auth-gate-card {
@@ -173,9 +201,10 @@
   color: #6e5f48;
 }
 
-.auth-gate-mode-toggle button.active {
+.auth-gate-mode-toggle button.active,
+:root[data-theme="light"] .auth-gate-mode-toggle button.active {
   background: #e5b355;
-  color: #17120e;
+  color: #17120e; /* 9.5:1 on the gold; the light-theme button colour above used to win here (3.2:1) */
 }
 
 .auth-gate-free {
@@ -218,7 +247,8 @@
   background: rgba(0, 0, 0, 0.25);
   color: #f7f1e3;
   font-family: var(--sans);
-  font-size: calc(15px * var(--tsz, 1));
+  /* 16px floor: iOS Safari zooms the page on focusing a field smaller than that, now that pinch-zoom is on. */
+  font-size: max(16px, calc(15px * var(--tsz, 1)));
 }
 
 .auth-gate-form input::placeholder {
@@ -236,8 +266,23 @@
 }
 
 .auth-gate-form input:focus {
-  outline: none;
   border-color: #e5b355;
+}
+
+/* WCAG 2.4.7: a visible focus indicator on every text field, in every skin (the gate does not take a
+   skin's colours, only light/dark). A 2px outline plus a halo; the light card gets a darker gold so the
+   ring stays 3:1 against the pale field. */
+.auth-gate-form input:focus-visible,
+.auth-gate-form input:focus {
+  outline: 2px solid #e5b355;
+  outline-offset: 2px;
+  box-shadow: 0 0 0 4px rgba(229, 179, 85, 0.25);
+}
+:root[data-theme="light"] .auth-gate-form input:focus-visible,
+:root[data-theme="light"] .auth-gate-form input:focus {
+  outline-color: #8a5e12;
+  border-color: #8a5e12;
+  box-shadow: 0 0 0 4px rgba(138, 94, 18, 0.18);
 }
 
 .auth-gate-password-field {
@@ -425,7 +470,10 @@
 .auth-gate-check-email strong {
   color: #e5b355;
   font-weight: 700;
-  word-break: break-all;
+  /* Whole address on its own line; only if it is wider than the card does it break at all. */
+  display: inline-block;
+  max-width: 100%;
+  overflow-wrap: anywhere;
 }
 
 :root[data-theme="light"] .auth-gate-check-email strong {
@@ -524,31 +572,347 @@
  * card; this takes the remaining slack out of the gaps so the branding and the card read as one
  * block instead of two. Deliberately scoped under 640px — the desktop rhythm is unchanged, and
  * nothing here shortens the tagline or the pitch, which stay exactly as written. */
+/* ── LANDING PAGE ──────────────────────────────────────────────────────────────────────────────
+ * Hero (intro + the login card), a feature showcase, then the footer. The card stays in normal
+ * flow with fixed content, so nothing that loads later (the lazy screenshots are all below it)
+ * can move it. */
+.auth-gate-hero {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 28px;
+}
+
+.auth-gate-hero .auth-gate-card {
+  max-width: 460px;
+  scroll-margin-top: 16px;
+}
+
+.auth-gate-cta {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 6px;
+}
+
+.auth-gate-cta button {
+  min-height: 46px;
+  padding: 0 24px;
+  border-radius: 10px;
+  font-family: var(--sans);
+  font-size: calc(15px * var(--tsz, 1));
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.auth-gate-cta-primary {
+  border: 1px solid #e5b355;
+  background: #e5b355;
+  color: #17120e;
+}
+
+.auth-gate-cta-primary:hover {
+  background: #f7d590;
+}
+
+.auth-gate-showcase {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 32px;
+  font-family: var(--sans);
+  color: #f2ead9;
+}
+
+.auth-gate-showcase h2 {
+  margin: 0;
+  max-width: 20ch;
+  font-family: var(--display);
+  font-size: calc(clamp(30px, 7vw, 48px) * var(--tsz, 1));
+  line-height: 1.1;
+  font-weight: 600;
+  color: #f7f1e3;
+}
+
+.auth-gate-shots {
+  width: 100%;
+  margin: 0;
+}
+
+.auth-gate-browser {
+  width: 100%;
+  overflow: hidden;
+  border: 1px solid rgba(229, 179, 85, 0.3);
+  border-radius: 12px;
+  background: #1c1813;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.5);
+}
+
+.auth-gate-browser img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.auth-gate-browser-bar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 9px 12px;
+  background: #2a241c;
+  font-size: 11px;
+  color: #a3927a;
+}
+
+.auth-gate-browser-bar i {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #4a4034;
+}
+
+.auth-gate-browser-bar span {
+  margin-left: 8px;
+}
+
+.auth-gate-features {
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 14px;
+  text-align: left;
+}
+
+.auth-gate-features li {
+  padding: 18px;
+  border: 1px solid rgba(229, 179, 85, 0.22);
+  border-radius: 14px;
+  background: rgba(30, 26, 21, 0.7);
+}
+
+.auth-gate-features svg {
+  width: 28px;
+  height: 28px;
+  color: #e5b355;
+}
+
+.auth-gate-features h3,
+.auth-gate-split h3 {
+  margin: 10px 0 4px;
+  font-size: calc(17px * var(--tsz, 1));
+  font-weight: 700;
+  color: #f7f1e3;
+}
+
+.auth-gate-features p,
+.auth-gate-split p {
+  margin: 0;
+  font-size: calc(14.5px * var(--tsz, 1));
+  line-height: 1.5;
+}
+
+.auth-gate-split {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 24px;
+  align-items: center;
+  text-align: left;
+}
+
+.auth-gate-split h3 {
+  margin-top: 0;
+  font-family: var(--display);
+  font-size: calc(30px * var(--tsz, 1));
+  font-weight: 600;
+}
+
+.auth-gate-closing {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+
+/* How it works: three numbered steps. */
+.auth-gate-steps {
+  width: 100%;
+  margin: -8px 0 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 14px;
+  text-align: left;
+}
+
+.auth-gate-steps li,
+.auth-gate-audience li {
+  padding: 18px;
+  border: 1px solid rgba(229, 179, 85, 0.22);
+  border-radius: 14px;
+  background: rgba(30, 26, 21, 0.7);
+}
+
+.auth-gate-step-num {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: #e5b355;
+  color: #17120e;
+  font-weight: 700;
+  font-size: calc(15px * var(--tsz, 1));
+}
+
+.auth-gate-steps h3,
+.auth-gate-audience h3 {
+  margin: 10px 0 4px;
+  font-size: calc(17px * var(--tsz, 1));
+  font-weight: 700;
+  color: #f7f1e3;
+}
+
+.auth-gate-steps p,
+.auth-gate-audience p,
+.auth-gate-stand p,
+.auth-gate-faq p {
+  margin: 0;
+  font-size: calc(14.5px * var(--tsz, 1));
+  line-height: 1.5;
+}
+
+.auth-gate-also {
+  margin: -16px 0 0;
+  max-width: 60ch;
+  font-size: calc(14.5px * var(--tsz, 1));
+  line-height: 1.5;
+}
+
+.auth-gate-also strong {
+  color: #e5b355;
+}
+
+.auth-gate-audience,
+.auth-gate-stand,
+.auth-gate-faq {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 18px;
+}
+
+.auth-gate-audience ul {
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 14px;
+  text-align: left;
+}
+
+.auth-gate-stand {
+  max-width: 62ch;
+}
+
+.auth-gate-stand a,
+.auth-gate-faq a {
+  color: #e5b355;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.auth-gate-faq {
+  max-width: 720px;
+  gap: 10px;
+  text-align: left;
+}
+
+.auth-gate-faq h2 {
+  margin-bottom: 8px;
+}
+
+.auth-gate-faq details {
+  width: 100%;
+  box-sizing: border-box;
+  border: 1px solid rgba(229, 179, 85, 0.22);
+  border-radius: 12px;
+  background: rgba(30, 26, 21, 0.7);
+  padding: 0 16px;
+}
+
+.auth-gate-faq summary {
+  padding: 14px 0;
+  font-size: calc(15.5px * var(--tsz, 1));
+  font-weight: 700;
+  color: #f7f1e3;
+  cursor: pointer;
+}
+
+.auth-gate-faq details p {
+  padding: 0 0 14px;
+}
+
+.auth-gate-closing-note {
+  margin: 4px 0 0;
+  font-size: calc(14px * var(--tsz, 1));
+  font-weight: 600;
+  color: #e5b355;
+}
+
+.auth-gate-footer {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  padding-top: 24px;
+  border-top: 1px solid rgba(229, 179, 85, 0.2);
+}
+
+.auth-gate-footer p {
+  margin: 0;
+}
+
 @media (max-width: 639px) {
   .auth-gate-content {
-    gap: 20px;
+    gap: 40px;
     padding-top: calc(20px + env(safe-area-inset-top, 0px));
   }
 
   .auth-gate-intro {
     gap: 10px;
   }
+
+  .auth-gate-topbar {
+    margin-bottom: -28px;
+  }
 }
 
 @media (min-width: 640px) {
-  /* `justify-content: center` and the intro's `margin-top: 0` used to live here; both are now the
-     base behaviour, so this block is only the desktop's looser spacing. */
-  .auth-gate-content {
-    gap: 36px;
-  }
-
   .auth-gate-card {
     padding: 26px 28px;
   }
 
-  /* Same footnote relationship against the desktop's looser 36px gap. */
-  .auth-gate-social {
-    margin-top: -16px;
+  .auth-gate-features {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .auth-gate-split {
+    grid-template-columns: 1fr 1.6fr;
+    gap: 40px;
   }
 }
 
@@ -557,3 +921,156 @@
 .auth-gate .auth-terms-check a { color: #e5b355; }
 :root[data-theme="light"] .auth-gate .auth-terms-check { color: #6e5f48; }
 :root[data-theme="light"] .auth-gate .auth-terms-check a { color: #8a5e12; }
+@media (min-width: 900px) {
+  .auth-gate-content {
+    gap: 88px;
+    padding-top: calc(32px + env(safe-area-inset-top, 0px));
+    padding-left: 32px;
+    padding-right: 32px;
+  }
+
+  /* Intro on the left, card on the right: the card is on screen at once, as it always was. */
+  .auth-gate-hero {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: 56px;
+    /* No fixed min-height: the hero is as tall as the card, so "How it works" peeks above the fold
+       on laptop screens. The negative margins pull it up under the logo and the next section up
+       under the card; the other sections keep the full column gap. */
+    margin-top: -24px;
+    margin-bottom: -48px;
+  }
+
+  .auth-gate-intro {
+    flex: 1;
+    align-items: flex-start;
+    text-align: left;
+  }
+
+  .auth-gate-cta {
+    justify-content: flex-start;
+  }
+
+  .auth-gate-hero .auth-gate-card {
+    flex: 0 0 420px;
+    width: 420px;
+  }
+
+  .auth-gate-features {
+    grid-template-columns: repeat(4, 1fr);
+  }
+
+  .auth-gate-steps,
+  .auth-gate-audience ul {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+.auth-gate-footer .auth-gate-contact {
+  font-family: var(--sans);
+  font-size: calc(13px * var(--tsz, 1));
+  line-height: 1.6;
+  color: rgba(242, 234, 217, 0.78);
+  text-align: center;
+}
+
+.auth-gate-footer .auth-gate-contact a {
+  color: #e5b355;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.auth-gate-footer .auth-gate-social {
+  margin-top: 0;
+}
+
+:root[data-theme="light"] .auth-gate-forgot-link,
+:root[data-theme="light"] .auth-gate-back,
+:root[data-theme="light"] .auth-gate-free-card {
+  color: #8a5e12;
+}
+
+.auth-gate-church-note {
+  margin: -2px 0 0;
+  font-family: var(--sans);
+  font-size: calc(12px * var(--tsz, 1));
+  line-height: 1.4;
+  color: #d6c7a8;
+}
+
+:root[data-theme="light"] .auth-gate-church-note {
+  color: #6e5f48;
+}
+
+/* "Signing up is free." inside the card: the dark-theme gold is under 2:1 on the light card. */
+:root[data-theme="light"] .auth-gate-card .auth-gate-free {
+  color: #8a5e12;
+}
+
+/* Code-entry screen shown after sign-up (and for an unconfirmed Log In). */
+.auth-gate-code-form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 12px 0;
+}
+.auth-gate-code-input {
+  width: 100%;
+  box-sizing: border-box;
+  text-align: center;
+  font-size: 1.75rem;
+  letter-spacing: 0.4em;
+  font-variant-numeric: tabular-nums;
+  padding: 12px 8px;
+}
+.auth-gate-check-email .auth-gate-resend-link {
+  align-self: center;
+  margin-bottom: 4px;
+}
+.auth-gate-check-email .auth-gate-resend-link {
+  color: #8a5a00;
+}
+
+/* "Continue with Google" — Google's branding: white button, #747775 border, #1f1f1f 14px medium text,
+   the four-colour G on the left. Same look on every theme (the light variant is allowed on dark). */
+.auth-gate-google {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 44px;
+  padding: 0 12px;
+  background: #ffffff;
+  color: #1f1f1f;
+  border: 1px solid #747775;
+  border-radius: 4px;
+  font-family: Roboto, var(--sans), Arial, sans-serif;
+  font-size: 14px;
+  font-weight: 500;
+  letter-spacing: 0.25px;
+  cursor: pointer;
+}
+.auth-gate-google:hover:not(:disabled) { background: #f2f2f2; }
+.auth-gate-google:disabled { opacity: 0.6; cursor: default; }
+.auth-gate-google-g { flex: none; display: block; }
+
+.auth-gate-or {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 12px 0;
+  font-family: var(--sans);
+  font-size: calc(12.5px * var(--tsz, 1));
+  color: #d6c7a8;
+}
+.auth-gate-or::before,
+.auth-gate-or::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: currentColor;
+  opacity: 0.35;
+}
+:root[data-theme="light"] .auth-gate-or { color: #6e5f48; }

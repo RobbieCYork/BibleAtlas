@@ -17,8 +17,9 @@
    *     to standalone, and why it is `svh` and not `lvh`/`vh`/`%` that is safe unconditionally.
    *     When the toolbar collapses, --app-height (dvh, tracked live) grows past this and `height`
    *     wins, so db2f52d's toolbar tracking is untouched.
-   *   • In an installed standalone app there is no retractable UI at all, so svh, lvh and dvh are
-   *     all the same number: the whole screen. The floor is therefore exactly the full window.
+   *   • In an installed standalone app there is no retractable UI at all, so this floor can never
+   *     be too tall. It is not always the whole screen: the iPhone home-screen app can report svh
+   *     short by the top safe-area inset, which index.css corrects at the root element.
    *
    * And it is inert against the keyboard: index.html declares interactive-widget=resizes-visual, so
    * the on-screen keyboard resizes only the VISUAL viewport, never the layout viewport that svh is
@@ -181,6 +182,54 @@
 .app-header .header-social .social-links-item:hover,
 .app-header .header-social .social-links-item:focus-visible {
   color: var(--text);
+}
+
+/* The Report a Problem flag (HeaderReportButton), between the social marks and the avatar. It also
+ * wears .social-links-item (opacity, radius, focus ring); these rules repeat the header marks' size
+ * and colour and reset the native button chrome. `margin-left:auto` is for the phone, where there is
+ * no social row ahead of it. Beside the marks it closes the 24px header gap to the 2px they keep
+ * between themselves, and the avatar keeps the 12px it had from the marks. */
+.app-header .header-report {
+  flex-shrink: 0;
+  margin-left: auto;
+  border: none;
+  background: none;
+  cursor: pointer;
+  color: var(--text-muted);
+  font-size: calc(16px * var(--tsz, 1));
+  padding: 6px;
+}
+
+.app-header .header-report:hover,
+.app-header .header-report:focus-visible {
+  color: var(--text);
+}
+
+.app-header .header-social + .header-report {
+  margin-left: -22px;
+}
+
+.app-header .header-report + .auth-button {
+  margin-left: -12px;
+}
+
+@media (max-width: 768px) {
+  /* 10px header gap here: pull the flag toward the avatar so it costs the search field less. */
+  .app-header .header-report + .auth-button {
+    margin-left: -4px;
+  }
+}
+
+/* Under 375px the flag cuts off the search placeholder ("Search anything..."), so it goes; the
+ * account menu still has Report a Problem or Suggest a Feature. The avatar takes back its own push-right. */
+@media (max-width: 374px) {
+  .app-header .header-report {
+    display: none;
+  }
+
+  .app-header .header-report + .auth-button {
+    margin-left: auto;
+  }
 }
 
 /* The mobile copy, in the account dropdown (see AuthButton). Two selector classes deep so it beats
@@ -448,7 +497,7 @@ body.resizing-panels {
 .search-result-category {
   font-size: calc(12px * var(--tsz, 1));
   color: var(--text-muted);
-  text-transform: capitalize;
+  /* Sentence case: the first letter is raised in the component, never every word. */
 }
 
 /* People results (My Profile mode's header search) carry an avatar ahead of the name rather than a
@@ -686,6 +735,15 @@ body.resizing-panels {
 }
 
 /* --- Layer controls --- */
+
+/* Map credits stay clear of the Options card at the bottom-left of the map: on a wide map the credit
+   strip wraps to a second line rather than running left underneath it (a phone lifts it instead, see
+   the max-width: 768px block below). */
+@media (min-width: 769px) {
+  .map-container .maplibregl-ctrl-bottom-right {
+    max-width: calc(100% - 230px);
+  }
+}
 
 .layer-controls {
   position: absolute;
@@ -1121,7 +1179,6 @@ body.resizing-panels {
 .articles-result-sublabel {
   font-size: calc(12px * var(--tsz, 1));
   color: var(--text-muted);
-  text-transform: capitalize;
 }
 
 /* Details articles use the shared .back-btn (BackButton.tsx) instead of a bespoke style — it sits
@@ -1317,6 +1374,20 @@ body.resizing-panels {
   margin-top: 0;
 }
 
+/* The note under a young-earth date (YoungEarthDateNote.tsx). */
+.young-earth-date-note {
+  margin: 4px 0 10px;
+  padding: 8px 10px;
+  border-left: 3px solid var(--accent);
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--accent) 8%, transparent);
+  font-size: 0.85rem;
+  line-height: 1.45;
+}
+.young-earth-date-note .verse-location-link {
+  text-align: left;
+}
+
 .pronunciation {
   font-style: italic;
 }
@@ -1355,18 +1426,9 @@ body.resizing-panels {
 }
 
 .history-section {
-  margin-top: 20px;
   display: flex;
   flex-direction: column;
-  gap: 14px;
-}
-
-.history-field h4 {
-  font-size: calc(12px * var(--tsz, 1));
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  color: var(--text-muted);
-  margin-bottom: 4px;
+  gap: 18px;
 }
 
 .history-field p,
@@ -1399,7 +1461,8 @@ body.resizing-panels {
   padding-top: 16px;
 }
 
-.verse-list h4 {
+.verse-list h4,
+section.article-main-section > h4 {
   font-size: calc(12px * var(--tsz, 1));
   text-transform: uppercase;
   letter-spacing: 0.04em;
@@ -1458,6 +1521,50 @@ body.resizing-panels {
   color: var(--text-muted);
 }
 
+/* --- Snapshot and Dig Deeper (ArticleSections.tsx) ---
+ * Two main sections, ruled off and headed exactly like Bible References. What is written inside Dig
+ * Deeper is headed by h5, drawn in sentence case and body size so it reads as part of that section
+ * and not as another one. `section.` in these selectors outranks the book introduction's own h4/h5. */
+.article-main-section {
+  margin-top: 22px;
+  border-top: 1px solid var(--border);
+  padding-top: 16px;
+}
+
+section.article-main-section > h4 {
+  text-align: start;
+}
+
+.article-snapshot .person-summary {
+  margin-top: 0;
+}
+
+section.article-dig-deeper h5 {
+  font-family: var(--sans);
+  font-size: calc(14px * var(--tsz, 1));
+  font-weight: 600;
+  line-height: 1.35;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--text-h);
+  margin: 0 0 4px;
+}
+
+/* A little air under the section heading, so it reads as the title of everything below and not as a
+ * label on the first subsection. */
+section.article-dig-deeper > h4 + * {
+  margin-top: 4px;
+}
+
+/* A book introduction's subsections have no wrapper to space them. */
+section.article-dig-deeper > h5 {
+  margin-top: 18px;
+}
+
+section.article-dig-deeper > h4 + h5 {
+  margin-top: 4px;
+}
+
 /* --- Reflection prompt (journaling) --- */
 
 .reflection-prompt {
@@ -1502,18 +1609,9 @@ body.resizing-panels {
 
 /* --- Archaeology section --- */
 
-.archaeology-section {
-  margin-top: 20px;
-  border-top: 1px solid var(--border);
-  padding-top: 16px;
-}
-
-.archaeology-section h4 {
-  font-size: calc(12px * var(--tsz, 1));
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  color: var(--text-muted);
-  margin-bottom: 8px;
+/* A subsection of Dig Deeper: below the history fields on a place, alone in it on a site. */
+.history-section + .archaeology-section {
+  margin-top: 18px;
 }
 
 .archaeology-note {
@@ -1717,6 +1815,46 @@ body.resizing-panels {
 .artifact-warning-tag {
   color: var(--danger);
   border-color: var(--danger);
+}
+
+/* Religions and Denominations. The classification notice sits above the facts block because Robbie
+ * asked (2026-09-09) that a reader meet the disclaimer where they meet the filing. Sunken card, same
+ * as the facts block, with the accent rule on the left so it reads as a note rather than a warning:
+ * it explains a judgement, it does not flag a danger. */
+.belief-classification {
+  margin-top: 14px;
+  padding: 10px 13px;
+  background: var(--surface-sunken);
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--accent);
+  border-radius: 8px;
+  font-size: calc(13px * var(--tsz, 1));
+  line-height: 1.5;
+  color: var(--text);
+}
+
+.belief-fact-note {
+  color: var(--text-muted);
+  font-size: calc(12px * var(--tsz, 1));
+}
+
+.belief-fact-note a {
+  color: var(--accent);
+}
+
+.belief-related-link {
+  background: none;
+  border: none;
+  padding: 0;
+  font: inherit;
+  font-size: calc(12px * var(--tsz, 1));
+  color: var(--accent);
+  cursor: pointer;
+  text-align: left;
+}
+
+.belief-related-link:hover {
+  text-decoration: underline;
 }
 
 /* Shared by "See X on the map" and "View the manuscript itself": one is a button and one is an
@@ -2052,13 +2190,6 @@ body.resizing-panels {
   border-bottom: 1px solid var(--border);
 }
 
-/* A description that belongs to the control right under it: no rule between the two. */
-.auth-benefits-inline {
-  margin-bottom: 0;
-  padding-bottom: 0;
-  border-bottom: none;
-}
-
 .auth-settings-section {
   display: flex;
   align-items: center;
@@ -2326,29 +2457,6 @@ body.resizing-panels {
   color: var(--text-muted);
   min-width: 32px;
   text-align: center;
-}
-
-.auth-appearance-toggle {
-  display: flex;
-  gap: 6px;
-}
-
-.auth-appearance-toggle button {
-  flex: 1;
-  border: 1px solid var(--border);
-  background: transparent;
-  color: var(--text);
-  border-radius: 6px;
-  padding: 6px 10px;
-  font-size: calc(12px * var(--tsz, 1));
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.auth-appearance-toggle button.active {
-  background: var(--accent);
-  border-color: var(--accent);
-  color: var(--accent-contrast);
 }
 
 .auth-settings-divider {
@@ -2827,7 +2935,7 @@ a.profile-links-url {
   font-size: calc(14px * var(--tsz, 1));
   font-weight: 600;
   color: var(--text-h);
-  word-break: break-all;
+  overflow-wrap: anywhere;
   margin-bottom: 4px;
 }
 
@@ -3058,7 +3166,8 @@ a.profile-links-url {
 .walk-panel,
 .display-name-gate-overlay,
 .auth-admin-sheet,
-.report-sheet {
+.report-sheet,
+.welcome-tour-card {
   --tsz: var(--text-scale, 1);
   font-size: calc(1em * var(--text-scale, 1));
 }
@@ -3176,34 +3285,20 @@ a.profile-links-url {
   transform: translateY(-50%);
 }
 
-/* IT WRAPS, IT DOES NOT TRUNCATE. This used to be nowrap + ellipsis, which was safe while the
-   chapter heading had a whole row to itself: 338px at 375px, minus two arrows, left 246px for a
-   name that never needed more than 203. Sharing the row with the translation chip and Listen leaves
-   it 149, and nine of the sixty-six books want more than that — "1 Corinthians 13" and "Song of
-   Solomon 8" among them. Truncating the one thing on this row that says WHICH CHAPTER YOU ARE
-   READING is not a trade worth making for a line of chrome, and this repo has shipped exactly that
-   bug once already (see .bible-listen-chip's note about "World English Bible (WEB").
-
-   So the long names take a second line, and the row grows by that line and only for those books.
-   Fifty-seven of sixty-six stay on one line and keep the whole 39px this change is worth.
-
-   `overflow-wrap: break-word` is the backstop under the backstop: at a raised text size the column
-   can get narrow enough that a single word ("Deuteronomy") does not fit any line, and a broken word
-   is still readable where a clipped one is a bug. `overflow: hidden` stays so nothing can spill out
-   of the chip's rounded edge. */
+/* ONE LINE, NEVER AN ELLIPSIS, ALWAYS THE CHAPTER NUMBER. This used to wrap to two lines and clamp,
+   which on a bold skin at 390px turned "2 Thessalonians 3" into "2 / Thessal..." with the chapter
+   gone. Now the label is a single nowrap line and <FitLabel> measures it: when the full name is
+   clipped it sets data-compact and the SBL abbreviation ("2 Thess 3") shows instead. The full name
+   stays in the button's aria-label and title, and in the book chooser. */
 .bible-passage-title-btn > .bible-passage-title-label {
-  /* Two lines, then an ellipsis — measured on both sides. Wrapping without a cap is how the reader
-     ended up WORSE than before at the largest text sizes: at 1.8 on a 375px phone the chapter chip
-     is 88px wide, "1 Corinthians 13" took four lines in it, and the row it was supposed to shrink
-     grew past the two rows it replaced. Two lines covers every book at every size a phone can
-     actually give this row; the third line was never buying legibility, only height. */
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  line-clamp: 2;
+  display: block;
+  min-width: 0;
+  white-space: nowrap;
   overflow: hidden;
-  overflow-wrap: break-word;
 }
+.bible-passage-title-label .bible-ref-abbr { display: none; }
+.bible-passage-title-label[data-compact] .bible-ref-full { display: none; }
+.bible-passage-title-label[data-compact] .bible-ref-abbr { display: inline; }
 
 /* Read state: the chip widens just enough for a check and takes a slightly firmer well. No height. */
 .bible-passage-title-btn.is-read {
@@ -3726,128 +3821,6 @@ a.profile-links-url {
   line-height: 1.4;
 }
 
-/* --- The translation control ---------------------------------------------------------------
- * It used to be a full-width <select> on a band of its own across the top of the reader, with the
- * Listen chip beside it. That band is gone. The control is now a three-letter chip ("WEB") sharing
- * the chapter-navigation row — see .bible-passage-header — which is worth ~34px of every phone
- * screen, on a surface where scripture is the entire product.
- *
- * The chip is drawn here; the control is a real <select> at opacity 0 laid over it. The point of
- * the overlay is the DROPDOWN. A bare <select> shows its selected option's text when closed, so
- * shortening the chip to "WEB" would have shortened the open list to "WEB / KJV / ASV" too, and a
- * reader who does not already know the codes would have had nothing to choose between. This way the
- * closed control is three letters and the open list is still three full names.
- *
- * Do not "simplify" this into a styled <select>. `appearance: none` gets you the chip and not the
- * separation, and the separation is the whole reason it is built this way. Do not replace it with a
- * <div> and a click handler either: what is under the chip takes focus, takes the keyboard and
- * fires `change` because it is the platform's own control. */
-
-.bible-translation-select {
-  width: 100%;
-  padding: 6px 8px;
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  background: var(--surface-sunken);
-  color: var(--text);
-  font-size: calc(13px * var(--tsz, 1));
-  margin-bottom: 6px;
-}
-
-.bible-translation-compact {
-  position: relative;
-  display: inline-flex;
-  flex-shrink: 0;
-}
-
-/* Three letters, whichever translation is on. The floor is measured, not guessed — it exists so the
-   chapter heading beside it does not step sideways every time a reader changes translation, so it
-   has to be the widest of the three codes plus this chip's own padding, and nothing more. Any future
-   code longer than three characters has to fit it, or move this number having measured the new one.
-   Same reasoning, and the same kind of number, as .bible-listen-chip's 70px.
-
-   54 and 6px, down from 58 and 8px. Those 6px are the single largest thing this row could give the
-   chapter name without touching a thumb target, and the count says what they bought: three more of
-   the 66 books on one line at 1.0, and both Thessalonians epistles back from clipped to whole at
-   1.45. See .bible-passage-header for the table.
-
-   Flat 54px, deliberately NOT calc(54px * var(--row-tsz, 1)). A scaled floor holds all three codes
-   to the same width at every size and is the tidier-looking rule, and it was tried and measured and
-   rejected: it takes 2.2px back off the chapter name at 1.8, which is enough to clip
-   "2 Thessalonians 3", and below 1.0 it drops under the natural width so the codes stop matching
-   anyway (WEB 46.4, KJV 43.2 at 0.8). Flat, the widest code overhangs the floor by 0.8px at 1.45
-   and 2.1px at 1.8 — a step the reader has to change translation to see at all, and smaller than
-   the 4px one the 58px floor already had there. Nothing clipping beat it. */
-.bible-translation-compact-label {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 54px;
-  gap: 4px;
-  min-height: 36px;
-  padding: 0 6px;
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  background: var(--surface-sunken);
-  color: var(--text);
-  /* --row-tsz, not --tsz: the code is chrome on a 303px row, and every pixel it grows comes
-     straight off the chapter name beside it. See .bible-passage-header for the arithmetic. */
-  font-size: calc(13px * var(--row-tsz, var(--tsz, 1)));
-  font-weight: 600;
-  line-height: 1;
-  white-space: nowrap;
-}
-
-/* In the accent, not in --text-muted, and not because it looks nicer. The chapter heading beside it
-   shipped once with a small muted caret and came back from an iPhone the same hour as "almost
-   invisible" — it read as decoration and not as a control (see .bible-passage-title-caret). This
-   chip is three letters with no other affordance on it at all, so it is the one mark saying the
-   letters can be tapped. It matches the heading's caret deliberately: two carets in the same colour
-   on the same row read as two controls of the same kind. */
-.bible-translation-compact-caret {
-  font-size: 0.78em;
-  line-height: 1;
-  color: var(--accent);
-}
-
-/* 44px of touch target out of a 36px chip — the same trick, and the same reasoning, as
-   .bible-passage-title-btn::after, except that here the overlay IS the control, so the finger lands
-   on the select itself rather than on a pseudo-element in front of it. The extra 8px comes out of
-   the row's leading and not out of the layout: an absolutely-positioned box contributes no height.
-
-   Held to the chip's own width (left/right: 0) so it cannot swallow taps meant for the ‹ arrow
-   beside it. */
-.bible-translation-compact-select {
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: 50%;
-  width: auto;
-  height: 44px;
-  transform: translateY(-50%);
-  margin: 0;
-  padding: 0;
-  border-width: 0;
-  opacity: 0;
-  cursor: pointer;
-  /* 16px on purpose, and NOT inherited from the 13px chip: iOS Safari zooms the whole page when a
-     form control smaller than 16px takes focus. It is invisible, so this costs the chip nothing —
-     which is also why the mobile 16px rule further down can keep listing .bible-translation-select
-     without any of this having to know about it.
-
-     Flat 16px, deliberately NOT `calc(16px * var(--tsz, 1))` like the rest of the app: nobody
-     reads this control, so there is nothing for the text-size setting to scale, and the ONE thing
-     the number has to do is stay at or above the threshold iOS tests against — which a 0.8 setting
-     would have taken it below. */
-  font-size: 16px;
-}
-
-/* The chip has to show focus, because the thing that actually has focus cannot be seen. */
-.bible-translation-compact:focus-within .bible-translation-compact-label {
-  outline: 2px solid var(--accent);
-  outline-offset: 1px;
-}
-
 .bible-status {
   font-size: calc(13px * var(--tsz, 1));
   color: var(--text-muted);
@@ -4304,24 +4277,32 @@ a.profile-links-url {
   container-type: inline-size;
   container-name: bible-row;
 
-  display: flex;
-  align-items: center;
-  /* IT DOES NOT WRAP. This is the whole change: when the row runs out of width the chapter name
-     wraps inside its own chip, and the controls stay where they are. */
-  flex-wrap: nowrap;
-  /* 5px. Measured: at 375px the row has 338px and the three fixed controls want 178 of it, so every
-     pixel of gap comes straight off the chapter name — the two gaps here are worth 2px of it, which
-     is 2px of "Thessalonians". 5px still reads as three separate controls; the 8px this was briefly
-     tried at cost "Matthew 21" its last two letters. */
-  gap: 5px;
   margin-bottom: 10px;
+}
+
+/* The row's grid. Three columns: an empty left one, the ‹ heading › group, and Listen on the right.
+   The two outer columns are equal (1fr), so the group is centred in the row whether or not Listen
+   is showing — the Bible version picker that used to fill the left column is gone (Settings has it).
+   The floor on the outer columns keeps the Listen chip off the › arrow: 46px when the chip is icon
+   only (row <= 360px, see .bible-listen-word), 100px when it carries its word (Outpost's, the widest, is 95px). It lives on an inner
+   element because the row that measures itself (container-type, above) cannot query its own width. */
+.bible-passage-grid {
+  display: grid;
+  grid-template-columns: minmax(46px, 1fr) auto minmax(46px, 1fr);
+  align-items: center;
+  /* 5px, as before: every pixel of gap comes straight off the chapter name. */
+  gap: 5px;
+}
+
+@container bible-row (min-width: 361px) {
+  .bible-passage-grid { grid-template-columns: minmax(100px, 1fr) auto minmax(100px, 1fr); }
 }
 
 /* Takes whatever the two chips leave and centres the heading in it. `min-width: 0` is what lets the
    heading's own ellipsis do the shrinking instead of the row overflowing the panel — without it a
    flex item refuses to go below its content's width and the chips get pushed off the edge. */
 .bible-passage-nav {
-  flex: 1 1 auto;
+  grid-column: 2;
   min-width: 0;
   display: flex;
   align-items: center;
@@ -4446,7 +4427,7 @@ a.profile-links-url {
 }
 
 /* 44x44 of touch out of a 36px circle — the fourth instance of this row's overlay trick (see
-   .bible-passage-title-btn::after, .bible-translation-compact-select and .bible-listen-chip::after).
+   .bible-passage-title-btn::after and .bible-listen-chip::after).
    Hit-tested on the live DOM rather than read off the CSS: elementFromPoint at the centre of each
    arrow, walked outwards, returned 36x36 for these two while the other three already returned 44.
    The 5px it borrows on each side is the row's own 6px gap, which nothing else claims — the
@@ -4798,8 +4779,7 @@ a.profile-links-url {
      THIS rule rather than in its own so the two font sizes cannot drift apart again. */
   .search-bar-ghost,
   .bible-keyword-search input,
-  .bible-nav-select,
-  .bible-translation-select {
+  .bible-nav-select {
     font-size: max(16px, calc(16px * var(--tsz, 1)));
   }
 
@@ -4866,6 +4846,13 @@ a.profile-links-url {
   .then-now-buttons button {
     padding: 8px 10px;
     font-size: calc(12px * var(--tsz, 1));
+  }
+
+  /* Map credits (OpenFreeMap / OpenStreetMap / Esri) are a licence requirement, so they must never
+     sit under the Options card or the Map/Satellite toggle: lift the credit strip above that row. */
+  .map-container .maplibregl-ctrl-bottom-right,
+  .map-container .maplibregl-ctrl-bottom-left {
+    bottom: 56px;
   }
 
   .layer-controls {
@@ -7324,9 +7311,7 @@ a.profile-links-url {
   background: var(--border);
 }
 
-/* --- Friends/Messages/Groups view switcher — reuses .myprofile-social-links (see MyProfileView's
-   quick links, defined below) for identical button format/size/layout; only the active-tab
-   treatment and this context's bottom margin are added here. --- */
+/* --- Unread dot on the Friends/Groups/Messages buttons (.myprofile-social-links, below) --- */
 
 .friends-view-switcher-badge {
   background: var(--danger);
@@ -7339,13 +7324,14 @@ a.profile-links-url {
 }
 
 .friends-view-switcher-dot {
-  display: inline-block;
-  width: 7px;
-  height: 7px;
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  width: 8px;
+  height: 8px;
   border-radius: 50%;
   background: var(--danger);
-  margin-left: 5px;
-  vertical-align: middle;
+  box-shadow: 0 0 0 1.5px var(--surface-sunken);
 }
 
 /* --- Groups --- */
@@ -7631,61 +7617,33 @@ a.profile-links-url {
 
 /* --- Seasonal walks (Holy Week / Advent) --- */
 
-/* Slim strip under the header — an invitation pill, deliberately not a modal (the daily verse
- * card owns that moment). */
-.walk-banner {
+/* The in-season walk's row at the top of the map's Options (LayerControls). The invitation itself is
+ * a modal: components/SeasonalWalkPrompt.css. */
+.layer-walk-start {
   display: flex;
   align-items: center;
-  justify-content: center;
-  gap: 4px;
-  padding: 6px 12px;
+  gap: 8px;
+  width: 100%;
+  min-height: 44px;
+  margin: 2px 0 6px;
+  padding: 6px 10px;
+  border: 1px solid var(--accent);
+  border-radius: 10px;
   background: var(--accent-bg);
-  border-bottom: 1px solid var(--border);
-}
-
-.walk-banner-pill {
-  border: none;
-  background: none;
+  color: var(--text-h);
   font: inherit;
-  font-size: calc(13px * var(--tsz, 1));
-  color: var(--text);
+  font-size: calc(14px * var(--tsz, 1));
+  line-height: 1.3;
+  text-align: left;
   cursor: pointer;
-  padding: 3px 8px;
-  border-radius: 100px;
-  min-width: 0;
-  /* Keep the pill to one tidy line on narrow phones — the walk view has the full wording. */
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 
-.walk-banner-pill strong {
+.layer-walk-start strong {
   color: var(--accent);
 }
 
-.walk-banner-pill:hover {
+.layer-walk-start:hover {
   background: var(--panel-bg);
-}
-
-.walk-banner-tagline {
-  color: var(--text-muted);
-}
-
-.walk-banner-dismiss {
-  flex-shrink: 0;
-  border: none;
-  background: none;
-  color: var(--text-muted);
-  font-size: calc(18px * var(--tsz, 1));
-  line-height: 1;
-  padding: 3px 8px;
-  border-radius: 8px;
-  cursor: pointer;
-}
-
-.walk-banner-dismiss:hover {
-  background: var(--border);
-  color: var(--text-h);
 }
 
 /* The step-through card floats above the map (fixed, bottom-right) rather than joining the
@@ -7897,6 +7855,8 @@ a.profile-links-url {
  * live site. Any future label here has to fit 70px — and the row is TIGHTER now than it was then,
  * because the chapter navigation shares it too. */
 .bible-listen-chip {
+  grid-column: 3;
+  justify-self: end;
   position: relative;
   display: inline-flex;
   align-items: center;
@@ -7911,7 +7871,7 @@ a.profile-links-url {
 }
 
 /* 44px of touch target out of a 36px chip. Third instance of the same trick on this row (see
-   .bible-passage-title-btn::after and .bible-translation-compact-select), and for the same reason:
+   .bible-passage-title-btn::after), and for the same reason:
    an absolutely-positioned overlay contributes no height, so the finger gets Apple's minimum and
    the layout is charged for 36px. */
 .bible-listen-chip::after {
@@ -8033,7 +7993,7 @@ a.profile-links-url {
   height: 36px;
 }
 
-/* --- Timeline mode (full-screen zoomable timeline) --- */
+/* --- Timeline mode (full-screen timeline) --- */
 
 /* Covers the entire map/bible/panels area while leaving the header, desktop footer, and mobile tab
  * bar in place — the layout underneath stays mounted, so map/Bible state survives the visit. */
@@ -8130,7 +8090,8 @@ a.profile-links-url {
   color: var(--text);
 }
 
-.myprofile-header {
+.myprofile-header,
+.social-header {
   display: flex;
   align-items: center;
   gap: 12px;
@@ -8165,9 +8126,31 @@ a.profile-links-url {
   border-color: var(--accent);
 }
 
-.myprofile-title {
+.myprofile-title,
+.social-title {
   font-size: calc(17px * var(--tsz, 1));
   line-height: 1.25;
+}
+
+/* --- Social screens' header (SocialHeader.tsx) --- the My Profile bar above, inside a side panel:
+ * pulled out to the panel's edges and kept in view while a long list scrolls under it. */
+.friends-panel:has(> .social-header) {
+  padding-top: 0;
+}
+
+.social-header {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  margin: 0 -22px 14px;
+}
+
+.social-title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .myprofile-body {
@@ -8199,28 +8182,114 @@ a.profile-links-url {
   flex-shrink: 0;
 }
 
-.myprofile-social-links {
-  display: flex;
-  gap: 8px;
-  flex-wrap: wrap;
+/* --- Friends / Groups / Messages buttons (ViewSwitcher.tsx), on My Profile and at the top of the
+ * social lists. The look is spelled out here, not left to the browser or a theme's rules, so the two
+ * places match in every theme. The wrapper is the size container; its font size follows the text-size
+ * setting, so the em breakpoints below do too: a narrow column or large text puts the icon over the
+ * label, and narrower still gives each button its own row. A label is never cut in two. --- */
+.social-switcher {
+  container-type: inline-size;
+  flex-shrink: 0;
   margin-bottom: 14px;
+  font-size: calc(15px * var(--tsz, 1));
+}
+
+/* On My Profile the buttons sit between two dividers, whose own margins are the space each side. */
+.myprofile-body-inner > .social-switcher {
+  margin: 0;
+}
+
+/* The profile block above them draws nothing until it has loaded; no divider over an empty top. */
+.myprofile-body-inner > .auth-settings-divider:first-child {
+  display: none;
+}
+
+.myprofile-social-links {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.myprofile-social-links[data-count="4"] {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
 }
 
 .myprofile-social-links button {
-  flex: 1;
-  min-width: 100px;
+  -webkit-appearance: none;
+  appearance: none;
+  position: relative;
+  box-sizing: border-box;
   display: flex;
+  flex-wrap: wrap;
+  align-content: center;
   align-items: center;
   justify-content: center;
-  gap: 6px;
+  gap: 2px 6px;
+  min-width: 0;
+  min-height: 48px;
+  padding: 8px 4px;
+  font-family: var(--sans);
+  font-size: 1em;
+  font-weight: 600;
+  line-height: 1.3;
+  white-space: nowrap;
+  color: var(--text);
+  background: var(--surface-sunken);
+  border: 1px solid var(--border-strong);
+  border-radius: 12px;
+  cursor: pointer;
 }
 
-/* Marks the current tab when this same button row is reused as the Friends/Groups/Messages
- * in-panel switcher (see ViewSwitcher.tsx) — My Profile's own use of these buttons is pure
- * navigation with no "current" state, so this only ever applies in that other context. */
-.myprofile-social-links-active {
-  border-color: var(--accent) !important;
-  color: var(--accent) !important;
+/* Pointer only: on a touch screen a tapped button would keep the hover edge and look half-selected. */
+@media (hover: hover) {
+  .myprofile-social-links button:hover {
+    border-color: var(--accent);
+  }
+}
+
+.myprofile-social-links button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* The list being shown. My Profile has none selected. */
+.myprofile-social-links button.myprofile-social-links-active {
+  color: var(--accent-contrast);
+  background: var(--accent);
+  border-color: var(--accent);
+}
+
+@container (max-width: 31em) {
+  .myprofile-social-links[data-count="4"] {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@container (max-width: 21.5em) {
+  .myprofile-social-links[data-count="3"] button {
+    flex-direction: column;
+    flex-wrap: nowrap;
+    gap: 2px;
+    min-height: 58px;
+  }
+}
+
+@container (max-width: 17.5em) {
+  .myprofile-social-links[data-count="3"] {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .myprofile-social-links[data-count="3"] button {
+    flex-direction: row;
+    gap: 6px;
+    min-height: 48px;
+  }
+}
+
+@container (max-width: 14em) {
+  .myprofile-social-links[data-count="4"] {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 /* --- Link-choice popup ("View X" / "View in Timeline") --- */
@@ -8619,10 +8688,9 @@ a.profile-links-url {
  * face at 11–13px uppercase is illegibly light, so they go back to Archivo and take the wider
  * tracking that uppercase needs to breathe. */
 .layer-controls h3,
-.history-field h4,
+section.article-main-section > h4,
 .verse-list h4,
 .reflection-prompt h4,
-.archaeology-section h4,
 .extra-biblical-section h4,
 .sources-section h4,
 .friends-section h4,
@@ -8797,7 +8865,6 @@ a.profile-links-url {
 .auth-form input:not([type="checkbox"]),
 .bible-nav-select,
 .bible-keyword-search input,
-.bible-translation-select,
 .verse-popup-note-editor textarea,
 .verse-popup-note-edit-textarea,
 .my-notes-edit-textarea,
@@ -9003,6 +9070,11 @@ a.profile-links-url {
   display: flex;
   flex-direction: column;
   gap: 10px;
+}
+
+/* Only the phone layout (below) gives the frame a box of its own. */
+.share-card-frame {
+  display: contents;
 }
 
 .share-modal-photo .share-card-preview {
@@ -9239,6 +9311,11 @@ a.profile-links-url {
 .share-bg-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(66px, 1fr));
+  /* Rows take their tiles' full height and the grid scrolls. Left at `auto`, WebKit divides the
+     capped height below between the rows (a clipped tile counts as zero minimum height), and the
+     4:5 tiles then spill over one another. */
+  grid-auto-rows: max-content;
+  align-content: start;
   gap: 8px;
   max-height: 260px;
   overflow-y: auto;
@@ -9261,7 +9338,10 @@ a.profile-links-url {
   background-color: var(--border);
 }
 
+/* Out of flow, so the tile's height comes from its 4:5 ratio alone and never from the photo. */
 .share-bg-thumb img {
+  position: absolute;
+  inset: 0;
   display: block;
   width: 100%;
   height: 100%;
@@ -9354,6 +9434,96 @@ a.profile-links-url {
 
   .share-modal-size-note {
     font-size: calc(10px * var(--tsz, 1));
+  }
+}
+
+/* A phone held upright: the preview, the header and Cancel / Share-Save stay put, and only the text
+   tools and the background picker scroll, so a background can be judged while it is being chosen.
+   Shorter screens than this fall back to the single scrolling sheet above. */
+@media (max-width: 700px) and (min-height: 540px) {
+  .share-modal-photo {
+    --share-preview-h: 32dvh;
+    height: 100%;
+    max-height: 100%;
+    overflow: hidden;
+  }
+
+  .share-modal-photo .share-modal-header,
+  .share-modal-photo .share-modal-actions {
+    flex: none;
+  }
+
+  /* Scrolls only if the preview and the smallest usable picker cannot both fit. */
+  .share-modal-photo .share-modal-body {
+    flex: 1 1 0;
+    min-height: 0;
+    flex-direction: column;
+    flex-wrap: nowrap;
+    align-items: stretch;
+    overflow-y: auto;
+  }
+
+  .share-card-stage {
+    flex: none;
+  }
+
+  .share-card-frame {
+    display: block;
+    position: relative;
+    flex: none;
+    width: min(100%, 300px, calc(var(--share-preview-h) * var(--card-ratio)));
+    aspect-ratio: var(--card-ratio);
+    margin: 0 auto;
+  }
+
+  /* Laid out at one width and painted smaller, so the type fit and the exported image do not depend
+     on how much room the screen has. The width is PHONE_CARD_WIDTH in ShareCardModal. */
+  .share-modal-photo .share-card-frame > .share-card-preview {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 300px;
+    max-width: none;
+    margin: 0;
+    transform-origin: 0 0;
+    transform: scale(var(--card-scale, 1));
+  }
+
+  .share-modal-photo .share-modal-controls {
+    flex: 1 0 150px;
+    min-width: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  .share-modal-controls > * {
+    flex-shrink: 0;
+  }
+
+  /* One scroller, not a scroller inside a scroller. */
+  .share-bg-grid {
+    max-height: none;
+    overflow: visible;
+  }
+
+  .share-modal-photo .share-modal-actions {
+    position: static;
+  }
+}
+
+@media (max-width: 700px) and (min-height: 540px) and (max-height: 700px) {
+  .share-modal-photo {
+    --share-preview-h: 29dvh;
+  }
+}
+
+@media (max-width: 700px) and (min-height: 540px) and (max-height: 600px) {
+  .share-modal-photo {
+    --share-preview-h: 25dvh;
+  }
+
+  .share-modal-photo .share-modal-controls {
+    flex-basis: 130px;
   }
 }
 
@@ -10696,6 +10866,73 @@ a.profile-links-url {
   color: var(--text);
 }
 
+/* --- Report a problem / Suggest a feature: the either-or at the top of the form --- */
+
+.report-kind {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px;
+  min-width: 0;
+  margin: 0;
+  padding: 4px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface-sunken);
+}
+
+/* Read out, not drawn: the two options already say what is being asked. */
+.report-kind-legend {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.report-kind-option {
+  position: relative;
+  display: flex;
+  cursor: pointer;
+}
+
+.report-kind-option input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.report-kind-option span {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 8px 6px;
+  border-radius: 8px;
+  color: var(--text);
+  font-family: var(--sans);
+  font-size: calc(14px * var(--tsz, 1));
+  line-height: 1.3;
+  text-align: center;
+  /* A click lands on the invisible radio above, never on the text. */
+  pointer-events: none;
+}
+
+.report-kind-option input:checked + span {
+  background: var(--accent);
+  color: var(--accent-contrast);
+  font-weight: 600;
+}
+
+.report-kind-option input:focus-visible + span {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
 /* --- The captured-context card: what the report will say about where you were --- */
 
 .report-context-card {
@@ -10806,7 +11043,6 @@ a.profile-links-url {
 .report-editor input,
 .report-editor select,
 .report-editor textarea,
-.report-vote-note,
 .report-filter-row select,
 .report-dup-search input,
 .report-admin-box select,
@@ -10826,7 +11062,6 @@ a.profile-links-url {
 
 .report-field textarea,
 .report-editor textarea,
-.report-vote-note,
 .report-admin-box textarea {
   resize: vertical;
   min-height: 80px;
@@ -10835,7 +11070,6 @@ a.profile-links-url {
 .report-field input:focus-visible,
 .report-field select:focus-visible,
 .report-field textarea:focus-visible,
-.report-vote-note:focus-visible,
 .report-dup-search input:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 1px;
@@ -10893,6 +11127,104 @@ a.profile-links-url {
 
 .report-btn-primary:disabled:hover {
   background: var(--accent);
+}
+
+/* --- Report screenshot (lib/reportScreenshots.ts, sql/055) ---
+ * Thumbnail beside an unticked "Include this screenshot". The thumbnail is a button that opens the
+ * full-size viewer; the viewer sits above every sheet (.report-portal .report-sheet is z-index 70). */
+.report-shot {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.report-shot-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.report-shot-thumb {
+  flex: 0 0 auto;
+  width: 88px;
+  max-height: 160px;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  overflow: hidden;
+  background: var(--surface-sunken);
+  cursor: zoom-in;
+}
+
+.report-shot-thumb img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.report-shot-text {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.report-shot-include {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  font-family: var(--sans);
+  font-size: calc(14px * var(--tsz, 1));
+  color: var(--text);
+  cursor: pointer;
+}
+
+.report-shot-include input {
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  accent-color: var(--accent);
+}
+
+.report-shot-viewer {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: calc(var(--safe-top, 0px) + 16px) 16px calc(var(--safe-bottom, 0px) + 16px);
+  background: rgba(0, 0, 0, 0.86);
+  cursor: zoom-out;
+}
+
+.report-shot-viewer img {
+  max-width: 100%;
+  max-height: calc(100% - 64px);
+  object-fit: contain;
+  border-radius: 6px;
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.5);
+}
+
+.report-shot-viewer-close {
+  flex: 0 0 auto;
+}
+
+.report-shot-admin {
+  display: inline-block;
+  max-width: 260px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.report-shot-admin img {
+  display: block;
+  width: 100%;
+  height: auto;
 }
 
 /* --- "What gets sent with this report" --- */
@@ -11099,6 +11431,67 @@ a.profile-links-url {
   gap: 6px;
 }
 
+/* Category tabs: the piles the queue is sorted into. They WRAP rather than
+ * scroll sideways — eleven tabs in a horizontal scroller hide most of the piles
+ * on a phone, and a wrapped row shows every count at once. */
+.report-category-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--border);
+}
+
+.report-category-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 6px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--panel-bg);
+  color: var(--text);
+  font-family: var(--sans);
+  font-size: calc(13px * var(--tsz, 1));
+  text-align: left;
+  cursor: pointer;
+}
+
+.report-category-tab:hover {
+  background: var(--surface-sunken);
+}
+
+.report-category-tab.active {
+  border-color: var(--accent);
+  background: var(--accent-bg);
+  color: var(--text-h);
+  font-weight: 600;
+}
+
+.report-category-tab.retired {
+  border-style: dashed;
+  color: var(--text-muted);
+}
+
+.report-category-count {
+  min-width: 1.6em;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--surface-sunken);
+  color: var(--text-muted);
+  font-size: calc(11px * var(--tsz, 1));
+  font-weight: 600;
+  line-height: 1.7;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.report-category-tab.active .report-category-count {
+  background: var(--accent);
+  color: var(--panel-bg);
+}
+
 .report-chip {
   min-height: 32px;
   padding: 5px 11px;
@@ -11132,6 +11525,11 @@ a.profile-links-url {
   align-items: stretch;
 }
 
+.report-dup-search select {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
 .report-dup-search input {
   flex: 1 1 auto;
   min-width: 0;
@@ -11141,7 +11539,7 @@ a.profile-links-url {
   flex: 0 0 auto;
 }
 
-/* --- Dashboard: the ranked queue --- */
+/* --- Dashboard: the queue --- */
 
 .report-queue-row {
   display: flex;
@@ -11160,16 +11558,6 @@ a.profile-links-url {
 
 .report-queue-row:hover {
   background: var(--surface-sunken);
-}
-
-.report-queue-score {
-  flex: 0 0 auto;
-  min-width: 2.5em;
-  font-family: var(--display);
-  font-size: calc(20px * var(--tsz, 1));
-  line-height: 1.2;
-  color: var(--accent);
-  font-variant-numeric: tabular-nums;
 }
 
 /* min-width:0 is what stops a long title from forcing the row wider than the
@@ -11197,13 +11585,13 @@ a.profile-links-url {
   gap: 4px;
 }
 
-.report-queue-votes {
+.report-queue-severity {
   font-size: calc(12px * var(--tsz, 1));
   color: var(--text-muted);
   white-space: nowrap;
 }
 
-/* Below ~430px the vote column and the badge stop fitting beside the title, so
+/* Below ~430px the status column stops fitting beside the title, so
  * the row becomes two lines instead of squeezing the title to nothing. */
 @media (max-width: 430px) {
   .report-queue-row {
@@ -11227,7 +11615,6 @@ a.profile-links-url {
   gap: 10px;
 }
 
-.report-vote-box,
 .report-admin-box {
   display: flex;
   flex-direction: column;
@@ -11238,43 +11625,6 @@ a.profile-links-url {
   background: var(--panel-bg);
 }
 
-.report-vote-buttons {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-.report-vote-btn {
-  flex: 1 1 auto;
-  min-height: 40px;
-  min-width: 96px;
-  padding: 8px 12px;
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  background: var(--surface-sunken);
-  color: var(--text);
-  font-family: var(--sans);
-  font-size: calc(14px * var(--tsz, 1));
-  cursor: pointer;
-}
-
-.report-vote-btn:hover {
-  background: var(--accent-bg);
-}
-
-.report-vote-btn.active {
-  border-color: var(--accent);
-  background: var(--accent-bg);
-  color: var(--text-h);
-  font-weight: 600;
-}
-
-.report-vote-btn:disabled {
-  opacity: 0.55;
-  cursor: default;
-}
-
-.report-vote-row,
 .report-history-row {
   display: flex;
   flex-direction: column;
@@ -11289,26 +11639,7 @@ a.profile-links-url {
   overflow-wrap: anywhere;
 }
 
-.report-vote-mark {
-  font-family: var(--sans);
-  font-size: calc(10px * var(--tsz, 1));
-  letter-spacing: var(--tracking-label);
-  text-transform: uppercase;
-}
-
-.report-vote-mark.agree {
-  color: var(--accent);
-}
-
-.report-vote-mark.disagree {
-  color: var(--danger);
-}
-
-.report-vote-who {
-  color: var(--text-muted);
-}
-
-.report-vote-text {
+.report-history-note {
   color: var(--text);
   white-space: pre-wrap;
 }
@@ -13188,7 +13519,7 @@ img.sn-image,
   font-size: calc(16px * var(--tsz, 1));
 }
 
-/* --- Account menu tidy (2026-11-15): Reports inside the Admin Console, My Reports in My Profile --- */
+/* --- Account menu tidy (2026-11-15): Reports inside the Admin Console, My Reports in Settings --- */
 .report-embedded {
   display: flex;
   flex-direction: column;
@@ -13264,21 +13595,15 @@ img.sn-image,
 .profile-view-toggle,
 .legend-toggle { padding-top: 0; padding-bottom: 0; }
 
-/* --- Person portrait / artwork figure (PersonPanel) ---
-   Portrait and square images float to the right of the summary so the text wraps around them
-   (no dead strip beside a tall icon); landscape images go full width under the summary. Width
-   is derived from the image's own aspect ratio (--img-ratio) and a height cap, so the box is
-   reserved before the file loads (no layout shift), nothing is upscaled past its real pixels
-   (--img-native), and a very tall picture cannot push the text off a phone. */
-.person-lead {
-  display: flow-root;
-  container-type: inline-size;
-  --fig-max-h: min(300px, 42svh);
+/* --- A person's likeness (PersonPanel), below Dig Deeper ---
+   Fills the article's width, up to the file's own pixel width (never stretched past it) and a height
+   limit that keeps a tall portrait on one screen. Width follows from the image's aspect ratio
+   (--img-ratio), so nothing is cropped or distorted; a narrower picture is centred. */
+.person-likeness {
+  width: min(100%, var(--img-native), calc(var(--img-ratio) * min(600px, 75svh)));
+  margin: 22px auto 0;
 }
-.person-figure {
-  margin: 12px 0 4px;
-}
-.person-figure img {
+.person-likeness img {
   display: block;
   width: 100%;
   height: auto;
@@ -13287,24 +13612,14 @@ img.sn-image,
   border: 1px solid var(--border);
   box-sizing: border-box;
 }
-.person-figure--beside {
-  float: right;
-  clear: right;
-  margin: 12px 0 8px 14px;
-  width: min(clamp(118px, 40cqw, 230px), calc(var(--img-ratio) * var(--fig-max-h)), var(--img-native));
-}
-.person-figure--wide {
-  width: min(100%, calc(var(--img-ratio) * var(--fig-max-h)), var(--img-native));
-}
-.person-figure figcaption {
+.person-likeness figcaption {
   margin-top: 6px;
   font-size: calc(11.5px * var(--tsz, 1));
   line-height: 1.4;
   color: var(--text-muted, var(--text));
-  opacity: 0.85;
   overflow-wrap: anywhere;
 }
-.person-figure figcaption a {
+.person-likeness figcaption a {
   display: inline-block;
   padding: 6px 0;
   color: inherit;
@@ -13324,10 +13639,20 @@ img.sn-image,
 .search-result-category {
   padding: 1px 9px;
   border: 1px solid var(--border-strong);
-  border-radius: 999px;
+  border-radius: 12px;
   background: var(--surface-sunken);
   font-weight: 600;
-  white-space: nowrap;
+  /* Long descriptors wrap inside the card and stop at two lines with an ellipsis, rather than being
+     cut off at the card edge. The full text is in the title attribute. */
+  white-space: normal;
+  max-width: 100%;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
 }
 
 /* --- Unified "Search anything" results --- */
@@ -13808,7 +14133,7 @@ img.sn-image,
   font-size: calc(12px * var(--tsz, 1));
 }
 
-.hl-colors-saved {
+.hl-colors-recent {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -13818,11 +14143,16 @@ img.sn-image,
   border-top: 1px solid var(--border);
 }
 
-.hl-colors-saved-swatch,
-.hl-colors-save {
+.hl-colors-recent-label {
+  color: var(--text-muted);
+  font-size: calc(12px * var(--tsz, 1));
+  margin-right: 2px;
+}
+
+.hl-colors-saved-swatch {
   flex: 0 0 auto;
-  width: 40px;
-  height: 40px;
+  width: 36px;
+  height: 36px;
   padding: 0;
   border: 1px solid var(--border-strong);
   border-radius: 10px;
@@ -13839,27 +14169,6 @@ img.sn-image,
 .hl-colors-saved-swatch[aria-pressed="true"] {
   outline: 3px solid var(--accent);
   outline-offset: 1px;
-}
-
-.hl-colors-save {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 50%;
-  background: var(--surface-sunken);
-  color: var(--text);
-  font-size: calc(22px * var(--tsz, 1));
-  line-height: 1;
-}
-
-.hl-colors-save:disabled {
-  opacity: 0.45;
-  cursor: default;
-}
-
-.hl-colors-saved-hint {
-  color: var(--text-muted);
-  font-size: calc(12px * var(--tsz, 1));
 }
 
 .hl-colors-grid {
@@ -13905,60 +14214,6 @@ img.sn-image,
   min-width: 3.2em;
   text-align: right;
   font-variant-numeric: tabular-nums;
-}
-
-.hl-colors-preview {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 10px;
-  margin-top: 10px;
-  padding: 7px 12px;
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  background: var(--reading-bg, var(--surface-sunken));
-}
-
-.hl-colors-preview p {
-  display: grid;
-  /* At large text the code drops to its own line rather than squeezing the sample to one word wide. */
-  flex: 1 1 9em;
-  margin: 0;
-  min-width: 0;
-  font-size: calc(14px * var(--tsz, 1));
-  line-height: 1.6;
-}
-
-.hl-colors-preview-chip {
-  flex-shrink: 0;
-  width: 28px;
-  height: 28px;
-  border-radius: 50%;
-  border: 1px solid var(--border);
-}
-
-.hl-colors-preview p > * {
-  grid-area: 1 / 1;
-  align-self: center;
-}
-
-.hl-colors-preview-hidden {
-  visibility: hidden;
-}
-
-.hl-colors-preview-empty,
-.hl-colors-preview-hex {
-  color: var(--text-muted);
-  font-size: calc(12px * var(--tsz, 1));
-}
-
-/* Fixed width, so the sample beside it never re-wraps as the code changes. */
-.hl-colors-preview-hex {
-  flex-shrink: 0;
-  margin-left: auto;
-  width: 15ch;
-  text-align: right;
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 
 /* Pinned to the bottom of the sheet: on a short phone the picker scrolls, "Highlight" does not. */
@@ -14058,4 +14313,1098 @@ img.sn-image,
   max-height: calc(var(--app-height, 100svh) - 96px - env(safe-area-inset-top, 0px));
   overflow-y: auto;
   overscroll-behavior: contain;
+}
+
+/* --- Admin Console -> About page (AboutPageEditor.tsx). Owner only. Phone first: every control is a
+ * full-width row or wraps, fields are 16px+ so iOS does not zoom, nothing is wider than the sheet. --- */
+.admin-about {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+.admin-about-bar {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 0;
+  /* The Admin Console sheet's own background, so the bar reads as part of the page while it sticks. */
+  background: var(--bg);
+  border-bottom: 1px solid var(--border);
+}
+
+.admin-about-mode,
+.admin-about-actions {
+  display: flex;
+  gap: 6px;
+}
+
+.admin-about-mode button {
+  min-height: 40px;
+  padding: 6px 14px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+.admin-about-mode button.active {
+  border-color: var(--accent);
+  color: var(--text-h);
+  font-weight: 600;
+}
+
+.admin-about-actions button {
+  min-height: 40px;
+}
+
+.admin-about-save:not(:disabled) {
+  border-color: var(--accent);
+  font-weight: 600;
+}
+
+.admin-about-actions button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.admin-about-state {
+  flex: 1 0 100%;
+  margin: 0;
+  font-size: calc(12px * var(--tsz, 1));
+  color: var(--text-muted);
+}
+
+.admin-about-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 4px;
+  border-radius: 50%;
+  background: #f97316;
+  vertical-align: middle;
+}
+
+.admin-about-form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+}
+
+.admin-about-section {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+  margin: 0;
+  padding: 10px 12px 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface-sunken);
+}
+
+.admin-about-section legend {
+  padding: 0 4px;
+  font-family: var(--sans);
+  font-size: calc(11px * var(--tsz, 1));
+  letter-spacing: var(--tracking-label);
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.admin-about-field {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.admin-about-label {
+  font-size: calc(13px * var(--tsz, 1));
+  font-weight: 600;
+  color: var(--text-h);
+}
+
+.admin-about-hint {
+  font-size: calc(12px * var(--tsz, 1));
+  color: var(--text-muted);
+}
+
+.admin-about-field input,
+.admin-about-field textarea {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  margin-top: 3px;
+  padding: 8px 10px;
+  border: 1px solid var(--border-strong);
+  border-radius: 8px;
+  background: var(--panel-bg);
+  color: var(--text);
+  font-family: var(--serif);
+  /* 16px keeps iOS Safari from zooming the page when the field takes focus. */
+  font-size: max(16px, calc(15px * var(--tsz, 1)));
+  line-height: 1.5;
+}
+
+.admin-about-field textarea {
+  resize: vertical;
+}
+
+.admin-about-section-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.admin-about-section-actions button,
+.admin-about-add {
+  min-height: 40px;
+}
+
+.admin-about-section-actions button:disabled,
+.admin-about-add:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.admin-about-add {
+  align-self: flex-start;
+}
+
+.admin-about-preview {
+  padding: 4px 12px 8px;
+  border: 1px dashed var(--border-strong);
+  border-radius: 10px;
+  min-width: 0;
+  overflow-wrap: break-word;
+}
+
+.admin-about-preview .about-text {
+  font-size: calc(16px * var(--tsz, 1));
+}
+
+.admin-about-preview .about-quote {
+  font-size: calc(21px * var(--tsz, 1));
+}
+
+.admin-about-preview .about-text h3 {
+  font-size: calc(20px * var(--tsz, 1));
+}
+
+.admin-about-history summary {
+  cursor: pointer;
+  min-height: 32px;
+  font-size: calc(13px * var(--tsz, 1));
+  color: var(--text-h);
+}
+
+.admin-about-history[open] {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.admin-about-versions {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.admin-about-version {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+
+.admin-about-version-text {
+  display: flex;
+  flex: 1 1 200px;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.admin-about-version-when {
+  font-size: calc(13px * var(--tsz, 1));
+  font-weight: 600;
+  color: var(--text-h);
+}
+
+.admin-about-version-words {
+  font-size: calc(12px * var(--tsz, 1));
+  color: var(--text-muted);
+  overflow-wrap: anywhere;
+}
+
+.admin-about-version button {
+  min-height: 36px;
+}
+
+/* ============================================================================
+ * USAGE REPORTS (UsageReportsPanel) and the Users tab's Registered accounts card.
+ * Graphs first: one card per metric, chart always drawn. One column on a phone,
+ * two once there is room for two ~420px charts side by side. Every colour is a
+ * theme token, so light and dark (and the skins) move with the theme.
+ * ========================================================================== */
+.usage-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+.usage-controls {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.usage-range-picker {
+  flex-wrap: wrap;
+}
+
+.usage-range-picker button {
+  min-height: 32px;
+}
+
+.usage-toggles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+}
+
+.usage-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  font-size: calc(12px * var(--tsz, 1));
+  color: var(--text);
+  cursor: pointer;
+}
+
+.usage-toggle-off {
+  color: var(--text-muted);
+  cursor: not-allowed;
+}
+
+.usage-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  transition: opacity 120ms ease;
+}
+
+@media (min-width: 960px) {
+  .usage-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.usage-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface-sunken);
+}
+
+.usage-card-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 12px;
+}
+
+.usage-card-title {
+  margin: 0;
+  font-family: var(--sans);
+  font-size: calc(14px * var(--tsz, 1));
+  font-weight: 600;
+  color: var(--text-h);
+}
+
+.usage-headline {
+  margin: 0;
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  color: var(--text-muted);
+  font-size: calc(12px * var(--tsz, 1));
+}
+
+.usage-headline strong {
+  font-family: var(--display);
+  font-size: calc(26px * var(--tsz, 1));
+  line-height: 1;
+  color: var(--text-h);
+  font-variant-numeric: tabular-nums;
+}
+
+.usage-definition {
+  margin: 0;
+  font-size: calc(12px * var(--tsz, 1));
+  line-height: 1.45;
+  color: var(--text);
+}
+
+.usage-gap {
+  padding: 8px 10px;
+  border: 1px dashed var(--border-strong);
+  border-radius: 8px;
+}
+
+.usage-not-recorded {
+  color: var(--text-muted);
+  font-style: italic;
+}
+
+.usage-breakdown {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-top: 8px;
+  border-top: 1px solid var(--border);
+}
+
+.usage-breakdown-heading {
+  margin: 0;
+  font-family: var(--sans);
+  font-size: calc(12px * var(--tsz, 1));
+  font-weight: 600;
+  color: var(--text-h);
+}
+
+.usage-breakdown-heading span {
+  font-weight: 400;
+  color: var(--text-muted);
+}
+
+.usage-breakdown-label {
+  max-width: 55%;
+}
+
+.usage-more {
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+
+.usage-more > summary {
+  font-size: calc(13px * var(--tsz, 1));
+  color: var(--text);
+  cursor: pointer;
+}
+
+.usage-more[open] > summary {
+  margin-bottom: 12px;
+}
+
+.admin-registered-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  border: 1px solid var(--border-strong);
+  border-radius: 10px;
+  background: var(--panel-bg);
+}
+
+.admin-guest-explain {
+  font-size: calc(12px * var(--tsz, 1));
+  color: var(--text);
+}
+
+/* The Users tab's growth line (RegisteredGrowthCard + GrowthLineChart). Chart chrome is the
+ * .growth-* rules; only what a line and two date boxes add is here. */
+.admin-growth-card {
+  min-width: 0;
+}
+
+.admin-growth-dates {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+}
+
+.admin-growth-dates label {
+  display: flex;
+  flex: 1 1 140px;
+  flex-direction: column;
+  gap: 4px;
+  max-width: 220px;
+  min-width: 0;
+  font-size: calc(12px * var(--tsz, 1));
+  color: var(--text-muted);
+}
+
+/* 16px at least, or iOS Safari zooms the page when the box takes focus. */
+.admin-growth-dates input {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  min-height: 40px;
+  padding: 6px 8px;
+  font-family: var(--sans);
+  font-size: max(16px, calc(14px * var(--tsz, 1)));
+  color: var(--text-h);
+  background: var(--panel-bg);
+  border: 1px solid var(--border-strong);
+  border-radius: 8px;
+}
+
+.admin-growth-dates input[aria-invalid="true"] {
+  border-style: dashed;
+  border-width: 2px;
+}
+
+.admin-growth-retry {
+  align-self: flex-start;
+  min-height: 32px;
+  padding: 4px 14px;
+  font-size: calc(12px * var(--tsz, 1));
+  color: var(--text-h);
+  background: transparent;
+  border: 1px solid var(--border-strong);
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.growth-line {
+  fill: none;
+  stroke: var(--growth-series);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.growth-dot {
+  fill: var(--growth-series);
+  stroke: var(--panel-bg);
+  stroke-width: 2;
+}
+
+.growth-dot-active {
+  fill: var(--growth-series-hover);
+}
+
+.growth-crosshair {
+  stroke: var(--growth-axis);
+  stroke-width: 1;
+  shape-rendering: crispEdges;
+}
+
+/* A sideways drag reads along the line; an up-and-down one still scrolls the page. On the <svg>
+ * itself: browsers ignore touch-action on the shapes inside one. */
+.growth-line-svg {
+  touch-action: pan-y;
+}
+
+.growth-line-hit {
+  cursor: crosshair;
+}
+
+/* No browser ring around the whole plot after a tap or click; the keyboard still gets .growth-hit's. */
+.growth-line-hit:focus:not(:focus-visible) {
+  outline: none;
+}
+
+.growth-line-tooltip {
+  transform: none;
+}
+
+/* A verse sheet lifted above the on-screen keyboard (lib/onScreenKeyboard.ts sets the attribute, its
+ * bottom and its max-height). It no longer touches the bottom of the screen, so the home-indicator
+ * padding goes, and the note editor's quote and box give up height so Save stays on screen. */
+.verse-sheet[data-keyboard="up"] {
+  padding-bottom: 12px;
+}
+
+.verse-sheet[data-keyboard="up"] .verse-popup-note-editor .verse-popup-quoted {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+
+.verse-sheet[data-keyboard="up"] .verse-popup-note-editor textarea {
+  min-height: 56px;
+  height: 56px;
+}
+
+/* --- Profile field visibility chips (VisibilityChip, sql/060) ---------------------------------
+ * One icon chip per field, so every row stays a single line at 375px. The words live in the menu. */
+.visibility-chip-wrap {
+  position: relative;
+  display: inline-flex;
+  flex-shrink: 0;
+  vertical-align: middle;
+}
+
+.visibility-chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 32px;
+  height: 28px;
+  padding: 0 8px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--panel-bg);
+  color: var(--text-muted);
+  font-size: calc(14px * var(--tsz, 1));
+  line-height: 1;
+  cursor: pointer;
+}
+
+.visibility-chip-public {
+  color: var(--accent);
+  border-color: var(--accent);
+}
+
+.visibility-menu {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 4px);
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
+  min-width: 200px;
+  max-width: calc(100vw - 32px);
+  padding: 4px;
+  background: var(--panel-bg);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
+}
+
+.visibility-menu-left {
+  right: auto;
+  left: 0;
+}
+
+.visibility-menu-item {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  column-gap: 8px;
+  align-items: center;
+  text-align: left;
+  padding: 8px 10px;
+  border: none;
+  border-radius: 8px;
+  background: none;
+  color: var(--text);
+  font-size: calc(13px * var(--tsz, 1));
+  cursor: pointer;
+}
+
+.visibility-menu-item-active {
+  background: var(--hover-bg, rgba(127, 127, 127, 0.14));
+}
+
+.visibility-menu-label {
+  font-weight: 700;
+}
+
+.visibility-menu-hint {
+  grid-column: 2;
+  font-size: calc(11.5px * var(--tsz, 1));
+  color: var(--text-muted);
+}
+
+.visibility-default-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: nowrap;
+  font-size: calc(13px * var(--tsz, 1));
+  color: var(--text-muted);
+}
+
+.visibility-default-label {
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.visibility-default-value {
+  white-space: nowrap;
+}
+
+.visibility-default-setall {
+  margin-left: auto;
+  white-space: nowrap;
+}
+
+/* --- Phone lookup setting (PhoneLookupSetting) --- */
+.phone-setting {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 100%;
+}
+
+.phone-setting-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  font-size: calc(13px * var(--tsz, 1));
+  color: var(--text);
+}
+
+.phone-setting-note {
+  margin: 0;
+  font-size: calc(12px * var(--tsz, 1));
+  color: var(--text-muted);
+}
+
+.phone-setting-error {
+  color: var(--error, #d9534f);
+}
+
+.phone-setting-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  margin: 0;
+}
+
+.phone-setting-btn {
+  flex: 0 0 auto;
+  width: auto;
+  white-space: nowrap;
+  padding: 4px 10px;
+  font-size: calc(12px * var(--tsz, 1));
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.phone-setting-btn-danger {
+  color: var(--danger);
+  border-color: var(--danger);
+}
+
+.phone-setting-confirm {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.phone-setting-add {
+  align-self: flex-start;
+}
+
+/* --- "No one found" invite (InviteActions) --- */
+.invite-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 6px 0;
+}
+
+.invite-actions-title {
+  margin: 0;
+  font-size: calc(13px * var(--tsz, 1));
+  color: var(--text);
+}
+
+.invite-actions-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.invite-actions-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  color: var(--text);
+  text-decoration: none;
+  font-size: calc(13px * var(--tsz, 1));
+}
+
+/* --- Incoming friend request banner (FriendRequestBanner) ---
+ * Same fixed, notch-aware placement as the notification toasts, one step lower so a toast and the
+ * banner never sit on top of each other. */
+.friend-request-banner {
+  position: fixed;
+  top: calc(12px + env(safe-area-inset-top, 0px));
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 499;
+  width: min(420px, calc(100vw - 24px));
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 10px 12px;
+  background: var(--panel-bg);
+  border: 1px solid var(--accent);
+  border-radius: 12px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
+  animation: notification-toast-in 0.2s ease;
+}
+
+.friend-request-banner-who {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1 1 160px;
+  min-width: 0;
+  border: none;
+  background: none;
+  padding: 0;
+  text-align: left;
+  color: var(--text);
+  cursor: pointer;
+  font-size: calc(13.5px * var(--tsz, 1));
+}
+
+.friend-request-banner-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.friend-request-banner-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+}
+
+/* Accept and Decline are real buttons in every skin. Accept used to put #1a1a1a on the skin's accent
+ * (1.9:1 in Slate, 2.3:1 in Linen); --accent-contrast is each skin's own "text on a filled accent"
+ * colour. Decline used to be an unstyled browser button. */
+.friend-request-banner-accept,
+.friend-request-banner-deny {
+  min-height: 36px;
+  padding: 6px 14px;
+  border-radius: 8px;
+  font: inherit;
+  font-size: calc(13.5px * var(--tsz, 1));
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.friend-request-banner-accept {
+  background: var(--accent);
+  color: var(--accent-contrast);
+  border: 1px solid var(--accent);
+}
+
+.friend-request-banner-deny {
+  background: transparent;
+  color: var(--text);
+  border: 1px solid var(--border);
+}
+
+.friend-request-banner-deny:hover {
+  border-color: var(--text-muted);
+}
+
+.friend-request-banner-accept:disabled,
+.friend-request-banner-deny:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.friend-request-banner-accept:focus-visible,
+.friend-request-banner-deny:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* On a phone the banner used to sit over the whole app header (menu, search, report flag, account),
+ * so none of it could be reached until the banner was answered or closed. It sits just under the
+ * header instead. --fr-banner-top is the header's height, measured in FriendRequestBanner. */
+@media (max-width: 768px) {
+  .friend-request-banner {
+    top: calc(var(--fr-banner-top, 56px) + 6px);
+  }
+}
+
+.friend-request-banner-close {
+  border: none;
+  background: none;
+  color: var(--text-muted);
+  padding: 4px;
+  cursor: pointer;
+  line-height: 1;
+}
+
+.friend-request-banner-error {
+  flex-basis: 100%;
+  margin: 0;
+  font-size: calc(12px * var(--tsz, 1));
+  color: var(--error, #d9534f);
+}
+
+/* --- Themed dropdowns ---------------------------------------------------------------------------
+ * Settings' three selects (Theme, Bible version, Reset "Read" Marks) were never styled: they drew as
+ * the browser's own white box, grey edge, system font and native chevron on every theme. One look for
+ * them, from the theme tokens, plus the same themed chevron on the other app selects that already
+ * had their own box. The chevron is two gradients on --text-muted rather than an image so it follows
+ * the theme (a data-URI SVG cannot read a custom property). Last in the file so it wins on order. */
+.auth-settings-section-stacked > select {
+  width: 100%;
+  box-sizing: border-box;
+  min-height: 40px;
+  padding: 9px 36px 9px 12px;
+  border: 1px solid var(--input-border);
+  border-radius: 8px;
+  background-color: var(--surface-sunken);
+  color: var(--text);
+  font-family: var(--sans);
+  font-size: calc(14px * var(--tsz, 1));
+  line-height: 1.4;
+  cursor: pointer;
+}
+
+.auth-settings-section-stacked > select,
+.report-field select,
+.report-editor select,
+.report-filter-row select,
+.report-dup-search select,
+.report-admin-box select,
+.report-role-row select,
+.mod-queue-form select,
+.games-topic-select,
+.bible-nav-select,
+.profile-link-visibility-select {
+  -webkit-appearance: none;
+  appearance: none;
+  background-image: linear-gradient(45deg, transparent 50%, var(--text-muted) 50%),
+    linear-gradient(135deg, var(--text-muted) 50%, transparent 50%);
+  background-position: calc(100% - 18px) 50%, calc(100% - 13px) 50%;
+  background-size: 5px 5px, 5px 5px;
+  background-repeat: no-repeat;
+  padding-right: 34px;
+  text-overflow: ellipsis;
+}
+
+.auth-settings-section-stacked > select:hover:not(:disabled),
+.report-field select:hover:not(:disabled),
+.games-topic-select:hover:not(:disabled),
+.bible-nav-select:hover:not(:disabled) {
+  border-color: var(--accent);
+}
+
+.auth-settings-section-stacked > select:focus-visible,
+.games-topic-select:focus-visible,
+.bible-nav-select:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.auth-settings-section-stacked > select:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.auth-settings-section-stacked > select option {
+  background: var(--panel-bg);
+  color: var(--text);
+}
+
+/* A description that sits directly above its dropdown: the shared .auth-benefits rule (a rule under the
+ * blurb, for the logged-out form) put a divider between them and left the select looking detached. */
+.auth-settings-section-stacked:has(> select) > .auth-benefits {
+  margin: 0;
+  padding-bottom: 0;
+  border-bottom: none;
+}
+
+/* --- Utility pages read at the app's reading scale ---
+ * Settings, My Profile, the social pages (.friends-panel: Friends, Groups, Messages) and the Admin Console sheets drew their type at 11-14px
+ * (labels 13, helper text 12, selects 14) beside a reading page whose scripture is 17-21px, so the
+ * same app read as two sizes. Every font-size in them is `calc(<n>px * var(--tsz, 1))`, so one factor
+ * on --tsz lifts the whole page together and the Text Size setting still multiplies it. 1.35 puts
+ * 13px labels at ~17.5 and 12px helper text at ~16 on a desktop; phones use 1.2 so the page stays
+ * balanced on a 375px screen. About keeps its own, already larger, type. The header is not touched:
+ * it renders identically on every page (23px wordmark, same --tsz). */
+.myprofile-root:not(.about-root),
+.friends-panel,
+.auth-admin-sheet {
+  --tsz: calc(var(--text-scale, 1) * 1.35);
+}
+
+@media (max-width: 768px) {
+  .myprofile-root:not(.about-root),
+  .friends-panel,
+  .auth-admin-sheet {
+    --tsz: calc(var(--text-scale, 1) * 1.2);
+  }
+}
+
+/* Dropdowns inside those pages: 17px on desktop. On phones the iOS 16px floor
+ * (!important, further up) wins, which is as large as a select should be next to 15-16px labels. */
+.myprofile-root:not(.about-root) select,
+.friends-panel select,
+.auth-admin-sheet select {
+  font-size: calc(17px * var(--text-scale, 1));
+}
+
+@media (max-width: 768px) {
+  .myprofile-root:not(.about-root) select,
+  .friends-panel select,
+  .auth-admin-sheet select {
+    font-size: max(16px, calc(16px * var(--text-scale, 1))) !important;
+  }
+}
+
+/* --- Utility-page control contrast (Settings, My Profile, Friends and the panels that share them) -----
+ * Every theme set these controls' fill to --surface-sunken or transparent and their edge to --border:
+ * a hair off the page colour (1.1:1 fill, 1.2-1.9:1 edge in the light themes), so on Sky Reader the
+ * dropdowns, the Navigation Bar card and the A-/A+ buttons dissolved into the page. Controls now sit on
+ * the raised surface (--panel-bg) with an edge that clears 3:1 against BOTH the page (--bg) and that
+ * raised surface (WCAG 1.4.11), plus a faint shadow. --ctl-border is text-muted blended toward the page,
+ * so it follows each theme's own hue; Sticker Pop keeps its black outline and hard shadow. Last in the
+ * file so it wins on order. Measured per theme by scripts/signed-in-harness/examples/settings-contrast.mjs. */
+.myprofile-root,
+.friends-panel {
+  --ctl-bg: var(--panel-bg);
+  --ctl-border: color-mix(in srgb, var(--text-muted) 78%, var(--bg));
+  --ctl-shadow: 0 1px 2px color-mix(in srgb, var(--text-h) 20%, transparent);
+}
+html[data-skin="sticker"] .myprofile-root,
+html[data-skin="sticker"] .friends-panel {
+  --ctl-border: var(--input-border);
+  --ctl-shadow: 2px 2px 0 #15110e;
+}
+
+.myprofile-root select,
+.friends-panel select,
+.myprofile-root .auth-tabbar-list,
+.myprofile-root .auth-text-size button,
+.myprofile-root .auth-tabbar-reset,
+.myprofile-root .myprofile-link-row,
+.myprofile-root .auth-settings-section-stacked > button,
+.myprofile-root .myprofile-social-links button,
+.friends-panel .myprofile-social-links button:not(.myprofile-social-links-active),
+.friends-panel .friends-list-item,
+.friends-panel .friends-message-button,
+.friends-panel .friends-invite-link-button,
+.friends-panel .friends-add-form input,
+.friends-panel .friends-decline {
+  background-color: var(--ctl-bg) !important;
+  border: 1px solid var(--ctl-border) !important;
+  box-shadow: var(--ctl-shadow);
+  color: var(--text);
+}
+.myprofile-root .auth-tabbar-reset:disabled { color: var(--text-muted); }
+.myprofile-root .auth-settings-section-stacked > button {
+  min-height: 40px;
+  padding: 9px 14px;
+  border-radius: 8px !important;
+  font-family: var(--sans);
+  font-size: calc(14px * var(--tsz, 1));
+  font-weight: 600;
+  cursor: pointer;
+}
+.myprofile-root .auth-settings-section-stacked > button:disabled { opacity: 0.6; cursor: default; }
+/* The delete-account section is a danger zone: its button keeps a red edge and label. */
+.myprofile-root .delete-account-section > button {
+  border-color: var(--danger) !important;
+  color: color-mix(in srgb, var(--danger) 85%, var(--text-h));
+}
+/* A friend's name card is a row, not a button; its fill was the sunken well, now raised. */
+.friends-panel .friends-list-item-clickable:hover { background-color: var(--accent-bg) !important; }
+.myprofile-root .myprofile-link-row:hover { background-color: var(--accent-bg) !important; }
+
+/* --- Church panel polish (launch) -------------------------------------------
+ * Members rows: the name gets the room it needs and the role picker / Remove wrap
+ * below it on a narrow panel instead of squeezing it to "Harness Fri…". The role
+ * badge sits inline with the name and is never clipped. */
+.friends-panel .group-member-item {
+  flex-wrap: wrap;
+  align-items: center;
+  row-gap: 6px;
+}
+.friends-panel .group-member-item > span:first-child {
+  flex: 1 1 11em;
+  min-width: 0;
+  overflow: visible;
+  text-overflow: clip;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.friends-panel .group-member-item .group-role-badge {
+  display: inline-block;
+  margin-top: 2px;
+  white-space: nowrap;
+}
+.friends-panel .group-member-item .friends-request-actions {
+  flex: 0 0 auto;
+  flex-wrap: wrap;
+}
+.church-role-blurb {
+  margin: 4px 0 0;
+}
+.church-role-blurb strong {
+  color: var(--text);
+}
+
+/* Leave / Close: real buttons. Colours come from the --ctl-* tokens each skin already sets on
+ * .friends-panel (Default, Kapow, Doodle, Outpost, Linen, Slate...), --danger for Close. */
+.friends-panel .church-action-btn {
+  width: 100%;
+  min-height: 42px;
+  padding: 10px 14px;
+  border-radius: var(--sk-r, 8px);
+  border: var(--sk-bw, 1px) solid var(--ctl-border, var(--border));
+  background: var(--ctl-bg, var(--panel-bg, var(--surface-sunken)));
+  box-shadow: var(--ctl-shadow, none);
+  color: var(--text);
+  font-family: var(--sans, inherit);
+  font-size: calc(14px * var(--tsz, 1));
+  font-weight: 600;
+  cursor: pointer;
+}
+.friends-panel .church-action-btn:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.friends-panel .church-action-btn--danger {
+  border-color: var(--danger);
+  color: var(--danger);
+}
+.friends-panel .church-action-btn--danger:hover {
+  background: var(--danger);
+  border-color: var(--danger);
+  color: #fff;
+}
+.friends-panel .church-action-btn--danger.is-confirming {
+  background: var(--danger);
+  color: #fff;
+}
+.friends-panel .church-action-btn:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
 }

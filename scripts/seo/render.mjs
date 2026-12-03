@@ -39,6 +39,15 @@ const ldJson = (obj) => JSON.stringify(obj, null, 0).replace(/</g, "\\u003c");
 // ---------------------------------------------------------------- fragments
 const p = (html) => `<p>${html}</p>`;
 const section = (heading, inner) => (inner ? `<section><h2>${esc(heading)}</h2>${inner}</section>` : "");
+/* The two named main sections every article shares, matching the app's ArticleSections.tsx:
+ * "Snapshot" is the short lead summary, "Dig Deeper" the long-form body. Everything written inside
+ * Dig Deeper is a `subsection` (h3) of it. */
+const snapshot = (html) => section("Snapshot", `<p class="lead">${html}</p>`);
+const subsection = (heading, inner) => (inner ? `<section><h3>${esc(heading)}</h3>${inner}</section>` : "");
+const digDeeper = (...parts) => {
+  const inner = parts.join("");
+  return inner ? `<section class="dig"><h2>Dig Deeper</h2>${inner}</section>` : "";
+};
 const ul = (items) => (items.length ? `<ul>${items.map((i) => `<li>${i}</li>`).join("")}</ul>` : "");
 
 const extLink = (url, label) =>
@@ -78,6 +87,9 @@ h1{font-family:"Cormorant Garamond",Georgia,serif;font-weight:600;font-size:clam
 .lead{font-family:"EB Garamond",Georgia,serif;font-size:21px;line-height:1.55;margin:0 0 8px}
 h2{font-family:"Cormorant Garamond",Georgia,serif;font-size:27px;font-weight:600;margin:38px 0 10px;padding-top:16px;border-top:1px solid var(--rule)}
 h3{font-size:16px;margin:22px 0 4px;font-weight:600}
+.dig h3{font-size:17px}
+.dig>h2+section>h3{margin-top:6px}
+.dig h4{font-size:15px;margin:16px 0 4px;font-weight:600}
 section p,li{font-family:"EB Garamond",Georgia,serif;font-size:18.5px;line-height:1.68}
 .bar nav,.crumbs,.kicker,.sub,.facts,.tag,.cta,footer{font-family:Archivo,-apple-system,sans-serif}
 ul{padding-left:1.15em}
@@ -95,6 +107,7 @@ blockquote cite{display:block;margin-top:4px;font-size:14px;font-style:normal;co
 .cite-tier{display:inline-block;font-size:11px;letter-spacing:.04em;text-transform:uppercase;padding:1px 6px;border:1px solid var(--rule);border-radius:4px;color:var(--muted);margin-right:6px;font-family:Archivo,sans-serif}
 .cite-supports{display:block;font-size:13.5px;font-style:italic;color:var(--muted)}
 figure{margin:16px 0}
+figure.likeness{margin:28px auto 0}
 figure img{width:100%;height:auto;border-radius:10px;display:block;background:var(--rule)}
 figcaption{font-size:13.5px;color:var(--muted);margin-top:6px;font-family:Archivo,sans-serif}
 .cta{margin:44px 0 0;padding:18px 20px;border:1px solid var(--rule);background:var(--card);border-radius:14px;box-shadow:var(--shadow)}
@@ -121,19 +134,16 @@ footer a{color:var(--muted)}
 
 const FONTS = `<link rel="stylesheet" href="/fonts/base.css">`;
 
-const NAV = [
-  ["/library", "Library"],
-  ["/places", "Places"],
-  ["/sites", "Sites"],
-  ["/people", "People"],
-  ["/topics", "Topics"],
-  ["/events", "Timeline"],
-];
+// The library is behind sign-in, so the public pages that remain (/about, /terms, /privacy,
+// /delete-account) carry no section nav and nothing that points at library routes.
+const NAV = [];
 
 const navHtml = (current) =>
-  `<nav aria-label="Sections">${NAV.map(
-    ([href, label]) => `<a href="${href}"${href === current ? ' aria-current="page"' : ""}>${label}</a>`
-  ).join("")}</nav>`;
+  NAV.length
+    ? `<nav aria-label="Sections">${NAV.map(
+        ([href, label]) => `<a href="${href}"${href === current ? ' aria-current="page"' : ""}>${label}</a>`
+      ).join("")}</nav>`
+    : "";
 
 const crumbsHtml = (trail) =>
   `<ol class="crumbs">${trail
@@ -221,12 +231,12 @@ ${FONTS}
 </head>
 <body>
 <a class="skip" href="#content">Skip to content</a>
-<header class="bar"><div class="in"><a class="brand" href="/library">Capstone Bible</a>${navHtml(current)}</div></header>
+<header class="bar"><div class="in"><a class="brand" href="/">Capstone Bible</a>${navHtml(current)}</div></header>
 <main${wide ? ' class="wide"' : ""} id="content">
 ${crumbsHtml(trail)}
 ${body}
-<div class="cta"><p>Capstone Bible is a free interactive study app — a map of every place in this library, a zoomable timeline of biblical and church history, the Bible text with every name in it linked to its article and personal notes.</p><a class="btn" href="/">Open Capstone Bible</a></div>
-<footer><p>Part of the <a href="/library">Capstone Bible library</a> — <a href="/places">places</a>, <a href="/sites">sites</a>, <a href="/people">people</a>, <a href="/topics">topics</a> and the <a href="/events">timeline</a>. Articles are written from a Protestant evangelical position and name other traditions' views where they differ.</p><p>Contact: <a href="mailto:admin@capstonebible.com">admin@capstonebible.com</a></p><p><a href="/about">About Capstone Bible</a> · <a href="/terms">Terms of Service</a> · <a href="/privacy">Privacy Policy</a> · <a href="/support">Support</a> · <a href="/delete-account">Delete your account</a></p></footer>
+<div class="cta"><p>Capstone Bible is a free interactive study app — a map of every place in Scripture, a timeline of biblical and church history, the Bible text with every name in it linked to its article and personal notes.</p><a class="btn" href="/">Open Capstone Bible</a></div>
+<footer><p>Contact: <a href="mailto:admin@capstonebible.com">admin@capstonebible.com</a></p><p><a href="/about">About Capstone Bible</a> · <a href="/terms">Terms of Service</a> · <a href="/privacy">Privacy Policy</a> · <a href="/support">Support</a> · <a href="/delete-account">Delete your account</a></p></footer>
 </main>
 </body>
 </html>`;
@@ -326,7 +336,7 @@ const archaeologySection = (arch, name) => {
         )} — ${extLink(ph.sourceUrl, "source & licence")}</figcaption></figure>`
     )
     .join("");
-  return section("Archaeology", (arch.note ? p(esc(arch.note)) : "") + photos);
+  return subsection("Archaeology", (arch.note ? p(esc(arch.note)) : "") + photos);
 };
 
 const reflectSection = (prompt) => (prompt ? section("Reflect", p(`<em>${esc(prompt)}</em>`)) : "");
@@ -417,10 +427,36 @@ const manuscriptFacts = (m) =>
     ["Facsimile", m.facsimileUrl ? extLink(m.facsimileUrl, "View the manuscript") : ""],
   ]);
 
+/** A person's likeness, below Dig Deeper: the same allow-list the app reads (data/personLikeness.ts).
+ * Fills the column up to the file's own pixel width and a height limit, centred, never cropped. The
+ * page's social preview image is not affected. */
+const likenessFigure = (img) => {
+  if (!img) return "";
+  const ratio = img.width / img.height;
+  return `<figure class="likeness" style="max-width:min(100%,${img.width}px,calc(${ratio.toFixed(4)} * min(600px,75vh)))"><img src="${esc(
+    img.src
+  )}" alt="${esc(img.alt)}" width="${img.width}" height="${img.height}" loading="lazy" decoding="async"><figcaption>${esc(
+    img.caption
+  )} ${extLink(img.sourceUrl, img.credit)}</figcaption></figure>`;
+};
+
 const heading = (title, kicker, sub) =>
   `${kicker ? `<p class="kicker">${esc(kicker)}</p>` : ""}<h1>${esc(title)}</h1>${
     sub ? `<p class="sub">${sub}</p>` : ""
   }`;
+
+/** The short note under a young-earth date (src/data/datingDebate.ts), with a link to the topic
+ * that argues each side. Plain text, never linkified, so it adds no block to the seo-only-links
+ * snapshot; the topic link is resolved through urlFor like any other explicit cross-reference, so a
+ * missing topic renders the note without a dead link. */
+const youngEarthNote = (record, ctx) => {
+  const d = ctx.datingDebate;
+  if (!record.youngEarthDate || !d) return "";
+  const href = ctx.urlFor("topic", d.AGE_OF_EARTH_TOPIC_ID);
+  return `<p class="note"><strong>${esc(d.YOUNG_EARTH_DATE_LABEL)}.</strong> ${esc(d.YOUNG_EARTH_DATE_NOTE)}${
+    href ? ` <a href="${esc(href)}">Read the case for each view: ${esc(d.AGE_OF_EARTH_TOPIC_NAME)}</a>` : ""
+  }</p>`;
+};
 
 const paras = (arr, id, ctx) => (arr ?? []).map((t) => p(ctx.linkify(t, id))).join("");
 
@@ -463,15 +499,12 @@ const CERTAINTY_NOTE = {
 export function locationPage(loc, ctx) {
   const cat = CATEGORY_LABEL[loc.category] ?? loc.category;
   const facts = loc.history?.notableFacts ?? [];
-  // A Location has no `summary` field of its own, so the lead is composed from what the record does
-  // state — its category and its modern name — and the notable facts follow underneath. Nothing is
-  // asserted here that is not already in the data; "today X" is dropped when the modern name merely
-  // restates the ancient one ("Jerusalem, today Jerusalem, Israel").
-  const modernDiffers =
-    loc.modernName && !loc.modernName.toLowerCase().startsWith(loc.name.toLowerCase());
-  const lead = `${loc.name} is a ${cat.toLowerCase()} of the biblical world${
-    modernDiffers ? `, known today as ${loc.modernName}` : ""
-  }.`;
+  // A Location has no `summary` field of its own, so the lead is composed from its name and category
+  // alone, and the notable facts follow underneath. The modern name is NOT folded into the sentence:
+  // the field often holds a hedge rather than a name ("Location disputed — ...", "Traditionally
+  // identified with ...", "Exact site unidentified; ..."), and "known today as" turned each of those
+  // into a false statement. It is printed under the title with its own label instead.
+  const lead = `${loc.name} is a ${cat.toLowerCase()} of the biblical world.`;
   const description = clip(`${lead} ${facts[0] ?? ""}`);
   const trail = [
     { name: "Library", path: "/library" },
@@ -485,29 +518,31 @@ export function locationPage(loc, ctx) {
       cat,
       [
         loc.pronunciation ? `<span class="note">${esc(loc.pronunciation)}</span>` : "",
-        loc.modernName ? `Modern ${esc(loc.modernName)}` : "",
+        loc.modernName ? `Modern location: ${esc(loc.modernName)}` : "",
         loc.alternateNames?.length ? `Also called ${esc(loc.alternateNames.join(", "))}` : "",
       ]
         .filter(Boolean)
         .join(" · ")
     ),
     `<p class="lead">${esc(lead)}</p>`,
-    facts.length ? section("What is known", ul(facts.map((f) => ctx.linkify(f, loc.id)))) : "",
-    section(
-      "History",
-      dl([
-        ["Founded", loc.history?.founded ? esc(loc.history.founded) : ""],
-        ["Population", loc.history?.population ? esc(loc.history.population) : ""],
-        ["Industry", loc.history?.industry ? esc(loc.history.industry) : ""],
-        ["Coordinates", esc(coordLabel(loc.coordinates))],
-      ]) +
-        (rulers.length
-          ? `<h3>Rulers and powers</h3>${ul(
-              rulers.map((r) => `${ctx.linkify(r.name, loc.id)} <span class="note">— ${esc(r.period)}</span>`)
-            )}`
-          : "")
+    digDeeper(
+      facts.length ? subsection("What is known", ul(facts.map((f) => ctx.linkify(f, loc.id)))) : "",
+      subsection(
+        "History",
+        dl([
+          ["Founded", loc.history?.founded ? esc(loc.history.founded) : ""],
+          ["Population", loc.history?.population ? esc(loc.history.population) : ""],
+          ["Industry", loc.history?.industry ? esc(loc.history.industry) : ""],
+          ["Coordinates", esc(coordLabel(loc.coordinates))],
+        ]) +
+          (rulers.length
+            ? `<h4>Rulers and powers</h4>${ul(
+                rulers.map((r) => `${ctx.linkify(r.name, loc.id)} <span class="note">— ${esc(r.period)}</span>`)
+              )}`
+            : "")
+      ),
+      archaeologySection(loc.archaeology, loc.name)
     ),
-    archaeologySection(loc.archaeology, loc.name),
     versesSection(loc.verses),
     loc.modernMapUrl ? section("On a modern map", p(extLink(loc.modernMapUrl, `${loc.name} today`))) : "",
     sourcesSection(loc.sources),
@@ -548,15 +583,15 @@ export function poiPage(poi, ctx) {
       poi.tag,
       [
         poi.pronunciation ? `<span class="note">${esc(poi.pronunciation)}</span>` : "",
-        poi.modernName ? `Modern ${esc(poi.modernName)}` : "",
+        poi.modernName ? `Modern location: ${esc(poi.modernName)}` : "",
         poi.alternateNames?.length ? `Also called ${esc(poi.alternateNames.join(", "))}` : "",
         esc(coordLabel(poi.coordinates)),
       ]
         .filter(Boolean)
         .join(" · ")
     ),
-    `<p class="lead">${ctx.linkify(poi.description, poi.id)}</p>`,
-    archaeologySection(poi.archaeology, poi.name),
+    snapshot(ctx.linkify(poi.description, poi.id)),
+    digDeeper(archaeologySection(poi.archaeology, poi.name)),
     poi.modernMapUrl ? section("On a modern map", p(extLink(poi.modernMapUrl, `${poi.name} today`))) : "",
     sourcesSection(poi.sources),
     reflectSection(poi.reflectionPrompt),
@@ -615,31 +650,37 @@ export function personPage(person, ctx) {
         .filter(Boolean)
         .join(" · ")
     ),
-    `<p class="lead">${ctx.linkify(person.summary, person.id)}</p>`,
-    section("Life and work", paras(person.lifeStory, person.id, ctx)),
-    dl([
-      ["Occupation", person.occupation ? ctx.linkify(person.occupation, person.id) : ""],
-      ["Places", person.placesLived ? ctx.linkify(person.placesLived, person.id) : ""],
-      [
-        "Dates",
-        person.lifespanLabel
-          ? `${esc(person.lifespanLabel)}${
-              person.lifespanCertainty && person.lifespanCertainty !== "firm"
-                ? ` <span class="tag">${esc(CERTAINTY_NOTE[person.lifespanCertainty] ?? person.lifespanCertainty)}</span>`
-                : ""
-            }`
-          : "",
-      ],
-    ]),
-    person.lifespanDatingNotes ? section("Dating", p(ctx.linkify(person.lifespanDatingNotes, person.id))) : "",
-    person.controversies?.length
-      ? section("Questions and debates", paras(person.controversies, person.id, ctx))
-      : "",
-    evidence
-      ? section(evidenceHeading, evidence)
-      : person.noExtraBiblicalRecordNote
-        ? section(evidenceHeading, p(`<span class="note">${esc(person.noExtraBiblicalRecordNote)}</span>`))
-        : "",
+    youngEarthNote(person, ctx),
+    snapshot(ctx.linkify(person.summary, person.id)),
+    digDeeper(
+      subsection("Life and work", paras(person.lifeStory, person.id, ctx)),
+      dl([
+        ["Occupation", person.occupation ? ctx.linkify(person.occupation, person.id) : ""],
+        ["Places", person.placesLived ? ctx.linkify(person.placesLived, person.id) : ""],
+        [
+          "Dates",
+          person.lifespanLabel
+            ? `${esc(person.lifespanLabel)}${
+                person.lifespanCertainty && person.lifespanCertainty !== "firm"
+                  ? ` <span class="tag">${esc(CERTAINTY_NOTE[person.lifespanCertainty] ?? person.lifespanCertainty)}</span>`
+                  : ""
+              }`
+            : "",
+        ],
+      ]),
+      person.lifespanDatingNotes ? subsection("Dating", p(ctx.linkify(person.lifespanDatingNotes, person.id))) : "",
+      person.controversies?.length
+        ? subsection("Questions and debates", paras(person.controversies, person.id, ctx))
+        : ""
+    ),
+    likenessFigure(ctx.personLikeness.likenessImage(person.id)),
+    // Never for a modern person, and never a default sentence: data/personEvidence.ts, the same rule
+    // the app applies.
+    !ctx.personEvidence.showsHistoricalEvidence(person)
+      ? ""
+      : evidence
+        ? section(evidenceHeading, evidence)
+        : section(evidenceHeading, p(`<span class="note">${esc(person.noExtraBiblicalRecordNote)}</span>`)),
     person.quotes?.length
       ? section(
           "In their own words",
@@ -708,10 +749,10 @@ export function topicPage(topic, ctx) {
         .filter(Boolean)
         .join(" ")
     ),
-    `<p class="lead">${ctx.linkify(topic.summary, topic.id)}</p>`,
+    snapshot(ctx.linkify(topic.summary, topic.id)),
     d ? discoveryFacts(d, ctx) : "",
     m ? manuscriptFacts(m) : "",
-    (topic.sections ?? []).map((s) => section(s.heading, paras(s.paragraphs, topic.id, ctx))).join(""),
+    digDeeper(...(topic.sections ?? []).map((s) => subsection(s.heading, paras(s.paragraphs, topic.id, ctx)))),
     versesSection(topic.verses),
     citationsSection(topic.citations),
     sourcesSection(topic.sources),
@@ -785,6 +826,94 @@ function topicJsonLd(topic) {
   return [{ ...article, about: { "@id": `${absolute(path)}#subject` } }, { "@id": `${absolute(path)}#subject`, ...about }];
 }
 
+// ---------------------------------------------------------------- religions and denominations
+const BELIEF_AREA_LABEL = {
+  "world-religion": "World Religions and Worldviews",
+  "christian-tradition": "Christian Traditions and Denominations",
+};
+
+const BELIEF_SOURCE_LABEL = {
+  official: "Official",
+  primary: "Primary text",
+  scholarly: "Scholarship",
+  data: "Survey / statistics",
+  reference: "Reference",
+  encyclopedic: "Encyclopedia",
+};
+
+/** A Religions and Denominations article. Built from the Topic-shaped record (so its sections are
+ * exactly the app's), with the structured BeliefRecord on `topic.belief` for the facts block, the
+ * classification notice and the typed source list. JSON-LD is a plain Article: schema.org has no
+ * type for "a religion", and none is invented. */
+export function beliefPage(topic, ctx) {
+  const b = topic.belief;
+  const a = b.adherents;
+  // Same switch TopicPanel reads: no auto-links in an article on a tradition outside Scripture.
+  const prose = b.noBibleLinks ? { ...ctx, linkify: (text) => esc(String(text ?? "")) } : ctx;
+  const description = clip(`${topic.name} — ${topic.summary}`);
+  const path = itemPath("religion", topic.id);
+  const trail = [
+    { name: "Library", path: "/library" },
+    { name: "Religions and Denominations", path: indexPath("religions") },
+    { name: topic.name, path },
+  ];
+  const facts = dl([
+    [b.founding.founderKind === "single" ? "Founder" : "Founders", esc(b.founding.founders)],
+    [
+      "Founded",
+      `${esc(b.founding.date)}${b.founding.place ? ` · ${esc(b.founding.place)}` : ""}${
+        b.founding.dateNote ? ` <span class="note">${esc(b.founding.dateNote)}</span>` : ""
+      }`,
+    ],
+    [
+      "Adherents",
+      `${esc(`${a.figure} (${a.year})`)} <span class="note">Counts ${esc(a.counts)}. Source: ${extLink(a.source.url, a.source.label)}${
+        a.verified ? "" : " · figure not yet verified"
+      }${a.note ? `. ${esc(a.note)}` : ""}</span>`,
+    ],
+    ["Group", esc(`${BELIEF_AREA_LABEL[b.area]} · ${b.group}`)],
+  ]);
+  const related = (b.relatedIds ?? [])
+    .map((id) => ({ href: ctx.urlFor("belief", id), name: ctx.nameFor?.("belief", id) }))
+    .filter((r) => r.href && r.name);
+  const body = [
+    heading(
+      topic.name,
+      topic.role,
+      topic.alternateNames?.length ? `Also called ${esc(topic.alternateNames.join(", "))}` : ""
+    ),
+    snapshot(prose.linkify(topic.summary, topic.id)),
+    b.classificationNote ? `<p class="note"><strong>About this classification.</strong> ${esc(b.classificationNote)}</p>` : "",
+    facts,
+    digDeeper(...(topic.sections ?? []).map((s) => subsection(s.heading, paras(s.paragraphs, topic.id, prose)))),
+    versesSection(topic.verses),
+    section(
+      "Sources",
+      ul(
+        b.sources.map(
+          (s) =>
+            `<span class="cite-tier">${esc(BELIEF_SOURCE_LABEL[s.kind] ?? s.kind)}</span>${extLink(s.url, s.label)}${
+              s.note ? ` <span class="note">— ${esc(s.note)}</span>` : ""
+            }`
+        )
+      )
+    ),
+    related.length
+      ? section("Related articles", ul(related.map((r) => `<a href="${r.href}">${esc(r.name)}</a>`)))
+      : "",
+    moreSection("religions and denominations", ctx.siblings),
+  ].join("");
+  return page({
+    title: `${topic.name} — ${topic.role} | ${SITE_NAME}`,
+    description,
+    canonical: path,
+    trail,
+    jsonLd: [articleLd(`${topic.name}: ${topic.role}`, topic.summary, path)],
+    body,
+    current: "/religions",
+  });
+}
+
 export function eventPage(ev, ctx) {
   const cat = EVENT_CATEGORY_LABEL[ev.category] ?? ev.category;
   const description = clip(`${ev.title} (${ev.dateLabel}) — ${ev.summary}`);
@@ -803,9 +932,12 @@ export function eventPage(ev, ctx) {
           : ""
       }`
     ),
-    `<p class="lead">${ctx.linkify(ev.summary, ev.id)}</p>`,
-    section("The event", paras(splitParas(ev.article), ev.id, ctx)),
-    ev.datingNotes ? section("Dating", p(ctx.linkify(ev.datingNotes, ev.id))) : "",
+    youngEarthNote(ev, ctx),
+    snapshot(ctx.linkify(ev.summary, ev.id)),
+    digDeeper(
+      subsection("The event", paras(splitParas(ev.article), ev.id, ctx)),
+      ev.datingNotes ? subsection("Dating", p(ctx.linkify(ev.datingNotes, ev.id))) : ""
+    ),
     ev.scriptureRefs?.length
       ? section("Scripture references", ul(ev.scriptureRefs.map((r) => `<span class="ref">${esc(r)}</span>`)))
       : "",
@@ -889,6 +1021,7 @@ export function hubPage(counts, total) {
     ["/sites", "Biblical Sites & Archaeology", counts.pois, "Excavated sites, fortresses, pools and tombs, with what has actually been recovered at each."],
     ["/people", "People", counts.people, "Biblical figures, church fathers, reformers, and the rulers of the surrounding world."],
     ["/topics", "Topics & Doctrines", counts.topics, "Practices, doctrines, people groups and concepts the text assumes you already know."],
+    ["/religions", "Religions and Denominations", counts.beliefTopics, "World religions, worldviews and the Christian traditions — founders, adherents, beliefs and practice, with an evangelical assessment and each one's own reply."],
     ["/events", "Bible & Church History Timeline", counts.timelineEvents, "Creation to the modern missions movement, with how firmly each date is established."],
   ];
   const body = [
@@ -932,21 +1065,36 @@ export function hubPage(counts, total) {
 
 // ---------------------------------------------------------------- about
 /**
- * The public "About Capstone Bible" page at /about. The words are Robbie's and live in
+ * The public "About Capstone Bible" page at /about. The built-in words are Robbie's and live in
  * src/data/aboutPage.ts, which the app's own AboutView reads too. They are escaped and otherwise
- * untouched: no auto-linking, nothing added. "Back" is a plain link to the app because these pages
- * carry no script.
+ * untouched: no auto-linking, nothing added. "Back" is a plain link to the app.
+ *
+ * THE ONE PUBLIC PAGE THAT CARRIES A SCRIPT, AND WHY. The owner can change these words from the Admin
+ * Console without a deploy (sql/051, lib/aboutContent.ts), and this address has to show the saved
+ * text too. So the HTML below is the BUILT-IN text — what a crawler, a link preview and a reader
+ * without JavaScript get, and what everyone gets if anything below fails — and `aboutLoaderScript`
+ * then asks Supabase for the saved row and, only if one exists in the right shape, swaps the words.
+ *
+ * What that script is NOT, which is what AGENTS.md's "no script, no Supabase client, no session" rule
+ * protects: it is not supabase-js, it has no session, sends no cookies (credentials: "omit"), stores
+ * nothing, reads one row of one table that anon is granted SELECT on and that holds nothing but the
+ * page's words, and it draws them with textContent — never innerHTML — so the saved text cannot become
+ * markup. The anon key it carries is the same public key already in the app bundle. When the build has
+ * no Supabase config, no script is emitted at all and the page is exactly the static document it was.
  */
-export function aboutPage(about) {
+export function aboutPage(about, supabase = null) {
   const trail = [{ name: about.ABOUT_TITLE, path: "/about" }];
   const body = [
     `<p class="back"><a href="/">‹ Back to Capstone Bible</a></p>`,
     heading(about.ABOUT_TITLE, "", ""),
+    `<div id="about-words">`,
     `<blockquote class="pull">${esc(about.ABOUT_PULL_QUOTE)}</blockquote>`,
     ...about.ABOUT_SECTIONS.map((s) => {
       const inner = s.paragraphs.map((t) => p(esc(t))).join("");
       return s.heading ? section(s.heading, inner) : `<section>${inner}</section>`;
     }),
+    `</div>`,
+    aboutLoaderScript(supabase),
   ].join("");
 
   return page({
@@ -967,6 +1115,28 @@ export function aboutPage(about) {
     current: "/about",
     ogType: "website",
   });
+}
+
+/** The inline loader for /about. See aboutPage() above. `ok` mirrors sql/051's
+ * about_page_content_ok() and lib/aboutContent.ts's aboutContentProblem(): a row in any other shape
+ * is ignored and the built-in text stays. Returns "" (no script) unless both values are present and
+ * the URL is https. */
+export function aboutLoaderScript(supabase) {
+  const url = supabase?.url;
+  const key = supabase?.anonKey;
+  if (typeof url !== "string" || typeof key !== "string" || !/^https:\/\/[^\s"'<>]+$/.test(url) || !key) return "";
+  const lit = (v) => JSON.stringify(v).replace(/</g, "\\u003c");
+  return `<script>(function(){var U=${lit(url.replace(/\/+$/, ""))},K=${lit(key)};if(!window.fetch)return;
+function str(v,max,blank){return typeof v==="string"&&v.length<=max&&(blank||v.trim().length>0)}
+function ok(c){if(!c||typeof c!=="object"||Array.isArray(c)||Object.keys(c).length!==2||!str(c.quote,1000,true)||!Array.isArray(c.sections)||c.sections.length<1||c.sections.length>40)return false;
+for(var i=0;i<c.sections.length;i++){var s=c.sections[i];if(!s||typeof s!=="object"||Object.keys(s).length!==2||!(s.heading===null||str(s.heading,200))||!Array.isArray(s.paragraphs)||s.paragraphs.length<1||s.paragraphs.length>100)return false;
+for(var j=0;j<s.paragraphs.length;j++)if(!str(s.paragraphs[j],10000))return false}return true}
+function el(tag,text,cls){var e=document.createElement(tag);e.textContent=text;if(cls)e.className=cls;return e}
+fetch(U+"/rest/v1/about_page?id=eq.1&select=content",{headers:{apikey:K,Authorization:"Bearer "+K,Accept:"application/json"},credentials:"omit",cache:"no-store"})
+.then(function(r){return r.ok?r.json():null}).then(function(rows){var c=rows&&rows[0]&&rows[0].content;var root=document.getElementById("about-words");if(!root||!ok(c))return;
+var f=document.createDocumentFragment();if(c.quote.trim())f.appendChild(el("blockquote",c.quote,"pull"));
+c.sections.forEach(function(s){var sec=document.createElement("section");if(s.heading)sec.appendChild(el("h2",s.heading));s.paragraphs.forEach(function(t){sec.appendChild(el("p",t))});f.appendChild(sec)});
+while(root.firstChild)root.removeChild(root.firstChild);root.appendChild(f);root.setAttribute("data-source","saved")}).catch(function(){})})();</script>`;
 }
 
 // ---------------------------------------------------------------- account deletion

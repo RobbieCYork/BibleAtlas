@@ -18,13 +18,15 @@ import { FAKE_HOST } from "./personas.mjs";
 const CHROME = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-export async function launchChrome() {
+/** `extraArgs` adds Chrome switches for one check (e.g. fake camera/mic devices). */
+export async function launchChrome({ extraArgs = [] } = {}) {
   if (!existsSync(CHROME)) throw new Error(`Google Chrome not found at ${CHROME}`);
   const profile = mkdtempSync(join(tmpdir(), "signed-in-harness-chrome."));
   const proc = spawn(CHROME, [
     "--headless=new", "--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist", "--no-first-run", "--no-default-browser-check",
     "--disable-background-timer-throttling", "--disable-renderer-backgrounding", "--disable-backgrounding-occluded-windows",
     "--host-resolver-rules=MAP * ~NOTFOUND , EXCLUDE 127.0.0.1",
+    ...extraArgs,
     `--user-data-dir=${profile}`, "--remote-debugging-port=0", "about:blank",
   ], { stdio: "ignore" });
   const portFile = join(profile, "DevToolsActivePort");
@@ -62,7 +64,7 @@ export async function openTab(cdpPort) {
  * `serve(req)` answers fake-host requests. `allowHosts` are extra hosts to let through (rare; each
  * one is a hole, so the default is none).
  */
-export async function closeNetwork(tab, { previewOrigin, serve, allowHosts = [], forbiddenHosts = [] }) {
+export async function closeNetwork(tab, { previewOrigin, serve, allowHosts = [], forbiddenHosts = [], gate }) {
   const ledger = { app: 0, fake: 0, blocked: [], continuedExternal: 0, forbiddenAttempts: 0, websockets: [] };
   const previewHost = new URL(previewOrigin).host;
   await tab.send("Network.enable");
@@ -73,6 +75,8 @@ export async function closeNetwork(tab, { previewOrigin, serve, allowHosts = [],
     let host = "";
     try { host = new URL(request.url).host; } catch { /* data: etc. */ }
     try {
+      // A script's own say over a request (scripts/offline-harness: slow it down, or cut it off).
+      if (gate && (await gate(request)) === "fail") return await tab.send("Fetch.failRequest", { requestId, errorReason: "InternetDisconnected" });
       if (host === previewHost || request.url.startsWith("data:") || request.url.startsWith("blob:")) {
         ledger.app++;
         return await tab.send("Fetch.continueRequest", { requestId });

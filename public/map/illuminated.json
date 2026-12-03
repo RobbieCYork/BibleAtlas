@@ -4212,7 +4212,8 @@
      8,
      15.4
     ],
-    "text-transform": "uppercase"
+    "text-transform": "uppercase",
+    "visibility": "none"
    },
    "paint": {
     "text-color": "#7C6644",
@@ -4466,7 +4467,8 @@
      17.9
     ],
     "text-letter-spacing": 0.26,
-    "text-transform": "uppercase"
+    "text-transform": "uppercase",
+    "visibility": "none"
    },
    "paint": {
     "text-color": "#71593A",
@@ -4549,7 +4551,8 @@
      17.9
     ],
     "text-letter-spacing": 0.28,
-    "text-transform": "uppercase"
+    "text-transform": "uppercase",
+    "visibility": "none"
    },
    "paint": {
     "text-color": "#6A5433",
@@ -4632,7 +4635,8 @@
      17.9
     ],
     "text-letter-spacing": 0.3,
-    "text-transform": "uppercase"
+    "text-transform": "uppercase",
+    "visibility": "none"
    },
    "paint": {
     "text-color": "#5E4A2C",

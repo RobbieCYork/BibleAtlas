@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { supabase, type SermonNote } from "../lib/supabase";
 import Icon from "./Icon";
 import SermonNoteEditor, { type SermonEditorDraft } from "./SermonNoteEditor";
@@ -17,6 +17,9 @@ interface SermonNotesViewProps {
    * list. Cleared by the parent once it has been consumed. */
   openNoteId?: string | null;
   onOpenedNote?: () => void;
+  /** Bumped each time the already-active "Sermon Notes" tab is tapped again; an open editor returns
+   * to the list. The editor here has no Back button — the tab is the way out. */
+  resetSignal?: number;
 }
 
 type Screen = "list" | "editor";
@@ -68,8 +71,14 @@ function provenanceLine(note: SermonNote): string | null {
  * sql/033 adds no policy and no grant to it; a note that started as a fork is storage-
  * indistinguishable from one that was typed from scratch, apart from five nullable columns that
  * record where it came from. */
-export default function SermonNotesView({ userId, searchQuery, openNoteId, onOpenedNote }: SermonNotesViewProps) {
+export default function SermonNotesView({ userId, searchQuery, openNoteId, onOpenedNote, resetSignal }: SermonNotesViewProps) {
   const [screen, setScreen] = useState<Screen>("list");
+  const lastReset = useRef(resetSignal);
+  useEffect(() => {
+    if (lastReset.current === resetSignal) return;
+    lastReset.current = resetSignal;
+    setScreen("list");
+  }, [resetSignal]);
   const [entries, setEntries] = useState<SermonNote[]>([]);
   const [loading, setLoading] = useState(false);
   /** null while editing a brand-new, not-yet-saved entry; set once the first autosave completes. */
@@ -241,8 +250,6 @@ export default function SermonNotesView({ userId, searchQuery, openNoteId, onOpe
       initialBody={active?.body ?? ""}
       startsUnsaved={activeId === null}
       titlePlaceholder={defaultTitle()}
-      backLabel="Back to sermon notes"
-      onBack={() => setScreen("list")}
       onSave={handleSave}
       onDelete={handleDelete}
       banner={

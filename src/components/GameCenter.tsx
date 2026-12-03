@@ -1,6 +1,7 @@
 import { track } from "../lib/analytics";
 import { useFeatures, type GameFeatureKey } from "../lib/features";
 import Icon, { type IconName } from "./Icon";
+import { useTwentyQMultiplayerEnabled } from "../lib/twentyQuestionsMultiplayer";
 import { TestingMarker } from "./FeatureRelease";
 
 export interface GameDef {
@@ -12,6 +13,9 @@ export interface GameDef {
   icon: IconName;
   title: string;
   tagline: string;
+  /** Shown instead of `tagline` once this game's multiplayer database step is applied (20 Questions:
+   * sql/057, asked through lib/twentyQuestionsMultiplayer.ts). Until then the solo wording stands. */
+  multiplayerTagline?: string;
 }
 
 /** The list of playable games — structured as a list from the start so adding another is just
@@ -23,6 +27,13 @@ export const GAMES: GameDef[] = [
     icon: "trivia",
     title: "Bible Trivia",
     tagline: "Live multiplayer trivia with video chat — every player answers, first correct doubles.",
+  },
+  {
+    key: "daily-name",
+    feature: "game_daily_name",
+    icon: "dailyName",
+    title: "Daily Name",
+    tagline: "One hidden Bible name a day, the same for everyone — six guesses. Practice as much as you like.",
   },
   {
     key: "saving-peter",
@@ -50,7 +61,15 @@ export const GAMES: GameDef[] = [
     feature: "game_chronology",
     icon: "chronology",
     title: "Chronology",
-    tagline: "Put events from the timeline back in the order they happened — Beginner to Expert.",
+    tagline: "Put events back in the order they happened. Pick a category, Beginner to Expert.",
+  },
+  {
+    key: "twenty-questions",
+    feature: "game_twenty_questions",
+    icon: "twentyQuestions",
+    title: "20 Questions",
+    tagline: "A secret person, place or thing from the Bible — find it in twenty yes-or-no questions.",
+    multiplayerTagline: "A secret person, place or thing from the Bible — find it in twenty yes-or-no questions, solo or taking turns with friends.",
   },
 ];
 
@@ -66,12 +85,9 @@ const GAME_FEATURE_KEYS = GAMES.map((g) => g.feature);
 export default function GameCenter({ onSelectGame }: GameCenterProps) {
   const stages = useFeatures(GAME_FEATURE_KEYS);
   const shown = GAMES.filter((g) => stages[g.feature].visible);
+  const tqMultiplayer = useTwentyQMultiplayerEnabled();
   return (
     <div className="game-center">
-      <div className="games-panel-intro">
-        <h2>Game Center</h2>
-        <p>Pick a game to play with friends.</p>
-      </div>
       <div className="game-center-list">
         {shown.length === 0 && <p className="games-high-scores-empty">No games are available right now — check back soon.</p>}
         {shown.map((g) => (
@@ -93,7 +109,7 @@ export default function GameCenter({ onSelectGame }: GameCenterProps) {
                 {g.title}
                 <TestingMarker show={stages[g.feature].inTesting} />
               </span>
-              <span className="game-center-card-tagline">{g.tagline}</span>
+              <span className="game-center-card-tagline">{g.multiplayerTagline && tqMultiplayer ? g.multiplayerTagline : g.tagline}</span>
             </span>
             <span className="game-center-card-chevron" aria-hidden="true">
               ›

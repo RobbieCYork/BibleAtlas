@@ -1,4 +1,8 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { applySignupChurch } from "./lib/signupChurch";
+import ChurchDetailsCard from "./components/ChurchDetailsCard";
+import { seenStorageKey as tourSeenStorageKey, AUTO_WINDOW_DAYS } from "./lib/welcomeTourSeen";
+import ViewAsPill from "./components/ViewAsPill";
+import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import type maplibregl from "maplibre-gl";
 import type { Session } from "@supabase/supabase-js";
 import MapView from "./components/MapView";
@@ -19,26 +23,36 @@ import ArticlesPanel from "./components/ArticlesPanel";
 import FriendsPanel from "./components/FriendsPanel";
 import { SOCIAL_CONNECTIONS_ENABLED, READING_PLANS_ENABLED } from "./lib/features";
 import ThenNowToggle, { type MapMode } from "./components/ThenNowToggle";
-import PanelMenu, { type PanelKey } from "./components/PanelMenu";
+import PanelMenu, { type DestinationKey, type PanelKey } from "./components/PanelMenu";
 import type { FriendsView } from "./components/ViewSwitcher";
+import { SocialNavContext } from "./lib/socialNav";
 import MobileTabBar from "./components/MobileTabBar";
 import ResizeHandle from "./components/ResizeHandle";
 import AuthButton from "./components/AuthButton";
 import SocialLinks from "./components/SocialLinks";
+import HeaderReportButton from "./components/HeaderReportButton";
 import MyProfileView from "./components/MyProfileView";
 import SettingsView from "./components/SettingsView";
 import AboutView from "./components/AboutView";
 import { ABOUT_TITLE } from "./data/aboutPage";
 import FriendProfileView from "./components/FriendProfileView";
+import FriendInviteNotice from "./components/FriendInviteNotice";
 import PeopleSearchBar from "./components/PeopleSearchBar";
+import FriendRequestBanner from "./components/FriendRequestBanner";
 import UnifiedSearchBar from "./components/UnifiedSearchBar";
 import NotificationToasts from "./components/NotificationToasts";
 import GameView from "./components/GameView";
+import type { GameArticleTarget } from "./lib/gameArticles";
 import BackButton from "./components/BackButton";
 import DisplayNameGate from "./components/DisplayNameGate";
+import { adoptGoogleDisplayName, isGoogleUser } from "./lib/googleSignIn";
 import ResetPasswordGate from "./components/ResetPasswordGate";
 import AuthGate from "./components/AuthGate";
-import { supabase, setRememberMe } from "./lib/supabase";
+import { supabase, setRememberMe, storedSession, isRememberMe } from "./lib/supabase";
+import { useDownloadSummary } from "./lib/offline/bibles";
+import { clearSavedAnnotations, syncAnnotations } from "./lib/offline/annotations";
+import { clearReaderData } from "./lib/offline/signOut";
+import { readLastPosition } from "./lib/offline/lastPosition";
 import { isChurchesAvailable, requestToJoinChurch } from "./lib/churchApi";
 import {
   clearRememberedSelection,
@@ -52,16 +66,41 @@ import { startAnalytics, track, noteAuthChange } from "./lib/analytics";
 import { locations } from "./data/locations";
 import { pois } from "./data/pois";
 import { people } from "./data/people";
-import { topics } from "./data/topics";
+import { topics as baseTopics } from "./data/topics";
+import { beliefTopics } from "./data/beliefs";
 import { timelineEvents } from "./data/timelineEvents";
-import { formatWalkStopReference, getActiveSeasonalWalk, getWalkDismissKey } from "./data/seasonalWalks";
+import { formatWalkStopReference, getActiveSeasonalWalk } from "./data/seasonalWalks";
 import SeasonalWalkPanel from "./components/SeasonalWalkPanel";
+import SeasonalWalkPrompt from "./components/SeasonalWalkPrompt";
+import { rememberWalkAnswer, useSeasonalWalkPrompt } from "./lib/seasonalWalkPrompt";
 import { TestViewStrip } from "./components/FeatureRelease";
-import { useFeature } from "./lib/features";
 import OfflineBanner from "./components/OfflineBanner";
 import { clearCachedNotes } from "./lib/offlineNotes";
 import { useOfflineSync } from "./lib/offlineSync";
+import { useFeature, useFeatureAdmin } from "./lib/features";
+import { useCustomMapAccess } from "./lib/customMapAccess";
+import CustomMapButton from "./components/customMap/CustomMapButton";
+import CustomMapBuilder from "./components/customMap/LazyCustomMapBuilder";
+import WelcomeTour from "./components/WelcomeTour";
+import { useWelcomeTourFirstRun } from "./lib/welcomeTourSeen";
+import { TOUR_ANCHORS } from "./data/welcomeTour";
 import "./App.css";
+
+/** The topics the app opens and lists: topics.ts plus the Religions and Denominations articles.
+ * Only the app sees this union. The name linker imports topics.ts directly, so the belief records
+ * never become link targets in Scripture or prose. */
+const topics = [...baseTopics, ...beliefTopics];
+
+const PENDING_LIBRARY_KEY = "pending-library-destination";
+type LibraryDest = { kind: "index" } | { kind: "place" | "site" | "person" | "topic" | "event"; id: string };
+/** Maps a library URL to the in-app article it stood for; null for any other path. */
+function parseLibraryPath(pathname: string): LibraryDest | null {
+  const m = pathname.replace(/\/+$/, "").match(/^\/(?:(library|places|sites|people|topics|religions|events)|(place|site|person|topic|religion|event)\/([^/]+))$/);
+  if (!m) return null;
+  if (m[1]) return { kind: "index" };
+  const kind = m[2] === "religion" ? "topic" : (m[2] as "place" | "site" | "person" | "topic" | "event");
+  try { return { kind, id: decodeURIComponent(m[3]) }; } catch { return null; }
+}
 
 const MIN_PANEL_WIDTH = 240;
 const MAX_PANEL_WIDTH = 800;
@@ -69,7 +108,7 @@ const MOBILE_QUERY = "(max-width: 768px)";
 
 /** One entry in the details "back" trail — enough to restore a prior selection without re-deriving it.
  * The "timeline" variant is different from the rest: it doesn't restore a *selection*, it restores
- * Timeline mode itself (the full-screen takeover) at the exact pan/zoom view the reader left behind
+ * Timeline mode itself (the full-screen takeover) at the exact view the reader left behind
  * when they followed a cross-link out of it (event article, Lifespans bar, or Books band). */
 type DetailsSelection =
   | { kind: "location"; id: string }
@@ -78,6 +117,36 @@ type DetailsSelection =
   | { kind: "topic"; id: string }
   | { kind: "timelineEvent"; id: string }
   | { kind: "timeline"; view: TimelineViewState };
+
+/** Where Back on a social screen returns to. */
+interface SocialOrigin {
+  /** The full-screen mode that was up, if any, and what it was showing. */
+  takeover: "profile" | "timeline" | "game" | null;
+  viewedPersonId: string | null;
+  overlay: "settings" | "about" | null;
+  /** Phone: the tab underneath. */
+  panel: PanelKey;
+  /** Desktop: the panel that was closed to make room for Social. */
+  evicted: PanelKey | null;
+}
+const SOCIAL_DEFAULT_ORIGIN: SocialOrigin = {
+  takeover: "profile",
+  viewedPersonId: null,
+  overlay: null,
+  panel: "bible",
+  evicted: null,
+};
+
+/** Only a new account that has already been through the welcome tour on this device. */
+function churchCardDue(user: { id: string; created_at: string }): boolean {
+  const age = Date.now() - Date.parse(user.created_at);
+  if (!(age < AUTO_WINDOW_DAYS * 86_400_000)) return false;
+  try {
+    return !!localStorage.getItem(tourSeenStorageKey(user.id));
+  } catch {
+    return false;
+  }
+}
 
 function App() {
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -157,6 +226,9 @@ function App() {
   // Avoids re-yanking the reader back to their saved spot on every token refresh — only restore
   // once per signed-in user per app load.
   const restoredForUserId = useRef<string | null>(null);
+  // True once a deep link (/person/..., an article URL) has opened its destination for this sign-in, so
+  // the saved-reading-position restore below fills the Bible panel quietly instead of taking the screen.
+  const deepLinkOpened = useRef(false);
   // True once the saved-reading-position lookup below has settled for the current session (or
   // immediately, if there's no session to look one up for) — see bibleInitializing.
   const [restoreChecked, setRestoreChecked] = useState(false);
@@ -306,12 +378,31 @@ function App() {
         setExchangingRecoveryCode(false);
       });
     }
-    supabase.auth.getSession().then(({ data }) => {
-      setSession(data.session);
+    // Offline reading: a reader who is signed in on this device stays signed in with no connection
+    // (see storedSession). supabase-js can spend half a minute trying to renew an expired token
+    // before it answers, so the saved session is used straight away when the device is offline, and
+    // after a few seconds when the connection is merely not answering.
+    let answered = false;
+    const applySession = (next: Session | null) => {
+      setSession(next);
       setAuthResolved(true);
+    };
+    const saved = storedSession();
+    if (saved && !navigator.onLine) applySession(saved);
+    const slow = saved
+      ? window.setTimeout(() => {
+          const stillSaved = storedSession();
+          if (!answered && stillSaved) applySession(stillSaved);
+        }, 4000)
+      : undefined;
+    supabase.auth.getSession().then(({ data }) => {
+      answered = true;
+      window.clearTimeout(slow);
+      applySession(data.session ?? storedSession());
     });
     const { data: listener } = supabase.auth.onAuthStateChange((event, newSession) => {
-      setSession(newSession);
+      setSession(newSession ?? (event === "SIGNED_OUT" ? null : storedSession()));
+      if (event === "SIGNED_OUT") void clearReaderData();
       // Flush across the auth boundary so the events either side of a sign-in land with the
       // right attribution, and the session row picks up its user_id on the next touch.
       if (event === "SIGNED_IN" || event === "SIGNED_OUT") noteAuthChange();
@@ -324,11 +415,52 @@ function App() {
       // A shared phone must not keep the previous reader's cached notes.
       if (event === "SIGNED_OUT") void clearCachedNotes();
     });
-    return () => listener.subscription.unsubscribe();
+    return () => {
+      window.clearTimeout(slow);
+      listener.subscription.unsubscribe();
+    };
   }, []);
 
   // Offline notes: flushes anything queued while there was no signal (see lib/offlineNotes.ts).
   useOfflineSync(session?.user.id ?? null);
+
+  // With a Bible downloaded, keep a copy of this reader's highlights, notes and tags on the device so
+  // they show with no connection. With nothing downloaded, keep none.
+  const offlineBibles = useDownloadSummary();
+  const downloads = offlineBibles.ids.join();
+  const readerId = session && !session.user.is_anonymous ? session.user.id : null;
+  // The optional church answer from the sign-up form, parked in the account's metadata until the
+  // first signed-in load (it survives email confirmation). Deferred so it never runs inside the
+  // auth lock.
+  const signupChurchMeta = session?.user.user_metadata?.church;
+  useEffect(() => {
+    if (!readerId || typeof signupChurchMeta !== "string") return;
+    const t = window.setTimeout(() => void applySignupChurch(readerId, { church: signupChurchMeta }), 0);
+    return () => window.clearTimeout(t);
+  }, [readerId, signupChurchMeta]);
+  useEffect(() => {
+    if (!offlineBibles.ready || !offlineBibles.storageAvailable) return;
+    if (!downloads || !isRememberMe()) {
+      void clearSavedAnnotations();
+      return;
+    }
+    if (!readerId) return;
+    let last = 0;
+    const sync = () => {
+      last = Date.now();
+      void syncAnnotations(readerId);
+    };
+    const onReturn = () => {
+      if (document.visibilityState === "visible" && Date.now() - last > 15 * 60_000) sync();
+    };
+    sync();
+    window.addEventListener("online", sync);
+    document.addEventListener("visibilitychange", onReturn);
+    return () => {
+      window.removeEventListener("online", sync);
+      document.removeEventListener("visibilitychange", onReturn);
+    };
+  }, [readerId, downloads, offlineBibles.ready, offlineBibles.storageAvailable]);
 
   // Usage analytics: starts the session, the flush timer and the time-on-site heartbeat.
   // Everything it does is fire-and-forget and failure-silent — see src/lib/analytics.ts.
@@ -350,24 +482,9 @@ function App() {
     }
   }, []);
 
-  // Once a real (non-guest) session exists, apply any pending invite — sending a friend request from
-  // the inviter rather than requiring the new user to manually look them up. Silently no-ops if
-  // they're already connected (e.g. the invite link was opened more than once).
-  useEffect(() => {
-    if (!SOCIAL_CONNECTIONS_ENABLED) return;
-    if (!session || session.user.is_anonymous) return;
-    const inviterId = localStorage.getItem("pending-invite-from");
-    if (!inviterId || inviterId === session.user.id) {
-      if (inviterId) localStorage.removeItem("pending-invite-from");
-      return;
-    }
-    supabase
-      .from("friend_requests")
-      .insert({ sender_id: inviterId, receiver_id: session.user.id, status: "pending" })
-      .then(() => {
-        localStorage.removeItem("pending-invite-from");
-      });
-  }, [session]);
+  // Once a real (non-guest) session exists, the pending invite is applied by <FriendInviteNotice />,
+  // which also tells the new user what happened (see that component for why the request goes from
+  // the new account to the inviter, not the other way round).
 
   // Same pending-through-signup persistence as the friend invite link above, for a group's "Copy
   // invite link" (?joinGroup=<group id>) — except this always creates a pending join_request rather
@@ -428,6 +545,7 @@ function App() {
         localStorage.removeItem("pending-join-church");
         if (cancelled) return;
         setOpenChurchId(churchId);
+        socialOriginRef.current = null;
         if (isMobile) setMobileActivePanel("friends");
         else openPanel("friends");
         handleSelectFriendsView("church");
@@ -554,6 +672,9 @@ function App() {
   // Lets the Archaeology entry in both menus send the Articles panel to its Archaeology page —
   // same one-shot-request shape as openReadingPlansNonce above, and undefined whenever no request is
   // waiting, so the panel never opens a page nobody asked for. See openArchaeology below.
+  // Bumped when the Articles tab/menu row is tapped: ArticlesPanel drops any category page and search
+  // text so it lands on its home list.
+  const [articlesHomeNonce, setArticlesHomeNonce] = useState(0);
   const [openArchaeologyNonce, setOpenArchaeologyNonce] = useState<number | undefined>(undefined);
   // Lets the Timeline's Books-of-the-Bible band jump straight to a book's Introduction (instead of
   // its chapter 1) — same one-shot-request shape as journalRequest, carrying which book since that
@@ -565,8 +686,9 @@ function App() {
   // --- My Profile mode ----------------------------------------------------------------------------
   // Full-screen "My Profile" (MyProfileView), same top-level takeover pattern as Timeline mode below:
   // a boolean here renders it over the whole app-body, with its own header and Back button, entered
-  // from the desktop account menu or the mobile "More" sheet's "My Profile" entry (both via AuthButton)
-  // and left via its own Back button — replaces the small anchored dropdown this used to be.
+  // from the desktop account menu or main menu, or the phone's "My Profile" tab and menu row (see
+  // goToMyProfile), and left via its own Back button — replaces the small anchored dropdown this used
+  // to be.
   const [showMyProfile, setShowMyProfile] = useState(false);
   // Someone picked out of My Profile mode's header people-search (see PeopleSearchBar / searchMode
   // below): their read-only profile takes over the same area, with its own Back button returning to
@@ -629,10 +751,26 @@ function App() {
     setFriendsView(targetView);
     setFriendsViewNonce((n) => n + 1);
   };
+  // Where the reader was when they went to the social screens, for their Back. null means they did
+  // not come from anywhere in particular (an invite link), and Back goes to My Profile.
+  const socialOriginRef = useRef<SocialOrigin | null>(null);
   /** My Profile's Friends/Messages/Groups links (and tapping a NotificationToasts banner) — leave
    * whatever full-screen mode is showing, same as the mobile tab bar's own panel-switching does, then
    * open Friends to the requested list. */
   const openFriendsFromProfile = (targetView: FriendsView) => {
+    // Already looking at a social screen (a notification arriving there): the way back is unchanged.
+    if (!friendsOnScreen) {
+      const open = panelsRef.current;
+      const under = mobilePanelOf(open);
+      const full = !open.friends && Object.values(open).filter(Boolean).length >= MAX_OPEN_PANELS;
+      socialOriginRef.current = {
+        takeover: showGame ? "game" : myProfileMode ? "profile" : showTimeline ? "timeline" : null,
+        viewedPersonId,
+        overlay: overlayPage,
+        panel: under === "friends" ? (socialOriginRef.current?.panel ?? "bible") : under,
+        evicted: full ? (panelOrderRef.current.find((k) => k !== "friends" && open[k]) ?? null) : null,
+      };
+    }
     closeMyProfile();
     closeTimeline();
     closeGame();
@@ -646,6 +784,8 @@ function App() {
   // set one — checked once per session, not re-fetched after DisplayNameGate reports success (it
   // updates this state directly instead).
   const [needsDisplayName, setNeedsDisplayName] = useState(false);
+  /** The account that check has answered for, so nothing else opens over a prompt still on its way. */
+  const [displayNameCheckedFor, setDisplayNameCheckedFor] = useState<string | null>(null);
   useEffect(() => {
     if (!session || session.user.is_anonymous) {
       setNeedsDisplayName(false);
@@ -665,9 +805,43 @@ function App() {
         // behind a prompt they have already answered. maybeSingle() keeps the two apart: 0 rows is
         // data:null with error:null, a failed request has error set. On a failed request, leave the
         // app alone rather than blocking it on a guess.
-        if (error) return;
-        setNeedsDisplayName(!(data as { display_name: string | null } | null)?.display_name);
+        const missing = !error && !(data as { display_name: string | null } | null)?.display_name;
+        // A first-time Google account arrives without a display name; take it from Google's name
+        // before DisplayNameGate would have to ask for it (lib/googleSignIn.ts).
+        const adopted = missing ? adoptGoogleDisplayName(session.user) : Promise.resolve(false);
+        return adopted.then((ok) => {
+          if (!error) setNeedsDisplayName(missing && !ok);
+          setDisplayNameCheckedFor(session.user.id);
+        });
       });
+  }, [session]);
+
+  // --- Welcome tour -------------------------------------------------------------------------------
+  // Opens by itself once for a new account (lib/welcomeTourSeen.ts), and from the main menu or
+  // Settings at any time. It waits for the password and display-name prompts, so it never covers them.
+  const [tourOpen, setTourOpen] = useState(false);
+  const openTour = () => setTourOpen(true);
+  const { loaded: featureStagesLoaded } = useFeatureAdmin();
+  const customMap = useCustomMapAccess();
+  const [customMapOpen, setCustomMapOpen] = useState(false);
+  const tourReady =
+    authResolved &&
+    !exchangingRecoveryCode &&
+    !passwordRecovery &&
+    featureStagesLoaded &&
+    !needsDisplayName &&
+    !!session &&
+    !session.user.is_anonymous &&
+    displayNameCheckedFor === session.user.id;
+  // The first-run decision, once made for this page load: "opened" keeps the seasonal walk
+  // invitation away for the rest of the session, so a new reader is never handed two at once.
+  const [tourDecision, setTourDecision] = useState<"opened" | "not" | null>(null);
+  useWelcomeTourFirstRun(tourReady ? session.user : null, openTour, (opened) =>
+    setTourDecision(opened ? "opened" : "not")
+  );
+  // Signing out closes it, so it cannot reappear for whoever signs in next.
+  useEffect(() => {
+    if (!session) setTourOpen(false);
   }, [session]);
 
   // Once per signed-in user, fetch their saved reading position and jump the Bible panel there.
@@ -681,17 +855,33 @@ function App() {
     }
     if (restoredForUserId.current === session.user.id) return;
     restoredForUserId.current = session.user.id;
-    supabase
-      .from("reading_progress")
-      .select("book,chapter,translation")
-      .eq("user_id", session.user.id)
-      .maybeSingle()
-      .then(({ data }) => {
-        if (data) {
-          goToReference(`${data.book} ${data.chapter}`);
-          setRestoreTranslation(data.translation);
-          if (isMobile) setMobileActivePanel("bible");
-          else openPanel("bible");
+    const userId = session.user.id;
+    // The position this device remembers stands in when the server cannot be asked (offline, or slow),
+    // and wins when it is the newer of the two: it was read here since the server last heard.
+    const local = readLastPosition(userId);
+    const server = navigator.onLine
+      ? Promise.race([
+          supabase
+            .from("reading_progress")
+            .select("book,chapter,translation,updated_at")
+            .eq("user_id", userId)
+            .maybeSingle()
+            .then(({ data }) => data),
+          new Promise<null>((resolve) => window.setTimeout(() => resolve(null), local ? 4000 : 20_000)),
+        ])
+      : Promise.resolve(null);
+    server
+      .catch(() => null)
+      .then((data) => {
+        const newer = data && (!local || Date.parse(data.updated_at) >= Date.parse(local.at) - 60_000);
+        const position = newer ? data : local;
+        if (position) {
+          goToReference(`${position.book} ${position.chapter}`);
+          setRestoreTranslation(position.translation);
+          if (!deepLinkOpened.current) {
+            if (isMobile) setMobileActivePanel("bible");
+            else openPanel("bible");
+          }
         }
         setRestoreChecked(true);
       });
@@ -817,6 +1007,36 @@ function App() {
     else openArticlesForArticle();
   };
 
+  // THE LIBRARY IS BEHIND SIGN-IN. Library and article URLs (/library, /person/paul-of-tarsus, ...) are
+  // rewritten to this app in vercel.json, so a signed-out visitor lands on the sign-in screen with the
+  // URL intact. The destination is remembered in localStorage (an email-confirmation redirect drops the
+  // path, like ?invite=) and applied once a real session exists, then the URL is reset to "/".
+  useEffect(() => {
+    const dest = parseLibraryPath(window.location.pathname);
+    if (dest) {
+      try { localStorage.setItem(PENDING_LIBRARY_KEY, JSON.stringify(dest)); } catch { /* storage blocked */ }
+      window.history.replaceState({}, "", "/" + window.location.search);
+    }
+  }, []);
+  useEffect(() => {
+    if (!session || session.user.is_anonymous) return;
+    let raw: string | null = null;
+    try { raw = localStorage.getItem(PENDING_LIBRARY_KEY); } catch { /* storage blocked */ }
+    if (!raw) return;
+    try { localStorage.removeItem(PENDING_LIBRARY_KEY); } catch { /* storage blocked */ }
+    let dest: LibraryDest | null = null;
+    try { dest = JSON.parse(raw) as LibraryDest; } catch { return; }
+    if (!dest) return;
+    deepLinkOpened.current = true;
+    if (dest.kind === "index") { if (isMobile) setMobileActivePanel("articles"); else openPanel("articles"); return; }
+    if (dest.kind === "place") { if (locations.some((l) => l.id === dest.id)) handleSelect(dest.id); }
+    else if (dest.kind === "site") { if (pois.some((p) => p.id === dest.id)) handleSelectPoi(dest.id); }
+    else if (dest.kind === "person") { if (people.some((p) => p.id === dest.id)) handleSelectPerson(dest.id); }
+    else if (dest.kind === "topic") { if (topics.some((t) => t.id === dest.id)) handleSelectTopic(dest.id); }
+    else if (dest.kind === "event") { if (timelineEvents.some((e) => e.id === dest.id)) handleSelectTimelineEvent(dest.id); }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [session]);
+
   // Shows a location on the map without opening the Details panel — used for the Bible text's
   // location links and the map search bar, where the reader wants to see *where* a place is first;
   // clicking the pin itself (handleSelectFromMap) is what opens the full write-up.
@@ -873,6 +1093,17 @@ function App() {
     handleSelectTopic(id);
   };
 
+  // A game's reveal ("Read about Moses") — leave Games mode and open the article as a fresh starting
+  // point, the same way a search result does.
+  const openArticleFromGame = ({ kind, id }: GameArticleTarget) => {
+    closeGame();
+    setDetailsHistory([]);
+    if (kind === "person") handleSelectPerson(id);
+    else if (kind === "place") handleSelect(id);
+    else if (kind === "site") handleSelectPoi(id);
+    else handleSelectTopic(id);
+  };
+
   // Map pins and search results are also fresh starting points, not a continuation of an in-panel
   // link chain — clear the back trail so a stale "Back" button doesn't linger.
   const handleSelectFromMap = (id: string) => {
@@ -920,7 +1151,7 @@ function App() {
   };
 
   // --- Timeline mode -----------------------------------------------------------------------------
-  // Full-screen zoomable timeline (TimelineView) rendered over the normal map/bible/panels layout.
+  // Full-screen timeline (TimelineView) rendered over the normal map/bible/panels layout.
   // Entered from the desktop footer strip, the mobile Timeline tab, or a link-choice popup's "View
   // in Timeline"; left via the view's Back button (or, on mobile, by picking another tab).
   const [showTimeline, setShowTimeline] = useState(false);
@@ -929,14 +1160,14 @@ function App() {
   // to this viewer — the owner switching from Test view back to Live view while inside it.
   const timelineFeatureVisible = useFeature("timeline").visible;
   const gamesFeatureVisible = useFeature("games_trivia").visible;
-  // The live pan/zoom view inside Timeline mode, lifted up here so it survives Timeline unmounting —
+  // The live view inside Timeline mode, lifted up here so it survives Timeline unmounting —
   // TimelineView reports every change via onViewChange, and reads it back via initialView so
   // reopening (however it's reached) resumes the last view instead of resetting to the cold-start
   // default. Also what gets snapshotted into a `{ kind: "timeline" }` detailsHistory entry (see
   // exitTimelineThen/goBackInDetails below) so a cross-link away from Timeline can restore this exact
   // view later via "Back", rather than wherever Timeline happens to be when it's reopened.
   const [savedTimelineView, setSavedTimelineView] = useState<TimelineViewState | null>(null);
-  // When Timeline mode was opened for a specific entity (link-choice popup), the view opens zoomed
+  // When Timeline mode was opened for a specific entity (link-choice popup), the view pans
   // to that entity's events/lifespan with a brief highlight. Null for plain entries.
   const [timelineFocusEntityId, setTimelineFocusEntityId] = useState<string | null>(null);
   // Event selected *inside* Timeline mode — its TimelineEventPanel slides in as an overlay on top
@@ -1004,7 +1235,7 @@ function App() {
    * Timeline mode is open (the Lifespans bar, the Books band, and every cross-link inside the
    * in-mode TimelineEventPanel article overlay), so following a person/place/book link lands the
    * reader back in the regular app on that entity's page. Before closing, it snapshots the exact
-   * pan/zoom view being left onto detailsHistory as a `{ kind: "timeline" }` entry (skipped if
+   * view being left onto detailsHistory as a `{ kind: "timeline" }` entry (skipped if
    * there's no view yet to snapshot — practically never, since the cold-start/default view lands
    * within one render of mount) — see goBackInDetails for the other half of this round trip. */
   const exitTimelineThen = (navigate: () => void) => {
@@ -1032,7 +1263,7 @@ function App() {
     else if (prev.kind === "timelineEvent") handleSelectTimelineEvent(prev.id);
     else if (prev.kind === "timeline") {
       // Restore Timeline mode at the exact view it was left at, rather than wherever openTimeline()
-      // would otherwise land (the resumed/cold-start default) or the full-dataset Fit view.
+      // would otherwise land (the resumed view or the cold-start default).
       setSavedTimelineView(prev.view);
       openTimeline();
     } else handleSelectPerson(prev.id);
@@ -1124,17 +1355,11 @@ function App() {
   };
 
   // --- Seasonal walks (Holy Week, Advent) ------------------------------------------------------
-  // A dismissible banner pill under the header — deliberately a banner, not a modal — shown only
-  // while today falls in a walk's season window. Computed once per app load; dismissal persists per
-  // season occurrence (see getWalkDismissKey), so one × keeps it gone until that season next year.
+  // While today falls in a walk's season window: an invitation (a modal with a painting, offered at
+  // most once a session — rules in lib/seasonalWalkPrompt.ts) and a row at the top of the map's
+  // Options, which stays there for anyone who said "later" or "never". Computed once per app load.
   const [activeWalk] = useState(() => getActiveSeasonalWalk());
-  const [walkBannerDismissed, setWalkBannerDismissed] = useState(() =>
-    activeWalk ? localStorage.getItem(getWalkDismissKey(activeWalk)) === "1" : true
-  );
-  const dismissWalkBanner = () => {
-    if (activeWalk) localStorage.setItem(getWalkDismissKey(activeWalk), "1");
-    setWalkBannerDismissed(true);
-  };
+  const [walkPromptOpen, setWalkPromptOpen] = useState(false);
   const [walkOpen, setWalkOpen] = useState(false);
   const [walkStopIndex, setWalkStopIndex] = useState(0);
   /** Focuses a stop on the map (locations and POIs live in separate datasets, so resolve against
@@ -1154,6 +1379,18 @@ function App() {
     goToWalkStop(0);
   };
   const closeWalk = () => setWalkOpen(false);
+  useSeasonalWalkPrompt(
+    activeWalk,
+    tourReady && tourDecision === "not" ? session.user : null,
+    tourOpen || walkOpen,
+    () => setWalkPromptOpen(true)
+  );
+  const answerWalkPrompt = (answer: "start" | "later" | "never" | "close") => {
+    setWalkPromptOpen(false);
+    if (!activeWalk || !session) return;
+    if (answer === "start") openWalk();
+    else if (answer === "later" || answer === "never") void rememberWalkAnswer(activeWalk, session.user, answer);
+  };
   // [lng, lat] waypoints for the active walk's route line, in stop order — memoized so MapView's
   // route effect (keyed on this array's identity) doesn't redraw/refit on every App render. Null
   // whenever the walk view is closed, which empties the map's route source.
@@ -1163,7 +1400,10 @@ function App() {
     activeWalk.stops.forEach((stop) => {
       const target =
         locations.find((l) => l.id === stop.locationId) ?? pois.find((p) => p.id === stop.locationId);
-      if (target) coords.push(target.coordinates);
+      if (!target) return;
+      // Road waypoints only matter once there's a previous stop to come from.
+      if (coords.length > 0) coords.push(...(stop.pathFromPrevious ?? []));
+      coords.push(target.coordinates);
     });
     return coords;
   }, [walkOpen, activeWalk]);
@@ -1174,7 +1414,21 @@ function App() {
   // longer evict the Bible panel just to show a write-up.
   const showArticle = panels.articles && hasSelection;
   const noPanelsOpen = !panels.bible && !panels.map && !panels.notes && !panels.friends && !panels.articles;
-  const toggleMenuPanel = (key: PanelKey) => (panels[key] ? closePanel(key) : openPanel(key));
+  const toggleMenuPanel = (key: PanelKey) => {
+    if (panels[key]) return closePanel(key);
+    // Social opened from the menu: the reader came from the panels, so Back just closes it again.
+    if (key === "friends") {
+      const full = Object.values(panels).filter(Boolean).length >= MAX_OPEN_PANELS;
+      socialOriginRef.current = {
+        takeover: null,
+        viewedPersonId: null,
+        overlay: null,
+        panel: "bible",
+        evicted: full ? (panelOrderRef.current.find((k) => k !== "friends" && panels[k]) ?? null) : null,
+      };
+    }
+    openPanel(key);
+  };
   const sideExpand = !panels.map;
   const activeMobilePanel: PanelKey = mobilePanelOf(panels);
 
@@ -1248,6 +1502,31 @@ function App() {
   // The guard mirrors the render condition — for a guest the takeover isn't rendered at all, so the
   // panel underneath is what's actually on screen and should keep its own search.
   const myProfileMode = showMyProfile && !!session && !session.user.is_anonymous;
+
+  // --- Leaving the social screens ------------------------------------------------------------------
+  const friendsOnScreen = panels.friends && !showTimeline && !showGame && !myProfileMode && !overlayPage;
+  /** Back on a top-level social list: return to where the reader was (see socialOriginRef). */
+  const exitSocial = () => {
+    const origin = socialOriginRef.current ?? SOCIAL_DEFAULT_ORIGIN;
+    socialOriginRef.current = null;
+    if (isMobile) {
+      setMobileActivePanel(origin.panel);
+    } else {
+      closePanel("friends");
+      if (origin.evicted) openPanel(origin.evicted);
+      if (!Object.values(panelsRef.current).some(Boolean)) openPanel("bible");
+    }
+    if (origin.takeover === "profile") {
+      setViewedPersonId(origin.viewedPersonId);
+      setShowMyProfile(true);
+    } else if (origin.takeover === "timeline") {
+      setShowTimeline(true);
+    } else if (origin.takeover === "game") {
+      setShowGame(true);
+    }
+    setOverlayPage(origin.overlay);
+  };
+
   // The whole app requires a real account (owner's decision — see AuthGate.tsx). Gate on:
   //   - auth not resolved yet, or a `?code=` recovery link still being exchanged: render nothing
   //     rather than flashing the gate on top of what turns out to be a mid-recovery visitor.
@@ -1292,13 +1571,24 @@ function App() {
    * Social opens My Profile — those three don't touch setMobileActivePanel at all. Every branch
    * first leaves whichever takeover is currently up, since all three sit at the same z-index and
    * would otherwise stay painted over the destination. */
-  /** The two full-area takeovers both platforms can navigate to. Shared by the mobile router below
+  /** The way into My Profile from the account menu and desktop's PanelMenu. Leaves Timeline and Games
+   * first: all three sit at the same z-index and Games is rendered after My Profile, so opening the
+   * profile over a game changed nothing on screen. */
+  const goToMyProfile = () => {
+    closeTimeline();
+    closeGame();
+    openMyProfile();
+  };
+
+  /** The full-area takeovers the menus can navigate to. Shared by the mobile router below
    * and by desktop's PanelMenu "Go to" group, which replaced the old footer strip: the routing is
    * identical on both (leave whichever other takeover is up, then open this one), even though the
    * rest of `goToMobileDestination` is mobile-specific — Social/panel tabs have no desktop analogue.
    * Kept as one function so the two entry points can't drift apart. */
-  const goToTakeover = (key: "timeline" | "games") => {
-    if (key === "timeline") {
+  const goToTakeover = (key: DestinationKey) => {
+    if (key === "profile") {
+      goToMyProfile();
+    } else if (key === "timeline") {
       closeGame();
       closeMyProfile();
       openTimeline();
@@ -1314,6 +1604,7 @@ function App() {
   const leaveTakeover = () => {
     closeTimeline();
     closeGame();
+    closeMyProfile();
   };
 
   /** The Archaeology entry, from either menu (PanelMenu's "Go to" group on desktop, MobileNavMenu's
@@ -1347,6 +1638,28 @@ function App() {
     setOpenArchaeologyNonce((n) => (n ?? 0) + 1);
   };
 
+  /** Tab-bar and hamburger taps on a panel destination (Bible, Map, Notes, Articles, Social list).
+   * Shared so the two entry points can't drift. Tapping Articles always lands on the Articles home
+   * (browse list) — an open article, its cross-link trail and any category page are dropped, since a
+   * "section" tap that leaves you on the article you're reading looks like a dead button. Tapping Map
+   * while already on the Map tab with a place selected clears the selection (all pins back).
+   * Bible and Notes are left alone: their "home" is the reading position / the editor, and dropping
+   * either could throw away unsaved work. */
+  const selectMobilePanelTab = (key: PanelKey) => {
+    if (key === "articles") {
+      setSelectedId(null);
+      setSelectedPoiId(null);
+      setSelectedPersonId(null);
+      setSelectedTopicId(null);
+      setSelectedTimelineEventId(null);
+      setDetailsHistory([]);
+      setArticlesHomeNonce((n) => n + 1);
+    } else if (key === "map" && mobilePanelOf(panelsRef.current) === "map" && hasSelectionRef.current) {
+      clearSelection();
+    }
+    setMobileActivePanel(key);
+  };
+
   const goToMobileDestination = (key: MobileTabKey) => {
     if (key === "timeline" || key === "games") {
       goToTakeover(key);
@@ -1363,7 +1676,7 @@ function App() {
     closeTimeline();
     closeGame();
     closeMyProfile();
-    setMobileActivePanel(key);
+    selectMobilePanelTab(key);
   };
 
   /** Where the reader is standing, in the terms the issue reporter files a report in: a synthetic
@@ -1519,6 +1832,10 @@ function App() {
     <div className="app-shell">
       <OfflineBanner />
       {SOCIAL_CONNECTIONS_ENABLED && <NotificationToasts session={session} onOpenFriends={openFriendsFromProfile} />}
+      {/* Admin "View as" reminder (Admin Console → Paywall). Renders nothing for anyone else. */}
+      <ViewAsPill />
+      {SOCIAL_CONNECTIONS_ENABLED && <FriendRequestBanner session={session} onOpenFriends={openFriendsFromProfile} />}
+      {SOCIAL_CONNECTIONS_ENABLED && <FriendInviteNotice session={session} />}
       {passwordRecovery && session && <ResetPasswordGate onDone={() => setPasswordRecovery(false)} />}
       {!passwordRecovery && needsDisplayName && session && (
         <DisplayNameGate userId={session.user.id} onSaved={() => setNeedsDisplayName(false)} />
@@ -1535,6 +1852,7 @@ function App() {
             onGoToArchaeology={openArchaeology}
             aboutOpen={showAbout}
             onGoToAbout={openAbout}
+            onOpenTour={openTour}
           />
         )}
         <PanelMenu
@@ -1542,12 +1860,16 @@ function App() {
           onToggle={toggleMenuPanel}
           lastAutoClosed={lastAutoClosed}
           friendsBadgeCount={pendingFriendRequests + unreadMessages + groupsBadgeCount}
-          activeDestination={overlayPage ? null : showTimeline ? "timeline" : showGame ? "games" : null}
+          activeDestination={
+            overlayPage ? null : showGame ? "games" : myProfileMode ? "profile" : showTimeline ? "timeline" : null
+          }
           onNavigate={goToTakeover}
           onLeaveDestination={leaveTakeover}
           onGoToArchaeology={openArchaeology}
           aboutOpen={showAbout}
           onToggleAbout={showAbout ? closeOverlayPage : openAbout}
+          onOpenTour={openTour}
+          hasProfile={!!session && !session.user.is_anonymous}
         />
         <button type="button" className="app-logo-button" onClick={goHome} aria-label="Go to Bible">
           <img src="/favicon.svg" className="app-logo" alt="" aria-hidden="true" />
@@ -1562,7 +1884,7 @@ function App() {
           <p className="brand-tagline">God&rsquo;s Word. Every day.</p>
         </div>
         {searchMode === "all" && (
-          <div className="header-search-group">
+          <div className="header-search-group" data-tour={TOUR_ANCHORS.search}>
             <UnifiedSearchBar
               locations={locations}
               pois={pois}
@@ -1610,16 +1932,22 @@ function App() {
             before the account avatar. Same component and same SOCIAL_LINKS array as the signed-out
             front door (see SocialLinks/AuthGate) — a second placement was exactly what its
             `className` prop was built for, and neither the paths nor the hrefs are repeated here.
-            Desktop only, and rendered rather than merely hidden: the mobile header is already down
-            to logo + search + avatar (see the max-width:768px block in App.css), and the marks go
-            in the account menu there instead — see .auth-social in AuthButton. */}
+            Desktop only, and rendered rather than merely hidden: the mobile header is short of
+            room (see the max-width:768px block in App.css), so the marks go in the account menu
+            there instead — see .auth-social in AuthButton. */}
         {!isMobile && <SocialLinks className="header-social" />}
+        {/* Report a Problem, between the social marks and the avatar at every width. The account menu
+            keeps its own entry. Real accounts only; anyone else is on AuthGate and never sees this
+            header. */}
+        {session && !session.user.is_anonymous && (
+          <HeaderReportButton userId={session.user.id} surface={reportSurface} />
+        )}
         <AuthButton
           session={session}
           openProfileNonce={openProfileNonce}
           onOpenReadingPlans={READING_PLANS_ENABLED ? openReadingPlans : undefined}
-          onOpenMyProfile={openMyProfile}
-          profileHeaderLink={!isMobile}
+          onOpenMyProfile={goToMyProfile}
+          desktopProfileEntry={!isMobile}
           onOpenSettings={openSettings}
           profileVersion={profileVersion}
           reportSurface={reportSurface}
@@ -1627,25 +1955,6 @@ function App() {
       </header>
       {/* Owner-only, and only in Test view — renders nothing for everyone else. */}
       <TestViewStrip />
-      {/* Seasonal walk banner — a slim pill strip under the header (not a modal; see the walk state
-          block above). Hidden while the walk view itself is open to avoid saying it twice. */}
-      {activeWalk && !walkBannerDismissed && !walkOpen && (
-        <div className="walk-banner">
-          <button type="button" className="walk-banner-pill" onClick={openWalk}>
-            {activeWalk.emoji} <strong>{activeWalk.title}</strong>
-            <span className="walk-banner-tagline"> — {activeWalk.tagline.toLowerCase()}</span>
-          </button>
-          <button
-            type="button"
-            className="walk-banner-dismiss"
-            onClick={dismissWalkBanner}
-            aria-label="Dismiss for this season"
-            title="Dismiss for this season"
-          >
-            ×
-          </button>
-        </div>
-      )}
       <div className="app-body">
         {bibleMounted && (
           <BiblePanel
@@ -1682,7 +1991,7 @@ function App() {
           />
         )}
         {mapMounted && (
-          <div className={`map-area${mapHiddenOnMobile ? " map-area-hidden" : ""}`}>
+          <div className={`map-area${mapHiddenOnMobile ? " map-area-hidden" : ""}`} data-tour={TOUR_ANCHORS.map}>
             <MapView
               locations={locations}
               selectedId={selectedId}
@@ -1695,6 +2004,7 @@ function App() {
               selectedPoiId={selectedPoiId}
               onSelectPoi={handleSelectPoiFromMap}
               walkRoute={walkRouteCoordinates}
+              walkStopZoom={walkOpen ? (activeWalk?.stopZoom ?? null) : null}
             />
             <LayerControls
               map={map}
@@ -1704,8 +2014,10 @@ function App() {
               locationsVisible={locationsVisible}
               onToggleLocations={() => setLocationsVisible((v) => !v)}
               defaultMinimized
+              seasonalWalk={activeWalk && !walkOpen ? { title: activeWalk.title, emoji: activeWalk.emoji, onOpen: openWalk } : null}
             />
             <ThenNowToggle mode={mapMode} onChange={setMapMode} />
+            {customMap.visible && <CustomMapButton inTesting={customMap.inTesting} onClick={() => setCustomMapOpen(true)} />}
             {hasSelection && (
               <button type="button" className="clear-selection-button" onClick={clearSelection}>
                 × Show All Pins
@@ -1728,27 +2040,29 @@ function App() {
           />
         )}
         {friendsMounted && (
-          <FriendsPanel
-            session={session}
-            expand={sideExpand}
-            style={{ width: friendsWidth }}
-            hidden={friendsHiddenOnMobile}
-            openView={friendsView}
-            openViewNonce={friendsViewNonce}
-            onSelectView={handleSelectFriendsView}
-            friendsBadgeCount={pendingFriendRequests}
-            messagesBadgeCount={unreadMessages}
-            groupsBadgeCount={groupsBadgeCount}
-            openChurchId={openChurchId}
-            onOpenedChurch={() => setOpenChurchId(null)}
-            onOpenSermonNote={(noteId) => {
-              // A fork belongs in My Notes → Sermon Notes with everything else the reader has
-              // written, not in a church-shaped corner of its own. So the panel changes.
-              setOpenSermonNoteId(noteId);
-              if (isMobile) setMobileActivePanel("notes");
-              else openPanel("notes");
-            }}
-          />
+          <SocialNavContext.Provider value={{ onScreen: friendsOnScreen, exit: exitSocial }}>
+            <FriendsPanel
+              session={session}
+              expand={sideExpand}
+              style={{ width: friendsWidth }}
+              hidden={friendsHiddenOnMobile}
+              openView={friendsView}
+              openViewNonce={friendsViewNonce}
+              onSelectView={handleSelectFriendsView}
+              friendsBadgeCount={pendingFriendRequests}
+              messagesBadgeCount={unreadMessages}
+              groupsBadgeCount={groupsBadgeCount}
+              openChurchId={openChurchId}
+              onOpenedChurch={() => setOpenChurchId(null)}
+              onOpenSermonNote={(noteId) => {
+                // A fork belongs in My Notes → Sermon Notes with everything else the reader has
+                // written, not in a church-shaped corner of its own. So the panel changes.
+                setOpenSermonNoteId(noteId);
+                if (isMobile) setMobileActivePanel("notes");
+                else openPanel("notes");
+              }}
+            />
+          </SocialNavContext.Provider>
         )}
         {/* --- The Articles slot ------------------------------------------------------------------
             One position in the layout, two states. ArticlesPanel (the browse/search list) stays
@@ -1854,6 +2168,7 @@ function App() {
             onSelectTimelineEvent={handleSelectTimelineEventFromArticles}
             openSection="archaeology"
             openSectionNonce={openArchaeologyNonce}
+            homeNonce={articlesHomeNonce}
             onOpenedSection={() => setOpenArchaeologyNonce(undefined)}
             expand={sideExpand}
             style={{ width: articlesWidth }}
@@ -1888,7 +2203,7 @@ function App() {
             />
             {/* Selecting an event opens its article as a slide-in overlay on top of the timeline —
                 same panel component the Details column uses, so it feels native. Back returns to
-                the timeline (Timeline itself never unmounts for this case, so its pan/zoom view is
+                the timeline (Timeline itself never unmounts for this case, so its view is
                 untouched underneath); any cross-link inside the article exits the mode into the
                 normal app, first snapshotting the live view via exitTimelineThen so "Back" from
                 wherever the cross-link lands can restore this exact timeline view later. */}
@@ -1922,13 +2237,18 @@ function App() {
               /* Someone found through the header's people search — the same read-only profile the
                  Friends list opens, shown in place of the reader's own until Back clears it, so a
                  search result leads somewhere instead of just naming a person. */
-              <FriendProfileView
-                friendId={viewedPersonId}
-                viewerId={session.user.id}
-                onBack={() => setViewedPersonId(null)}
-                onMessage={() => openFriendsFromProfile("messages")}
-                expand
-              />
+              <SocialNavContext.Provider
+                value={{ onScreen: !showGame && !overlayPage, exit: () => setViewedPersonId(null) }}
+              >
+                <FriendProfileView
+                  friendId={viewedPersonId}
+                  viewerId={session.user.id}
+                  onBack={() => setViewedPersonId(null)}
+                  backLabel="Back to My Profile"
+                  onMessage={() => openFriendsFromProfile("messages")}
+                  expand
+                />
+              </SocialNavContext.Provider>
             ) : (
               <MyProfileView
                 userId={session.user.id}
@@ -1939,7 +2259,6 @@ function App() {
                   openVerse(reference);
                 }}
                 onOpenFriends={openFriendsFromProfile}
-                reportSurface={reportSurface}
               />
             )}
           </div>
@@ -1951,7 +2270,7 @@ function App() {
         {showGame && (
           <div className="game-mode">
             {session ? (
-              <GameView session={session} onClose={closeGame} gameCenterNonce={gameCenterNonce} />
+              <GameView session={session} onClose={closeGame} gameCenterNonce={gameCenterNonce} onOpenArticle={openArticleFromGame} />
             ) : (
               <div className="game-signin-prompt">
                 <BackButton onClick={closeGame} ariaLabel="Close Games" />
@@ -1974,7 +2293,7 @@ function App() {
             z-index). */}
         {showSettings && session && !session.user.is_anonymous && (
           <div className="myprofile-mode">
-            <SettingsView userId={session.user.id} onClose={closeOverlayPage} />
+            <SettingsView userId={session.user.id} onClose={closeOverlayPage} onOpenTour={openTour} reportSurface={reportSurface} />
           </div>
         )}
         {showAbout && session && !session.user.is_anonymous && (
@@ -1999,7 +2318,7 @@ function App() {
             closeGame();
             closeMyProfile();
             if (key === "friends" && view) handleSelectFriendsView(view);
-            setMobileActivePanel(key);
+            selectMobilePanelTab(key);
           }}
           friendsBadgeCount={pendingFriendRequests}
           messagesBadgeCount={unreadMessages}
@@ -2023,6 +2342,31 @@ function App() {
             closeTimeline();
             closeGame();
           }}
+        />
+      )}
+      {customMapOpen && customMap.canUse && session && (
+        <Suspense fallback={null}>
+          <CustomMapBuilder userId={session.user.id} onClose={() => setCustomMapOpen(false)} />
+        </Suspense>
+      )}
+      {walkPromptOpen && activeWalk && session && (
+        <SeasonalWalkPrompt
+          walk={activeWalk}
+          onStart={() => answerWalkPrompt("start")}
+          onLater={() => answerWalkPrompt("later")}
+          onNever={() => answerWalkPrompt("never")}
+          onClose={() => answerWalkPrompt("close")}
+        />
+      )}
+      {/* After the tour, never over it: waits until the tour has been shown (its local mark) and is closed. */}
+      {tourReady && !tourOpen && !walkPromptOpen && session && !session.user.is_anonymous && churchCardDue(session.user) && (
+        <ChurchDetailsCard userId={session.user.id} metadataSeen={session.user.user_metadata?.church_card_seen_at} askChurch={isGoogleUser(session.user)} />
+      )}
+      {tourOpen && (
+        <WelcomeTour
+          isMobile={isMobile}
+          walkTitle={activeWalk ? activeWalk.title : null}
+          onClose={() => setTourOpen(false)}
         />
       )}
     </div>

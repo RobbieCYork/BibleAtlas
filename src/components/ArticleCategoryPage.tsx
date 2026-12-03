@@ -40,7 +40,7 @@ export function ArticleRow({
         )}
         <span className="articles-result-text">
           <span className="articles-result-name">{entry.name}</span>
-          <span className="articles-result-sublabel">{entry.sublabel}</span>
+          <span className="articles-result-sublabel">{entry.sublabel.charAt(0).toUpperCase() + entry.sublabel.slice(1)}</span>
         </span>
       </button>
     </li>

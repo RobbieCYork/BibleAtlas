@@ -18,6 +18,7 @@ import InlineTextEditor from "./InlineTextEditor";
 import ModerationMenu from "./ModerationMenu";
 import { useHiddenContent } from "../lib/moderationApi";
 import { checkContent } from "../lib/contentFilter";
+import "./SocialConfirm.css";
 
 interface PostsFeedProps {
   /** Whose public notes/posts to show. */
@@ -72,6 +73,8 @@ export default function PostsFeed({ userId, viewerId, isOwn }: PostsFeedProps) {
    * working copy — same shape MyNotesPanel uses. The saved row is left untouched until Save
    * succeeds, so Cancel is just dropping the draft and a failed save keeps the typing on screen. */
   const [editingId, setEditingId] = useState<string | null>(null);
+  /** The post whose "Remove" was tapped: removing waits for "Yes, remove" (there is no undo). */
+  const [confirmRemoveId, setConfirmRemoveId] = useState<string | null>(null);
   const [editDraft, setEditDraft] = useState("");
   const [savingEdit, setSavingEdit] = useState(false);
   const [editError, setEditError] = useState<string | null>(null);
@@ -268,6 +271,7 @@ export default function PostsFeed({ userId, viewerId, isOwn }: PostsFeedProps) {
   };
 
   const handleRemovePost = async (post: PostRow) => {
+    setConfirmRemoveId(null);
     if (editingId === post.id) cancelEdit();
     setVisibilityErrors((e) => ({ ...e, [post.id]: "" }));
     setLeavingIds((l) => ({ ...l, [post.id]: true }));
@@ -293,7 +297,7 @@ export default function PostsFeed({ userId, viewerId, isOwn }: PostsFeedProps) {
       {items === null && <p className="comment-status">Loading posts…</p>}
       {items !== null && items.length === 0 && (
         <p className="comment-status">
-          {isOwn ? "No public posts yet — write one above, or mark a note \"Public\" in My Notes." : "No public posts yet."}
+          {isOwn ? "No posts yet — write one above, or share a note with friends in My Notes." : "No posts yet."}
         </p>
       )}
       {items !== null && items.length > 0 && (
@@ -374,7 +378,7 @@ export default function PostsFeed({ userId, viewerId, isOwn }: PostsFeedProps) {
                       <>
                         <label className="my-notes-public-toggle">
                           <input type="checkbox" checked={item.note.is_public} onChange={() => handleMakePrivate(item.note)} />
-                          🌐 Public — shows on your profile
+                          👥 Friends — shows on your profile to your friends
                         </label>
                         {canEdit && editingId !== item.id && (
                           <button type="button" className="my-notes-edit-button" onClick={() => startEdit(item)}>
@@ -397,9 +401,21 @@ export default function PostsFeed({ userId, viewerId, isOwn }: PostsFeedProps) {
                             ✎ Edit
                           </button>
                         )}
-                        <button type="button" className="my-notes-delete" onClick={() => handleRemovePost(item.post)}>
-                          Remove
-                        </button>
+                        {confirmRemoveId === item.id ? (
+                          <span className="confirm-inline" role="group" aria-label="Confirm remove">
+                            <span className="confirm-inline-question">Remove this post?</span>
+                            <button type="button" className="confirm-inline-yes" onClick={() => handleRemovePost(item.post)}>
+                              Yes, remove
+                            </button>
+                            <button type="button" className="confirm-inline-no" onClick={() => setConfirmRemoveId(null)}>
+                              Cancel
+                            </button>
+                          </span>
+                        ) : (
+                          <button type="button" className="my-notes-delete" onClick={() => setConfirmRemoveId(item.id)}>
+                            Remove
+                          </button>
+                        )}
                       </div>
                     )}
                     {visibilityErrors[item.id] && <p className="comment-status">{visibilityErrors[item.id]}</p>}
@@ -657,7 +673,7 @@ function PostComposer({ userId, onPosted }: { userId: string; onPosted: () => vo
 
       <label className="my-notes-public-toggle">
         <input type="checkbox" checked={isPublic} onChange={(e) => setIsPublic(e.target.checked)} />
-        {isPublic ? "🌐 Public — shows on your profile" : "🔒 Keep private"}
+        {isPublic ? "👥 Friends — shows on your profile to your friends" : "🔒 Keep private"}
       </label>
 
       <button type="submit" className="post-composer-submit" disabled={!canPost}>

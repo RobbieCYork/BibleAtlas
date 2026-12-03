@@ -88,7 +88,8 @@ interface SermonNoteEditorProps {
    */
   onSave: (draft: SermonEditorDraft, isNew: boolean) => Promise<boolean>;
 
-  onBack: () => void;
+  /** Omit when the surrounding screen already offers the way out (the My Notes tab bar). */
+  onBack?: () => void;
   backLabel?: string;
 
   /** Shown in the title input when it is empty, and used as the saved title when
@@ -187,22 +188,27 @@ export default function SermonNoteEditor({
   /** Debounced autosave — inserts on the first non-trivial edit to a brand-new
    * document (so opening "+ New" and immediately backing out never creates a
    * stray empty row), then updates in place. */
-  useEffect(() => {
-    if (!dirty) return;
-    if (saveTimer.current) clearTimeout(saveTimer.current);
-    if (isBlank && !persisted) return;
-    setSaveStatus("saving");
-    saveTimer.current = setTimeout(async () => {
+  const latest = useRef({ title, speaker, scriptureRef, bodyHtml, titlePlaceholder, persisted });
+  latest.current = { title, speaker, scriptureRef, bodyHtml, titlePlaceholder, persisted };
+  const pending = useRef(false);
+  const chain = useRef<Promise<void>>(Promise.resolve());
+
+  const runSave = () => {
+    chain.current = chain.current.then(async () => {
+      const l = latest.current;
       const draft: SermonEditorDraft = {
-        title: title.trim() || titlePlaceholder,
-        speaker: speaker.trim(),
-        scriptureRef: scriptureRef.trim(),
-        body: buildStoredBody(bodyHtml),
+        title: l.title.trim() || l.titlePlaceholder,
+        speaker: l.speaker.trim(),
+        scriptureRef: l.scriptureRef.trim(),
+        body: buildStoredBody(l.bodyHtml),
       };
-      const wasNew = !persisted;
+      const wasNew = !l.persisted;
       const ok = await onSaveRef.current(draft, wasNew);
       if (ok) {
-        if (wasNew) setPersisted(true);
+        if (wasNew) {
+          latest.current = { ...latest.current, persisted: true };
+          setPersisted(true);
+        }
         setSaveStatus("saved");
       } else {
         // Deliberately back to "idle" and NOT to an error banner. The parent
@@ -211,6 +217,28 @@ export default function SermonNoteEditor({
         // not happen.
         setSaveStatus("idle");
       }
+    });
+  };
+
+  /** Save a pending edit NOW instead of waiting out the debounce. Called on every way out. */
+  const flush = () => {
+    if (!pending.current) return;
+    pending.current = false;
+    if (saveTimer.current) clearTimeout(saveTimer.current);
+    runSave();
+  };
+  const flushRef = useRef(flush);
+  flushRef.current = flush;
+
+  useEffect(() => {
+    if (!dirty) return;
+    if (saveTimer.current) clearTimeout(saveTimer.current);
+    if (isBlank && !persisted) return;
+    setSaveStatus("saving");
+    pending.current = true;
+    saveTimer.current = setTimeout(() => {
+      pending.current = false;
+      runSave();
     }, 800);
     return () => {
       if (saveTimer.current) clearTimeout(saveTimer.current);
@@ -218,13 +246,29 @@ export default function SermonNoteEditor({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [title, speaker, scriptureRef, bodyHtml, dirty]);
 
+  // Leaving by any route (Back, tab tap, panel switch, panel closed) unmounts this; the page being
+  // hidden or unloaded does not, so those are listened for too.
+  useEffect(() => {
+    const onHide = () => flushRef.current();
+    const onVis = () => { if (document.visibilityState === "hidden") flushRef.current(); };
+    window.addEventListener("pagehide", onHide);
+    document.addEventListener("visibilitychange", onVis);
+    return () => {
+      window.removeEventListener("pagehide", onHide);
+      document.removeEventListener("visibilitychange", onVis);
+      flushRef.current();
+    };
+  }, []);
+
   const handleBack = () => {
-    if (saveTimer.current) clearTimeout(saveTimer.current);
-    onBack();
+    flush();
+    onBack?.();
   };
 
   const handleDelete = async () => {
     if (!onDelete) return;
+    pending.current = false; // deleting: nothing left worth saving
+    if (saveTimer.current) clearTimeout(saveTimer.current);
     await onDelete(buildStoredBody(bodyHtml));
   };
 
@@ -246,7 +290,7 @@ export default function SermonNoteEditor({
   return (
     <div className="sermon-notes-editor">
       <div className="sermon-notes-editor-toolbar">
-        <BackButton onClick={handleBack} ariaLabel={backLabel} />
+        {onBack && <BackButton onClick={handleBack} ariaLabel={backLabel} />}
         <span className="sermon-notes-save-status">
           {saveStatus === "saving" ? "Saving…" : saveStatus === "saved" ? "Saved" : ""}
         </span>

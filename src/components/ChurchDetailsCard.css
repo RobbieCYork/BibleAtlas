@@ -1,0 +1,54 @@
+.church-card-shade {
+  position: fixed;
+  inset: 0;
+  z-index: 2000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 12px;
+  background: rgba(8, 6, 4, 0.6);
+}
+.church-card {
+  box-sizing: border-box;
+  width: min(420px, 100%);
+  max-height: 100%;
+  overflow: auto;
+  padding: 18px;
+  border: 1px solid var(--border-strong);
+  border-radius: 16px;
+  background: var(--panel-bg);
+  color: var(--text);
+  font-family: var(--sans);
+  line-height: 1.4;
+  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.45);
+}
+.church-card h2 { margin: 0 0 4px; font-size: 1.2rem; }
+.church-card-sub, .church-card-note { margin: 0 0 12px; font-size: 0.85rem; opacity: 0.8; }
+.church-card-note { margin: 4px 0 0; }
+.church-card label { display: block; margin-bottom: 10px; font-size: 0.85rem; font-weight: 600; }
+.church-card input {
+  box-sizing: border-box;
+  width: 100%;
+  margin-top: 4px;
+  padding: 10px;
+  font-size: 16px;
+  font-family: inherit;
+  border: 1px solid var(--border-strong);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text);
+}
+.church-card-row { display: flex; gap: 10px; }
+.church-card-row label { flex: 1; min-width: 0; }
+.church-card-error { margin: 8px 0 0; color: var(--danger, #b3261e); font-size: 0.85rem; }
+.church-card-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 14px; }
+.church-card-actions button {
+  padding: 10px 18px;
+  border-radius: 10px;
+  border: 1px solid var(--accent);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.church-card-save { background: var(--accent); color: var(--accent-contrast); }
+.church-card-skip { background: transparent; color: var(--text); border-color: var(--border-strong) !important; }
