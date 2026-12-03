@@ -17,6 +17,8 @@ export async function load(entryRel, extraAlias = {}) {
   const build = await rolldown({
     input: path.join(ROOT, entryRel),
     logLevel: "silent",
+    // Vite supplies import.meta.env at build time; a bare bundle has none (lib/offline/catalog.ts reads it).
+    transform: { define: { "import.meta.env": JSON.stringify({ BASE_URL: "/" }) } },
     resolve: {
       alias: {
         "@capacitor/core": stub("core.mjs"),
