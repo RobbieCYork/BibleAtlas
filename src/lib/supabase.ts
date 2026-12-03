@@ -1,6 +1,6 @@
 import { createClient, type Session } from "@supabase/supabase-js";
 
-import { authStorage, getRememberMe, setRememberMe } from "./authStorage";
+import { authStorage, getRememberMe, isNativeAuthStorage, setRememberMe } from "./authStorage";
 
 // Re-exported so existing importers keep working. The session storage itself (browser: local/session
 // storage per "Remember me"; native app: Capacitor Preferences) lives in ./authStorage.
@@ -97,8 +97,40 @@ function fetchWithTimeout(url: string, input: RequestInfo | URL, init?: RequestI
   return fetch(input, { ...init, signal: controller.signal }).finally(() => window.clearTimeout(timer));
 }
 
+/** Native app only: the saved session as last read from or written to Preferences. storedSession()
+ * is synchronous, but Preferences is async, so the app keeps this copy: filled once at startup by
+ * hydrateStoredSession(), then kept current by the storage wrapper below. Unused in a browser. */
+let nativeSavedRaw: string | null = null;
+
+const nativeAwareStorage: typeof authStorage = {
+  async getItem(key) {
+    const value = await authStorage.getItem(key);
+    if (key === authStorageKey()) nativeSavedRaw = value;
+    return value;
+  },
+  async setItem(key, value) {
+    await authStorage.setItem(key, value);
+    if (key === authStorageKey()) nativeSavedRaw = getRememberMe() ? value : null;
+  },
+  async removeItem(key) {
+    await authStorage.removeItem(key);
+    if (key === authStorageKey()) nativeSavedRaw = null;
+  },
+};
+
+/** Native cold start: load the saved session from Preferences into memory before the app decides
+ * whether to show sign-in. A no-op in a browser (storedSession reads localStorage directly). */
+export async function hydrateStoredSession(): Promise<void> {
+  if (!isNativeAuthStorage()) return;
+  try {
+    nativeSavedRaw = await authStorage.getItem(authStorageKey());
+  } catch {
+    /* unreadable: treated as signed out, exactly as before */
+  }
+}
+
 export const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
-  auth: { storage: authStorage },
+  auth: { storage: isNativeAuthStorage() ? nativeAwareStorage : authStorage },
   global: { fetch: signedInAwareFetch },
 });
 
@@ -149,7 +181,7 @@ const authStorageKey = () => `sb-${new URL(SUPABASE_URL).hostname.split(".")[0]}
  */
 export function storedSession(): Session | null {
   try {
-    const raw = rememberAwareStorage.getItem(authStorageKey());
+    const raw = isNativeAuthStorage() ? nativeSavedRaw : rememberAwareStorage.getItem(authStorageKey());
     const s = raw ? (JSON.parse(raw) as Session) : null;
     return s?.access_token && s.refresh_token && s.user?.id && !s.user.is_anonymous ? s : null;
   } catch {
@@ -160,6 +192,7 @@ export function storedSession(): Session | null {
 /** Drops the saved session without asking the server — only for signing out with no connection (see
  * lib/offline/signOut.ts). */
 export function removeStoredSession(): void {
+  nativeSavedRaw = null;
   void authStorage.removeItem(authStorageKey());
 }
 

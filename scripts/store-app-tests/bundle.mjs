@@ -10,7 +10,7 @@ import { rolldown } from "rolldown";
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 export const ROOT = path.resolve(HERE, "../..");
 
-export async function load(entryRel, extraAlias = {}) {
+export async function load(entryRel, extraAlias = {}, env = {}) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "store-app-test-"));
   const out = path.join(dir, "bundle.mjs");
   const stub = (n) => path.join(HERE, "stubs", n);
@@ -18,7 +18,7 @@ export async function load(entryRel, extraAlias = {}) {
     input: path.join(ROOT, entryRel),
     logLevel: "silent",
     // Vite supplies import.meta.env at build time; a bare bundle has none (lib/offline/catalog.ts reads it).
-    transform: { define: { "import.meta.env": JSON.stringify({ BASE_URL: "/" }) } },
+    transform: { define: { "import.meta.env": JSON.stringify({ BASE_URL: "/", ...env }) } },
     resolve: {
       alias: {
         "@capacitor/core": stub("core.mjs"),
@@ -51,4 +51,4 @@ export function check(name, cond) {
   console.log((cond ? "ok   " : "FAIL ") + name);
   if (!cond) failed++;
 }
-export function done() { if (failed) { console.log(failed + " failed"); process.exit(1); } console.log("all passed"); }
+export function done() { if (failed) { console.log(failed + " failed"); process.exit(1); } console.log("all passed"); process.exit(0); }

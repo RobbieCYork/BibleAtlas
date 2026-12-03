@@ -5,7 +5,8 @@ import './lib/viewportHeight'
 import { TextSizeProvider } from './lib/textSize.tsx'
 import { startUpdateChecks } from './lib/updateCheck'
 import { wipePaidCopies } from './lib/articleBodyWipe'
-import { storedSession, supabase } from './lib/supabase'
+import { hydrateStoredSession, storedSession, supabase } from './lib/supabase'
+import { isNativeAuthStorage } from './lib/authStorage'
 import { startAnalytics } from './lib/analytics'
 import AuthGate from './components/AuthGate'
 import { initNativeApp } from './lib/nativeApp'
@@ -199,15 +200,22 @@ function Root({ startOnLanding }: { startOnLanding: boolean }) {
   return <Boot startOnLanding={startOnLanding} />
 }
 
-const startOnLanding = landingOnly()
-// No session on this device: no paid article text or member trivia stays on it (sql/061).
-if (startOnLanding) wipePaidCopies()
-if (!startOnLanding) void loadApp().catch(() => {})
+/** Native app: the saved session lives in Preferences (async), so load it before deciding between the
+ * landing card and the app. A browser starts at once, exactly as before. */
+async function start() {
+  if (isNativeAuthStorage()) await hydrateStoredSession()
+  const startOnLanding = landingOnly()
+  // No session on this device: no paid article text or member trivia stays on it (sql/061).
+  if (startOnLanding) wipePaidCopies()
+  if (!startOnLanding) void loadApp().catch(() => {})
 
-createRoot(document.getElementById('root')!).render(
-  <StrictMode>
-    <TextSizeProvider>
-      <Root startOnLanding={startOnLanding} />
-    </TextSizeProvider>
-  </StrictMode>,
-)
+  createRoot(document.getElementById('root')!).render(
+    <StrictMode>
+      <TextSizeProvider>
+        <Root startOnLanding={startOnLanding} />
+      </TextSizeProvider>
+    </StrictMode>,
+  )
+}
+
+void start()

@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Capacitor } from "@capacitor/core";
 import type { User } from "@supabase/supabase-js";
 import { supabase } from "./supabase";
 import { availableDisplayName } from "./signupName";
@@ -27,10 +28,21 @@ export const GOOGLE_SIGNIN_FEATURE = "google_signin";
  * the button off whatever the row says. */
 export const GOOGLE_SIGNIN_FORCE_OFF = false;
 
+/** Never offered inside the native iOS/Android app: App Review 4.8 would then require Sign in with
+ * Apple beside it, and Google refuses OAuth inside an embedded WebView. Email sign-in stays. The web
+ * is unchanged. */
+const googleHiddenHere = (): boolean => {
+  try {
+    return Capacitor.isNativePlatform();
+  } catch {
+    return false;
+  }
+};
+
 export function useGoogleSignInReady(): boolean {
   const [ready, setReady] = useState(false);
   useEffect(() => {
-    if (GOOGLE_SIGNIN_FORCE_OFF) return;
+    if (GOOGLE_SIGNIN_FORCE_OFF || googleHiddenHere()) return;
     let alive = true;
     (async () => {
       try {
@@ -48,7 +60,7 @@ export function useGoogleSignInReady(): boolean {
       alive = false;
     };
   }, []);
-  return GOOGLE_SIGNIN_FORCE_OFF ? false : ready;
+  return GOOGLE_SIGNIN_FORCE_OFF || googleHiddenHere() ? false : ready;
 }
 
 /** Where Google sends the reader back to: this site's front door. The destination a reader was
