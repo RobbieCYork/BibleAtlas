@@ -7,6 +7,7 @@ import AccountSettingsBody, { TextSizeControl, NavBarControl } from "./AccountSe
 // Admin-only: its own chunk, so the console's internal operations text is not in the public bundle.
 const AdminConsole = lazy(() => import("./AdminConsole"));
 import { OPEN_ADMIN_EVENT } from "./ViewAsPill";
+import { ACCOUNT_ACTION_EVENT, type AccountAction } from "../lib/accountActions";
 import ReportIssueSheet from "./ReportIssueSheet";
 import { beginReportScreenshot } from "../lib/reportScreenshots";
 import type { PendingCapture } from "../lib/screenCapture";
@@ -62,6 +63,10 @@ interface AuthButtonProps {
    * banner and the tab bar on every screen. This menu already hosts the app's other
    * "about your account, not about the content" entries, which is what reporting is. */
   reportSurface?: ReportSurface;
+  /** Phone: the avatar is gone from the top bar and its rows live in the bottom bar's Menu. This
+   * component stays mounted, trigger hidden, because it owns the sheets those rows open (see
+   * lib/accountActions.ts). */
+  phoneHidden?: boolean;
 }
 
 type Mode = "login" | "signup" | "reset";
@@ -100,6 +105,7 @@ export default function AuthButton({
   onOpenSettings,
   profileVersion,
   reportSurface,
+  phoneHidden = false,
 }: AuthButtonProps) {
   const [open, setOpen] = useState(false);
   const [menuView, setMenuView] = useState<MenuView>("menu");
@@ -137,6 +143,23 @@ export default function AuthButton({
   // Guests are the retired "Continue as Guest" accounts. `reports.allow_anonymous` ships false, so
   // the INSERT policy would refuse them — the form says so instead of failing at submit time.
   const isGuest = !!session?.user.is_anonymous;
+
+  // Account rows chosen from the phone's Menu. Same state changes as this dropdown's own rows.
+  const onAccountAction = useRef<(a: AccountAction) => void>(() => {});
+  onAccountAction.current = (a) => {
+    if (a === "signout") {
+      void handleSignOut();
+      return;
+    }
+    if (a === "report") setReportCapture(isGuest ? null : beginReportScreenshot());
+    setMenuView(a);
+    setOpen(true);
+  };
+  useEffect(() => {
+    const h = (e: Event) => onAccountAction.current((e as CustomEvent<AccountAction>).detail);
+    window.addEventListener(ACCOUNT_ACTION_EVENT, h);
+    return () => window.removeEventListener(ACCOUNT_ACTION_EVENT, h);
+  }, []);
 
   /** Untriaged count for the menu badge — report_counts()'s whole purpose ("badge counts for the
    * dashboard nav", per sql/025). Only asked once the role check has actually said advisor+, so a
@@ -269,6 +292,10 @@ export default function AuthButton({
     }
   };
 
+  // Back out of a sheet. On a phone there is no avatar dropdown to return to (its rows are in the bottom
+  // bar's Menu), so the sheet simply closes; elsewhere Back lands on this menu as it always did.
+  const leaveSheet = () => (phoneHidden ? setOpen(false) : setMenuView("menu"));
+
   const handleSignOut = async () => {
     await signOutOnThisDevice();
     setOpen(false);
@@ -283,7 +310,7 @@ export default function AuthButton({
       onOpenMyProfile();
     };
     return (
-      <div className="auth-button" ref={containerRef}>
+      <div className={`auth-button${phoneHidden ? " auth-button-phone-hidden" : ""}`} ref={containerRef}>
         <button
           type="button"
           data-tour={TOUR_ANCHORS.account}
@@ -424,7 +451,7 @@ export default function AuthButton({
         {open && menuView === "admin" && isAdmin && (
           <div className="auth-admin-sheet" role="dialog" aria-label="Admin Console">
             <div className="auth-admin-sheet-head">
-              <button type="button" className="auth-back-link" onClick={() => confirmDiscardUnsaved() && setMenuView("menu")}>
+              <button type="button" className="auth-back-link" onClick={() => confirmDiscardUnsaved() && leaveSheet()}>
                 ← Back
               </button>
               <h3 className="auth-admin-sheet-title">Admin Console</h3>
@@ -447,14 +474,14 @@ export default function AuthButton({
             userId={session.user.id}
             isGuest={isGuest}
             surface={reportSurface ?? UNKNOWN_SURFACE}
-            onClose={() => setMenuView("menu")}
+            onClose={leaveSheet}
             onOpenMyReports={() => setMenuView("myReports")}
           />
         )}
         {open && menuView === "myReports" && !session.user.is_anonymous && (
           <MyReportsSheet
             userId={session.user.id}
-            onClose={() => setMenuView("menu")}
+            onClose={leaveSheet}
             onReportSomething={() => {
               setReportCapture(null);
               setMenuView("report");
@@ -464,9 +491,9 @@ export default function AuthButton({
         {/* Gated on the resolved role, never on `reportsRole` being merely non-null: canSeeReports
             is false while the check is still in flight, so a slow network shows nothing privileged
             rather than a dashboard that then empties itself. */}
-        {open && SOCIAL_CONNECTIONS_ENABLED && menuView === "safety" && <SafetySheet onClose={() => setMenuView("menu")} />}
+        {open && SOCIAL_CONNECTIONS_ENABLED && menuView === "safety" && <SafetySheet onClose={leaveSheet} />}
         {open && menuView === "reports" && canSeeReports && reportsRole && (
-          <ReportsDashboard role={reportsRole} viewerId={session.user.id} onClose={() => setMenuView("menu")} />
+          <ReportsDashboard role={reportsRole} viewerId={session.user.id} onClose={leaveSheet} />
         )}
         {open && menuView === "settings" && (
           <div className="auth-dropdown">
@@ -481,7 +508,7 @@ export default function AuthButton({
   }
 
   return (
-    <div className="auth-button" ref={containerRef}>
+    <div className={`auth-button${phoneHidden ? " auth-button-phone-hidden" : ""}`} ref={containerRef}>
       <button type="button" className="auth-trigger auth-trigger-loggedout" onClick={() => setOpen((o) => !o)} aria-label="Settings, log in, or sign up">
         <span className="auth-avatar" aria-hidden="true">
           <Icon name="people" />

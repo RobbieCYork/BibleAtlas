@@ -1,8 +1,14 @@
 import { useEffect, useId, useRef, useState } from "react";
-import { MOBILE_TAB_ORDER, MOBILE_TAB_META, type MobileTabKey } from "../lib/mobileTabs";
+import type { Session } from "@supabase/supabase-js";
+import { supabase } from "../lib/supabase";
+import { useIsAdmin } from "../lib/adminApi";
+import { fetchReportCounts, hasRoleAtLeast, useCurrentRole } from "../lib/reportsApi";
+import { requestAccountAction } from "../lib/accountActions";
+import SocialLinks from "./SocialLinks";
+import { MOBILE_TAB_ORDER, MOBILE_TAB_META, useMobileTabs, type MobileTabKey } from "../lib/mobileTabs";
 import Icon from "./Icon";
 import { TestingMarker } from "./FeatureRelease";
-import { useFeature, ARCHAEOLOGY_MENU_ROW_VISIBLE, type FeatureVisibility } from "../lib/features";
+import { useFeature, ARCHAEOLOGY_MENU_ROW_VISIBLE, SOCIAL_CONNECTIONS_ENABLED, type FeatureVisibility } from "../lib/features";
 import { ABOUT_TITLE } from "../data/aboutPage";
 import { TOUR_ANCHORS } from "../data/welcomeTour";
 
@@ -22,6 +28,63 @@ interface MobileNavMenuProps {
   onGoToAbout: () => void;
   /** Open the welcome tour (components/WelcomeTour.tsx) over whatever is on screen. */
   onOpenTour: () => void;
+  /** The signed-in account, for the compact account header and the rows that were the avatar menu's. */
+  session: Session | null;
+  /** Bumped when My Profile saves a new display name, so the header here refreshes. */
+  profileVersion?: number;
+  /** Full-screen Settings, the same handler the avatar menu's Settings row used. */
+  onOpenSettings: () => void;
+  /** Reading Plans, only passed while READING_PLANS_ENABLED (see App). */
+  onOpenReadingPlans?: () => void;
+}
+
+/** What the account header and the admin rows need: display name, email, admin / reports gates and
+ * the untriaged count. The same sources AuthButton reads (profiles, useIsAdmin, useCurrentRole,
+ * report_counts), so the two cannot disagree. */
+function useAccountSummary(session: Session | null, profileVersion?: number, refreshKey?: unknown) {
+  const userId = session?.user.id ?? null;
+  const real = !!session && !session.user.is_anonymous;
+  const [name, setName] = useState<string | null>(null);
+  useEffect(() => {
+    if (!real || !userId) {
+      setName(null);
+      return;
+    }
+    let off = false;
+    void supabase
+      .from("profiles")
+      .select("display_name")
+      .eq("id", userId)
+      .maybeSingle()
+      .then(({ data, error }) => {
+        if (off || error) return;
+        setName((data as { display_name: string | null } | null)?.display_name ?? null);
+      });
+    return () => {
+      off = true;
+    };
+  }, [real, userId, profileVersion]);
+  const isAdmin = useIsAdmin(userId);
+  const { role, loading } = useCurrentRole(userId);
+  const canSeeReports = !loading && hasRoleAtLeast(role, "advisor");
+  const [untriaged, setUntriaged] = useState(0);
+  useEffect(() => {
+    if (!canSeeReports) {
+      setUntriaged(0);
+      return;
+    }
+    let off = false;
+    void fetchReportCounts()
+      .then((c) => {
+        if (!off) setUntriaged(c.untriaged ?? 0);
+      })
+      .catch(() => {});
+    return () => {
+      off = true;
+    };
+  }, [canSeeReports, refreshKey]);
+  const label = !session ? null : session.user.is_anonymous ? "Guest" : (name ?? session.user.email ?? "Account");
+  return { label, email: real ? (session?.user.email ?? null) : null, hasName: !!name, isAdmin, canSeeReports, untriaged, real };
 }
 
 /** What this menu lists, in order: the seven bottom-bar destinations, plus Archaeology inserted
@@ -49,15 +112,15 @@ const ROWS: Row[] = MOBILE_TAB_ORDER.flatMap<Row>((key) =>
  * panels at all. Same glyph, different verb — sharing a component would mean a prop-driven fork at
  * every line of both the markup and the behaviour.
  *
- * Why it exists at all, given the bottom navigation bar already lists these seven: the bar is
- * customisable (Settings → Navigation Bar), and Timeline, Games and Notes have no other mobile
- * entry point. Hiding one of those from the bar would otherwise strand it. So this menu ALWAYS
- * lists all seven, regardless of the bar's visibility record — the destination someone hid is
- * exactly the one they need this menu to reach.
+ * Where it lives: the rightmost slot of the bottom bar (MobileTabBar renders it), labelled "Menu",
+ * opening upward from the bottom right. It used to be a hamburger at the top left of the header.
  *
- * It does NOT say which of the seven are currently in the bar. Rows used to carry a "not in bar"
- * tag for the hidden ones; it read as a debug string rather than as help, and the answer is one
- * glance at the bar itself, which is on screen directly below this menu the whole time it is open.
+ * Why it exists at all: the bar is customisable (Settings → Navigation Bar), and Timeline, Games and
+ * Notes have no other mobile entry point. So the menu lists exactly the destinations that are NOT in
+ * the bar — a destination the reader switched off in the bar appears here, and one they switched on
+ * leaves, live (useMobileTabs is the same state the bar reads). Welcome tour and About always stay,
+ * and so does Archaeology, which is never a bar destination. The bar always carries at least three
+ * destinations, so the menu may legitimately list none and then shows only those rows.
  */
 export default function MobileNavMenu({
   current,
@@ -66,12 +129,19 @@ export default function MobileNavMenu({
   aboutOpen,
   onGoToAbout,
   onOpenTour,
+  session,
+  profileVersion,
+  onOpenSettings,
+  onOpenReadingPlans,
 }: MobileNavMenuProps) {
   const [open, setOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement | null>(null);
   const buttonRef = useRef<HTMLButtonElement | null>(null);
   const listRef = useRef<HTMLDivElement | null>(null);
   const menuId = useId();
+  // The reader's bar (Settings → Navigation Bar). A destination in the bar is not listed here.
+  const { visible: inBar } = useMobileTabs();
+  const acct = useAccountSummary(session, profileVersion, open);
   // Feature stages (lib/features.ts). Rows for a feature this viewer can't see are not drawn.
   const timelineFeature = useFeature("timeline");
   const gamesFeature = useFeature("games_trivia");
@@ -118,6 +188,10 @@ export default function MobileNavMenu({
     target?.focus();
   }, [open]);
 
+  const rows = ROWS.filter((row) => rowFeature(row)?.visible !== false).filter(
+    (row) => row.kind === "archaeology" || !inBar[row.key],
+  );
+
   const select = (key: MobileTabKey) => {
     setOpen(false);
     buttonRef.current?.focus();
@@ -128,6 +202,12 @@ export default function MobileNavMenu({
     setOpen(false);
     buttonRef.current?.focus();
     onGoToArchaeology();
+  };
+
+  // Account rows: ask AuthButton to act BEFORE closing, so a report's screenshot is taken at the tap.
+  const account = (action: Parameters<typeof requestAccountAction>[0]) => {
+    requestAccountAction(action);
+    setOpen(false);
   };
 
   const selectTour = () => {
@@ -148,22 +228,44 @@ export default function MobileNavMenu({
         type="button"
         ref={buttonRef}
         data-tour={TOUR_ANCHORS.menu}
-        className="mobile-nav-menu-button"
-        aria-label="Menu — go to Bible, Map, Timeline, Notes, Articles, Games or My Profile"
+        data-menu="menu"
+        data-menu-button=""
+        className={`mobile-tab mobile-nav-menu-trigger${open ? " active" : ""}`}
+        aria-label="Menu — more places to go, the welcome tour and About"
         aria-expanded={open}
         aria-haspopup="menu"
         aria-controls={open ? menuId : undefined}
         onClick={() => setOpen((o) => !o)}
       >
-        <span className="mobile-nav-menu-bars" aria-hidden="true">
-          <span />
-          <span />
-          <span />
+        <span className="mobile-tab-icon" aria-hidden="true">
+          <Icon name="menu" />
+          {(acct.isAdmin || acct.canSeeReports) && acct.untriaged > 0 && (
+            <span className="mobile-tab-dot" data-testid="menu-admin-dot" title="Admin Console has items waiting" />
+          )}
+        </span>
+        <span className="mobile-tab-label">
+          Menu
+          {(acct.isAdmin || acct.canSeeReports) && acct.untriaged > 0 && (
+            <span className="sr-only"> ({acct.untriaged} waiting in the Admin Console)</span>
+          )}
         </span>
       </button>
       {open && (
         <div className="mobile-nav-menu-dropdown" id={menuId} role="menu" ref={listRef}>
-          {ROWS.filter((row) => rowFeature(row)?.visible !== false).map((row) => {
+          {session && (
+            <div className="mobile-nav-menu-account" data-menu="account">
+              <span className="auth-avatar auth-avatar-lg" aria-hidden="true">
+                {acct.real ? (acct.label ?? "?").charAt(0).toUpperCase() : <Icon name="people" />}
+              </span>
+              <span className="mobile-nav-menu-account-text">
+                <span className="auth-current-user">{acct.label}</span>
+                {acct.email && acct.hasName && <span className="auth-guest-note">{acct.email}</span>}
+                {session.user.is_anonymous && <span className="auth-guest-note">Browsing as a guest</span>}
+              </span>
+            </div>
+          )}
+          {rows.length > 0 && <div className="mobile-nav-menu-separator" role="separator" />}
+          {rows.map((row) => {
             const inTesting = !!rowFeature(row)?.inTesting;
             // The one row that is not a bottom-bar destination — see ROWS above. It never carries
             // aria-current: `current` is a MobileTabKey, and while the reader is on the Archaeology
@@ -211,7 +313,50 @@ export default function MobileNavMenu({
               </button>
             );
           })}
-          <div className="mobile-nav-menu-separator" role="separator" />
+          {rows.length > 0 && <div className="mobile-nav-menu-separator" role="separator" />}
+          {session && (
+            <>
+              {/* These rows keep the avatar menu's own class names (auth-menu-item, auth-signout) so
+                  every script and style that found them there still does; the phone block at the end
+                  of App.css restyles them as menu rows. */}
+              <button type="button" role="menuitem" data-menu="settings" className="mobile-nav-menu-item auth-menu-item"
+                onClick={() => { setOpen(false); onOpenSettings(); }}>
+                <span className="mobile-nav-menu-icon" aria-hidden="true"><Icon name="settings" /></span>
+                <span className="mobile-nav-menu-label">Settings</span>
+              </button>
+              {acct.canSeeReports && !acct.isAdmin && (
+                <button type="button" role="menuitem" data-menu="reports" className="mobile-nav-menu-item auth-menu-item" onClick={() => account("reports")}>
+                  <span className="mobile-nav-menu-icon" aria-hidden="true"><Icon name="flag" /></span>
+                  <span className="mobile-nav-menu-label">Reports</span>
+                  {acct.untriaged > 0 && <span className="panel-menu-item-badge">{acct.untriaged}</span>}
+                </button>
+              )}
+              {acct.isAdmin && (
+                <button type="button" role="menuitem" data-menu="admin" className="mobile-nav-menu-item auth-menu-item" onClick={() => account("admin")}>
+                  <span className="mobile-nav-menu-icon" aria-hidden="true"><Icon name="shield" /></span>
+                  <span className="mobile-nav-menu-label">Admin Console</span>
+                  {acct.untriaged > 0 && <span className="panel-menu-item-badge">{acct.untriaged}</span>}
+                </button>
+              )}
+              {onOpenReadingPlans && (
+                <button type="button" role="menuitem" data-menu="reading-plans" className="mobile-nav-menu-item auth-menu-item"
+                  onClick={() => { setOpen(false); onOpenReadingPlans(); }}>
+                  <span className="mobile-nav-menu-icon" aria-hidden="true"><Icon name="calendar" /></span>
+                  <span className="mobile-nav-menu-label">Reading Plans</span>
+                </button>
+              )}
+              <button type="button" role="menuitem" data-menu="report" className="mobile-nav-menu-item auth-menu-item" onClick={() => account("report")}>
+                <span className="mobile-nav-menu-icon" aria-hidden="true"><Icon name="flag" /></span>
+                <span className="mobile-nav-menu-label">Report a Problem or Suggest a Feature</span>
+              </button>
+              {SOCIAL_CONNECTIONS_ENABLED && (
+                <button type="button" role="menuitem" data-menu="safety" className="mobile-nav-menu-item auth-menu-item" onClick={() => account("safety")}>
+                  <span className="mobile-nav-menu-icon" aria-hidden="true"><Icon name="shield" /></span>
+                  <span className="mobile-nav-menu-label">Safety &amp; Contact</span>
+                </button>
+              )}
+            </>
+          )}
           <button
             type="button"
             role="menuitem"
@@ -237,6 +382,12 @@ export default function MobileNavMenu({
             </span>
             <span className="mobile-nav-menu-label">{ABOUT_TITLE}</span>
           </button>
+          {session && (
+            <button type="button" role="menuitem" data-menu="sign-out" className="mobile-nav-menu-item auth-menu-item auth-signout" onClick={() => account("signout")}>
+              <span className="mobile-nav-menu-label">Log Out</span>
+            </button>
+          )}
+          <SocialLinks className="mobile-nav-menu-social" />
         </div>
       )}
     </div>

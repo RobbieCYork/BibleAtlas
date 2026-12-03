@@ -25,7 +25,7 @@ export default async function (h) {
     h.assert(layout.textSize && layout.textSize.h > 20, `${skin}: text-size control has height`);
     h.assert(layout.maxRight <= layout.vw + 1, `${skin}: Settings content within viewport (max right ${layout.maxRight} of ${layout.vw})`);
     // open whichever hamburger is visible
-    const btn = await h.evaluate(() => { const b = [...document.querySelectorAll(".panel-menu-button, .mobile-nav-menu-button")].find((e) => e.getClientRects().length); if (!b) return null; b.click(); return b.className; });
+    const btn = await h.evaluate(() => { const b = [...document.querySelectorAll(".panel-menu-button, .mobile-nav-menu-trigger")].find((e) => e.getClientRects().length); if (!b) return null; b.click(); return b.className; });
     await h.sleep(500);
     const res = await h.evaluate(() => {
       const d = [...document.querySelectorAll(".panel-menu-dropdown, .mobile-nav-menu-dropdown")].find((e) => e.getClientRects().length);

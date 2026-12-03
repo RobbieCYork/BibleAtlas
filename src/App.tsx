@@ -3,6 +3,7 @@ import ChurchDetailsCard from "./components/ChurchDetailsCard";
 import { seenStorageKey as tourSeenStorageKey, AUTO_WINDOW_DAYS } from "./lib/welcomeTourSeen";
 import ViewAsPill from "./components/ViewAsPill";
 import { Suspense, useEffect, useMemo, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import type maplibregl from "maplibre-gl";
 import type { Session } from "@supabase/supabase-js";
 import MapView from "./components/MapView";
@@ -61,6 +62,7 @@ import {
   type ReportTarget,
 } from "./lib/reportContext";
 import { useMobileTabs, type MobileTabKey } from "./lib/mobileTabs";
+import Icon from "./components/Icon";
 import MobileNavMenu from "./components/MobileNavMenu";
 import { startAnalytics, track, noteAuthChange } from "./lib/analytics";
 import { locations } from "./data/locations";
@@ -185,6 +187,26 @@ function App() {
   const [bibleSearchNonce, setBibleSearchNonce] = useState(0);
   const [notesSearchQuery, setNotesSearchQuery] = useState("");
   const [isMobile, setIsMobile] = useState(() => window.matchMedia(MOBILE_QUERY).matches);
+  // Phone top bar: the search is an icon until tapped, then the existing search takes the whole bar.
+  const [phoneSearchOpen, setPhoneSearchOpen] = useState(false);
+  // The empty middle of the phone top bar. The Bible reader draws its ‹ Book Chapter ▾ › group and
+  // listen icon into it (BiblePanel `headerSlot`); every other screen leaves it blank.
+  const [headerCenter, setHeaderCenter] = useState<HTMLElement | null>(null);
+  const openPhoneSearch = () => {
+    // flushSync so the field exists, and can take focus, inside the tap itself — iOS only raises
+    // the keyboard for a focus() made in the gesture.
+    flushSync(() => setPhoneSearchOpen(true));
+    document.querySelector<HTMLInputElement>(".header-search-field input")?.focus();
+  };
+  const closePhoneSearch = () => setPhoneSearchOpen(false);
+  useEffect(() => {
+    if (!phoneSearchOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setPhoneSearchOpen(false);
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [phoneSearchOpen]);
   // On mobile, exactly one panel is shown at a time (driven by the bottom tab bar) — default to
   // Bible. Desktop shows Bible+Map together by default.
   const [panels, setPanels] = useState<Record<PanelKey, boolean>>(() =>
@@ -1831,21 +1853,7 @@ function App() {
       {!passwordRecovery && needsDisplayName && session && (
         <DisplayNameGate userId={session.user.id} onSaved={() => setNeedsDisplayName(false)} />
       )}
-      <header className="app-header">
-        {/* Mobile-only, at the far left of the header (matching the desktop order: hamburger, logo,
-            wordmark). It is the escape hatch for destinations the reader has hidden from the
-            customisable bottom bar — see MobileNavMenu. Desktop keeps PanelMenu below; the two are
-            never on screen together. */}
-        {isMobile && (
-          <MobileNavMenu
-            current={currentMobileTab}
-            onNavigate={goToMobileDestination}
-            onGoToArchaeology={openArchaeology}
-            aboutOpen={showAbout}
-            onGoToAbout={openAbout}
-            onOpenTour={openTour}
-          />
-        )}
+      <header className={`app-header${isMobile && phoneSearchOpen ? " phone-search-open" : ""}`}>
         <PanelMenu
           panels={panels}
           onToggle={toggleMenuPanel}
@@ -1862,9 +1870,12 @@ function App() {
           onOpenTour={openTour}
           hasProfile={!!session && !session.user.is_anonymous}
         />
-        <button type="button" className="app-logo-button" onClick={goHome} aria-label="Go to Bible">
-          <img src="/favicon.svg" className="app-logo" alt="" aria-hidden="true" />
-        </button>
+        {/* Desktop only: the phone's top bar has no logo (search icon, centre slot, flag, avatar). */}
+        {!isMobile && (
+          <button type="button" className="app-logo-button" onClick={goHome} aria-label="Go to Bible">
+            <img src="/favicon.svg" className="app-logo" alt="" aria-hidden="true" />
+          </button>
+        )}
         {/* Wordmark and slogan are one locked unit, exactly as on the brand's cover art: the
             slogan is a subtitle of the name, not an independent line of header content. Hidden
             wholesale on mobile (see .app-brand in the max-width:768px block) — the mobile header
@@ -1874,6 +1885,21 @@ function App() {
           <h1>Capstone Bible</h1>
           <p className="brand-tagline">God&rsquo;s Word. Every day.</p>
         </div>
+        {/* Phone: search is an icon at the far left; the field itself is mounted but hidden until
+            tapped (so it can be focused inside the tap), then fills the bar. Desktop: unchanged. */}
+        {isMobile && searchMode && (
+          phoneSearchOpen ? (
+            <button type="button" className="header-icon-btn header-search-close" aria-label="Close search" onClick={closePhoneSearch}>
+              <Icon name="close" />
+            </button>
+          ) : (
+            <button type="button" className="header-icon-btn header-search-icon" data-tour={TOUR_ANCHORS.search} aria-label="Search" onClick={openPhoneSearch}>
+              <Icon name="search" />
+            </button>
+          )
+        )}
+        {isMobile && !phoneSearchOpen && <div className="header-center" ref={setHeaderCenter} />}
+        <div className={isMobile ? `header-search-field${phoneSearchOpen ? " is-open" : ""}` : "header-search-field-desktop"}>
         {searchMode === "all" && (
           <div className="header-search-group" data-tour={TOUR_ANCHORS.search}>
             <UnifiedSearchBar
@@ -1884,6 +1910,7 @@ function App() {
               timelineEvents={timelineEvents}
               onOpenRecord={(kind, id) => {
                 track("search.run", { scope: "all" });
+                closePhoneSearch();
                 if (kind === "location") handleSelectFromMap(id);
                 else if (kind === "poi") handleSelectPoiFromMap(id);
                 else if (kind === "person") handleSelectPersonFromBible(id);
@@ -1892,12 +1919,14 @@ function App() {
               }}
               onOpenScripture={(ref) => {
                 track("search.run", { scope: "scripture" });
+                closePhoneSearch();
                 showBiblePanel();
                 setBibleSearchQuery(ref);
                 setBibleSearchNonce((n) => n + 1);
               }}
               onSeeAllScripture={(q) => {
                 track("search.run", { scope: "scripture" });
+                closePhoneSearch();
                 showBiblePanel();
                 setBibleSearchQuery(q);
                 setBibleSearchNonce((n) => n + 1);
@@ -1914,11 +1943,12 @@ function App() {
           />
         )}
         {searchMode === "timeline" && (
-          <TimelineSearchBar events={timelineEvents} onSelect={handleSelectTimelineSearchResult} />
+          <TimelineSearchBar events={timelineEvents} onSelect={(id) => { closePhoneSearch(); handleSelectTimelineSearchResult(id); }} />
         )}
         {searchMode === "people" && session && (
-          <PeopleSearchBar viewerId={session.user.id} onSelect={setViewedPersonId} />
+          <PeopleSearchBar viewerId={session.user.id} onSelect={(id) => { closePhoneSearch(); setViewedPersonId(id); }} />
         )}
+        </div>
         {/* Capstone Bible's own Facebook and Instagram, at the right end of the header immediately
             before the account avatar. Same component and same SOCIAL_LINKS array as the signed-out
             front door (see SocialLinks/AuthGate) — a second placement was exactly what its
@@ -1930,7 +1960,7 @@ function App() {
         {/* Report a Problem, between the social marks and the avatar at every width. The account menu
             keeps its own entry. Real accounts only; anyone else is on AuthGate and never sees this
             header. */}
-        {session && !session.user.is_anonymous && (
+        {!isMobile && session && !session.user.is_anonymous && (
           <HeaderReportButton userId={session.user.id} surface={reportSurface} />
         )}
         <AuthButton
@@ -1942,6 +1972,7 @@ function App() {
           onOpenSettings={openSettings}
           profileVersion={profileVersion}
           reportSurface={reportSurface}
+          phoneHidden={isMobile}
         />
       </header>
       {/* Owner-only, and only in Test view — renders nothing for everyone else. */}
@@ -1949,6 +1980,13 @@ function App() {
       <div className="app-body">
         {bibleMounted && (
           <BiblePanel
+            headerSlot={
+              isMobile
+                ? !bibleHiddenOnMobile && !showTimeline && !showGame && !showMyProfile && !overlayPage && !phoneSearchOpen
+                  ? headerCenter
+                  : null
+                : undefined
+            }
             reference={bibleReference}
             referenceNonce={referenceNonce}
             onSelectLocation={focusLocationOnMap}
@@ -2320,6 +2358,20 @@ function App() {
             // guard on isMobile so no desktop path (e.g. a resize mid-tap) can ever route through.
             if (isMobile) setOpenProfileNonce((n) => (n ?? 0) + 1);
           }}
+          menu={
+            <MobileNavMenu
+              current={currentMobileTab}
+              onNavigate={goToMobileDestination}
+              onGoToArchaeology={openArchaeology}
+              aboutOpen={showAbout}
+              onGoToAbout={openAbout}
+              onOpenTour={openTour}
+              session={session}
+              profileVersion={profileVersion}
+              onOpenSettings={openSettings}
+              onOpenReadingPlans={READING_PLANS_ENABLED ? openReadingPlans : undefined}
+            />
+          }
           onOpenTimeline={openTimeline}
           timelineActive={showTimeline}
           onOpenGame={() => {

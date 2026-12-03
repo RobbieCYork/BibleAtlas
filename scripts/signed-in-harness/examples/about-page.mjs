@@ -103,7 +103,7 @@ export default async (h) => {
     const el = document.querySelector(sel);
     const box = el.closest(".mobile-nav-menu-dropdown, .panel-menu-dropdown");
     const r = box.getBoundingClientRect();
-    return { text: el.querySelector("[class$=label]").textContent, last: [...box.querySelectorAll("button")].at(-1) === el, top: r.top, bottom: r.bottom, right: r.right, w: innerWidth, h: innerHeight, rowH: el.getBoundingClientRect().height };
+    return { text: el.querySelector("[class$=label]").textContent, last: [...box.querySelectorAll("button:not([data-menu=sign-out])")].at(-1) === el, top: r.top, bottom: r.bottom, right: r.right, w: innerWidth, h: innerHeight, rowH: el.getBoundingClientRect().height };
   }, row);
   h.assert(menu.text === "About Capstone Bible" && menu.last, `main menu: last row is About Capstone Bible`);
   h.assert(menu.top >= 0 && menu.bottom <= menu.h && menu.right <= menu.w && menu.rowH < 50, `main menu fits on screen, row on one line ${JSON.stringify(menu)}`);
@@ -156,7 +156,8 @@ export default async (h) => {
   await h.sleep(500);
   h.assert(!(await h.exists(".about-root")), phone ? "bottom bar tap closes it" : "Go to Games closes it");
   await openAbout();
-  if (phone) { await openMenu(); await h.click({ css: ".mobile-nav-menu-item", text: "Bible" }); }
+  // (a phone's destinations are bar buttons now; the Menu lists only the ones not in the bar)
+  if (phone) { await h.click({ css: ".mobile-tab", text: "Bible" }); }
   else await goTimeline();
   await h.sleep(500);
   h.assert(!(await h.exists(".about-root")), "main menu destination closes it");

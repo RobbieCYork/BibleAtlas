@@ -40,6 +40,9 @@ const measure = (h) => h.evaluate(`(() => { const fit = ${fit.toString()};
 export default async function (h) {
   await h.addInitScript(STUB);
   const dev = Number(h.viewport.split("x")[0]) <= 768 ? "phone" : "desktop";
+  // 2026-12-03: on a phone the ‹ Book Ch ▾ › group lives in the top bar and the reader's own row is gone;
+  // phone-reader-topbar-skins.mjs is this check for that layout. Desktop is unchanged and still checked here.
+  if (dev === "phone") { console.log("  phone: covered by phone-reader-topbar-skins.mjs"); return; }
   for (const skin of SKINS) {
     h.section(`skin=${skin} ${dev}`);
     await h.evaluate((s) => { try { s === "default" ? localStorage.removeItem("app-skin") : localStorage.setItem("app-skin", s); } catch {} }, skin);

@@ -10,12 +10,15 @@ const ALL = ["Bible", "Map", "Timeline", "Notes", "Articles", "Games", "My Profi
 const NO_GAMES = ALL.filter((l) => l !== "Games");
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 
-const bar = (h) => h.evaluate(() => [...document.querySelectorAll(".mobile-tab .mobile-tab-label")].map((e) => e.childNodes[0].textContent.trim()));
+const bar = (h) => h.evaluate(() => [...document.querySelectorAll(".mobile-tab:not(.mobile-nav-menu-trigger) .mobile-tab-label")].map((e) => e.childNodes[0].textContent.trim()));
 
 async function menu(h) {
+  const barNow = await bar(h);
   await h.click(MENU_BUTTON);
   await h.sleep(300);
-  const rows = await h.evaluate(() => [...document.querySelectorAll(".mobile-nav-menu-item:not(.mobile-nav-menu-about):not(.mobile-nav-menu-tour) .mobile-nav-menu-label")].map((e) => e.childNodes[0].textContent.trim()));
+  // 2026-12-03: the Menu lists only destinations that are NOT in the bar, so "reachable" is the bar plus the menu.
+  const inMenu = await h.evaluate(() => [...document.querySelectorAll(".mobile-nav-menu-item[data-menu] .mobile-nav-menu-label")].map((e) => e.childNodes[0].textContent.trim()));
+  const rows = ALL.filter((l) => inMenu.includes(l) || barNow.includes(l));
   await h.evaluate(() => document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true })));
   await h.sleep(150);
   return rows;
@@ -56,7 +59,7 @@ const setLive = (h, feature, live) => { h.backend.tables.feature_release.find((r
 
 /** Every tab inside the screen, none overlapping, every label inside its tab. */
 const barGeometry = (h) => h.evaluate(() => {
-  const tabs = [...document.querySelectorAll(".mobile-tab")].map((t) => {
+  const tabs = [...document.querySelectorAll(".mobile-tab:not(.mobile-nav-menu-trigger)")].map((t) => {
     const r = t.getBoundingClientRect();
     const l = t.querySelector(".mobile-tab-label");
     return { left: r.left, right: r.right, h: r.height, truncated: l.scrollWidth > l.clientWidth };

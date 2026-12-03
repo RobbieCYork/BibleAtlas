@@ -3,7 +3,7 @@ export const MENU_BUTTON = '[aria-label^="Menu"]'; // desktop PanelMenu and mobi
 
 /** Open the account menu -> Admin Console. Returns false if the menu has no such entry (not an admin). */
 export async function openAdminConsole(h) {
-  await h.click('[aria-label="Settings and account"]');
+  await h.click('[aria-label="Settings and account"]'); // on a phone this opens the bottom bar's Menu
   await h.sleep(300);
   if (!(await h.exists("text=Admin Console"))) return false;
   await h.click("text=Admin Console");

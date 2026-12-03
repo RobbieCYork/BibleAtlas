@@ -135,7 +135,7 @@ export default async function (h) {
   // -------------------------------------------------------------------------------------------
   h.section(`1. an account from before the tour is not interrupted (${dev})`);
   await settle();
-  h.assert(await h.exists('[aria-label="Settings and account"]'), "signed in");
+  h.assert(await h.exists(phone ? '[aria-label^="Menu"]' : '[aria-label="Settings and account"]'), "signed in");
   h.assert(!(await open()) && updates().length === 0, "no tour, and nothing written to the account");
   h.backend.setAccount({ createdAt: "2026-11-26T23:59:00Z" });
   await h.asPersona(h.persona);
@@ -344,10 +344,18 @@ export default async function (h) {
     await h.sleep(250);
     check(`${persona} main menu`, await rows(phone ? ".mobile-nav-menu-dropdown button" : ".panel-menu-dropdown button, .panel-menu-dropdown label"));
     await h.click(MENU_BUTTON);
-    await h.click('[aria-label="Settings and account"]');
-    await h.sleep(500);
-    check(`${persona} account menu`, await rows(".auth-dropdown button"));
-    await h.click('[aria-label="Settings and account"]');
+    if (phone) {
+      // The account rows are in the same Menu now (their data-menu keys are unchanged).
+      await h.click(MENU_BUTTON);
+      await h.sleep(300);
+      check(`${persona} account rows in the Menu`, await rows(".mobile-nav-menu-dropdown button"));
+      await h.click(MENU_BUTTON);
+    } else {
+      await h.click('[aria-label="Settings and account"]');
+      await h.sleep(500);
+      check(`${persona} account menu`, await rows(".auth-dropdown button"));
+      await h.click('[aria-label="Settings and account"]');
+    }
     if (phone) check(`${persona} bottom bar`, await rows(".mobile-tab-bar button"));
   }
   await h.asPersona(me);

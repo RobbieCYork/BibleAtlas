@@ -10094,56 +10094,33 @@ section.article-main-section > h4,
    vs 38px) because the mobile header is already carrying logo + search + avatar at 320px. */
 .mobile-nav-menu {
   position: relative;
-  flex-shrink: 0;
-}
-
-.mobile-nav-menu-button {
   display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 34px;
-  height: 34px;
-  padding: 0;
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  background: var(--surface-sunken);
-  color: var(--text);
-  cursor: pointer;
+  flex: 1;
+  min-width: 0;
+  /* The 1px sides every .mobile-tab carries, so all slots in the bar come out the same width. */
+  padding: 0 1px;
 }
 
-.mobile-nav-menu-button:hover {
-  background: var(--accent-bg);
+/* The Menu slot of the bottom bar: a .mobile-tab (icon over label) that takes one equal share. */
+.mobile-nav-menu-trigger {
+  flex: 1;
+  width: 100%;
 }
 
-.mobile-nav-menu-button:focus-visible {
+.mobile-nav-menu-trigger:focus-visible {
   outline: 2px solid var(--accent);
-  outline-offset: 2px;
-}
-
-/* Three drawn bars rather than the ☰ glyph — the glyph's weight and vertical centring vary wildly
-   between iOS and Android system fonts, and this has to sit optically level with the logo. */
-.mobile-nav-menu-bars {
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  gap: 4px;
-  width: 16px;
-}
-
-.mobile-nav-menu-bars span {
-  display: block;
-  height: 2px;
-  border-radius: 1px;
-  background: currentColor;
+  outline-offset: -2px;
 }
 
 .mobile-nav-menu-dropdown {
   position: absolute;
-  top: calc(100% + 6px);
-  left: 0;
+  /* Opens UPWARD from the Menu slot at the bottom right of the screen. */
+  bottom: calc(100% + 6px);
+  right: 0;
   /* Capped against the real screen — same reason as .panel-menu-dropdown, and min-width beats
      max-width in the cascade, so the clamp goes inside the min-width itself. */
-  min-width: min(200px, calc(100vw - 24px));
+  min-width: min(280px, calc(100vw - 16px));
+  max-width: calc(100vw - 16px);
   padding: 6px;
   border: 1px solid var(--border);
   border-radius: 10px;
@@ -15394,4 +15371,207 @@ html[data-skin="sticker"] .friends-panel {
 .friends-panel .church-action-btn:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
+}
+
+/* ============================================================================================
+ * PHONE TOP BAR (2026-12-03). ONE row: [search icon] [ ‹ Book Ch ▾ ›  listen ] and nothing else.
+ * No logo, no hamburger (the Menu is the bottom bar's last slot), no flag or avatar (their rows are
+ * in that Menu). Tapping the search icon swaps the whole row for the search field and a close
+ * button. Desktop keeps its header exactly as it was.
+ * ============================================================================================ */
+.header-search-field-desktop {
+  display: contents;
+}
+
+@media (max-width: 768px) {
+  .app-header {
+    gap: 2px;
+    padding: 2px 6px;
+    padding-top: calc(2px + env(safe-area-inset-top, 0px));
+  }
+
+  .header-icon-btn {
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border: none;
+    border-radius: 10px;
+    background: none;
+    color: var(--text);
+    font-size: 22px;
+    cursor: pointer;
+  }
+
+  .header-icon-btn:focus-visible,
+  .header-listen-btn:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: -2px;
+  }
+
+  /* The empty middle. The Bible reader draws into it; on every other screen it is just blank. */
+  .header-center {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .header-reader {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    min-width: 0;
+    max-width: 100%;
+    flex: 1;
+  }
+
+  .header-reader .bible-passage-nav {
+    flex: 0 1 auto;
+    min-width: 0;
+    gap: 6px;
+  }
+
+  .header-reader .bible-passage-title {
+    margin: 0;
+    min-width: 0;
+    text-align: center;
+  }
+
+  /* The listen icon: icon only, 44px, filled while narration is on so "playing, tap to pause" reads. */
+  .header-listen-btn {
+    position: relative;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border: none;
+    border-radius: 50%;
+    background: none;
+    color: var(--accent);
+    font-size: 22px;
+    cursor: pointer;
+  }
+
+  .header-listen-btn.is-active {
+    background: var(--accent);
+    color: var(--accent-contrast, #fff);
+  }
+
+  /* Search closed: the field is mounted (so it can take focus inside the tap) but not drawn. */
+  .header-search-field {
+    display: none;
+  }
+
+  .header-search-field.is-open {
+    display: flex;
+    flex: 1;
+    min-width: 0;
+  }
+
+  .header-search-field.is-open > * {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .app-header.phone-search-open > .header-center {
+    display: none;
+  }
+
+  /* Phone: AuthButton stays mounted for the sheets the Menu opens, but draws nothing in the bar. */
+  .auth-button-phone-hidden {
+    position: static;
+    width: 0;
+    height: 0;
+    margin: 0;
+    overflow: visible;
+  }
+
+  html:root .auth-button-phone-hidden .auth-trigger,
+  html:root .auth-button-phone-hidden > .auth-dropdown {
+    display: none;
+  }
+
+  /* The Menu's account header and footer social marks. */
+  .mobile-nav-menu-account {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 10px;
+    min-width: 0;
+  }
+
+  .mobile-nav-menu-account-text {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+
+  .mobile-nav-menu-account-text > span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .mobile-nav-menu-item .panel-menu-item-badge {
+    margin-left: auto;
+    flex-shrink: 0;
+  }
+
+  .mobile-nav-menu-item {
+    min-height: 44px;
+  }
+
+  .mobile-nav-menu .mobile-nav-menu-social {
+    display: flex;
+    justify-content: center;
+    margin-top: 6px;
+    padding-bottom: 4px;
+    color: var(--text-muted);
+  }
+
+  /* Menu must never be taller than the space above the bar, and scrolls inside. */
+  .mobile-nav-menu-dropdown {
+    max-height: calc(var(--app-height, 100svh) - 90px - env(safe-area-inset-top, 0px));
+  }
+
+  /* Maximum vertical room for the passage: the panel's top padding and the passage card's own top
+     padding come down to the least that still reads. (html:root .. out-ranks every skin's own
+     padding, including Doodle's 24px and Sky Reader's 20px.) */
+  html:root .bible-panel .bible-panel-scroll {
+    padding-top: 6px;
+  }
+
+  html:root .bible-panel .bible-verses {
+    padding-top: 10px;
+  }
+
+  .mobile-nav-menu-dropdown .mobile-nav-menu-item.auth-menu-item,
+  .mobile-nav-menu-dropdown .mobile-nav-menu-item.auth-signout {
+    display: flex;
+    margin: 0;
+    border: none;
+    background: none;
+    border-radius: 7px;
+    padding: 9px 10px;
+    font-size: calc(15px * var(--tsz, 1));
+    color: var(--text);
+  }
+
+  .mobile-nav-menu-dropdown .mobile-nav-menu-item.auth-menu-item:hover,
+  .mobile-nav-menu-dropdown .mobile-nav-menu-item.auth-signout:hover {
+    background: var(--surface-sunken);
+  }
+
+  .mobile-nav-menu-dropdown .mobile-nav-menu-item.auth-signout {
+    color: var(--text-muted);
+  }
 }

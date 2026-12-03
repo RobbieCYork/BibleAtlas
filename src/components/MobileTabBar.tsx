@@ -1,4 +1,4 @@
-import type { CSSProperties } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import type { PanelKey } from "./PanelMenu";
 import Icon from "./Icon";
 import { MOBILE_TAB_META, useMobileTabs, type MobileTabKey } from "../lib/mobileTabs";
@@ -38,6 +38,8 @@ interface MobileTabBarProps {
    * first, since those sit at the same z-index as My Profile and would otherwise stay on screen
    * over it. */
   onOpenSocial?: () => void;
+  /** The Menu slot, drawn last (rightmost). App passes <MobileNavMenu/>. */
+  menu?: ReactNode;
 }
 
 /** Tab bar keys that simply select one of the single-panel destinations, mapped to the PanelKey the
@@ -71,6 +73,7 @@ export default function MobileTabBar({
   gameActive,
   myProfileActive = false,
   onOpenSocial,
+  menu,
 }: MobileTabBarProps) {
   const { visibleTabs: chosenTabs } = useMobileTabs();
   // Feature stages (lib/features.ts) on top of the reader's own tab choice: a tab whose feature this
@@ -147,6 +150,7 @@ export default function MobileTabBar({
   return (
     <nav className="mobile-tab-bar" style={barStyle}>
       {visibleTabs.map(renderTab)}
+      {menu}
     </nav>
   );
 }

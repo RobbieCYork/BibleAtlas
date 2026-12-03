@@ -65,6 +65,20 @@ export default async function (h) {
     h.section(`${h.persona} ${view} ${h.viewport}`);
     await fresh(flag);
 
+    if (phone) {
+      // 2026-12-03: no avatar on a phone; the account rows are in the bottom bar's Menu (see phone-menu-bar.mjs).
+      await h.click(MENU_BUTTON); await h.sleep(300);
+      h.assert(await h.exists(".mobile-nav-menu-account") && !(await h.exists(ROW)) && !(await h.exists(CARD)), "phone Menu: account header (not a link), no My Profile row");
+      await shot(`${flag}-account-menu`);
+      await fresh(flag);
+      h.assert(await h.exists('.mobile-tab[data-menu="social"]'), "phone bottom bar has the My Profile tab");
+      for (const screen of SCREENS) {
+        await fresh(flag); await goTo(screen);
+        await h.click('.mobile-tab[data-menu="social"]'); await h.sleep(700);
+        h.assert((await onTop()) === "My Profile", `tab from ${screen} shows My Profile`);
+      }
+      continue;
+    }
     await h.click(AVATAR); await h.sleep(300);
     const account = await menu(".auth-dropdown");
     h.assert(account.inside && !account.sideways && account.hidden.length === 0, `account menu fits, every row clickable ${JSON.stringify(account)}`);

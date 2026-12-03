@@ -80,7 +80,13 @@ export default async (h) => {
     await h.sleep(250);
   };
   const submit = async () => { await h.click('.report-sheet button[type="submit"]'); await h.sleep(800); settle(); };
-  const openFlag = async () => { await h.click(".header-report"); await h.waitFor(".report-kind"); await h.sleep(600); };
+  // 2026-12-03: on a phone the flag is gone from the top bar; Report a Problem or Suggest a Feature is a row of the bottom bar's Menu.
+  const phoneNow = () => h.evaluate(() => innerWidth <= 768);
+  const openFlag = async () => {
+    if (await phoneNow()) { await h.click('[aria-label^="Menu"]'); await h.sleep(250); await h.click('[data-menu="report"]'); }
+    else await h.click(".header-report");
+    await h.waitFor(".report-kind"); await h.sleep(600);
+  };
 
   h.backend.setTable("report_categories", cats);
   h.backend.setTable("reports", []);
@@ -88,7 +94,8 @@ export default async (h) => {
 
   h.section(`${persona} ${size}: the flag`);
   const flag = await h.evaluate(() => { const b = document.querySelector(".header-report"); return b && { label: b.getAttribute("aria-label"), title: b.title, shown: b.getBoundingClientRect().width > 0 }; });
-  h.assert(flag?.shown && flag.label === FLAG && flag.title === FLAG, `header flag is labelled for both: ${JSON.stringify(flag)}`);
+  if (await phoneNow()) h.assert(!flag, "phone: no flag in the top bar (the Menu row replaces it)");
+  else h.assert(flag?.shown && flag.label === FLAG && flag.title === FLAG, `header flag is labelled for both: ${JSON.stringify(flag)}`);
 
   h.section(`${persona} ${size}: problem (the default)`);
   await openFlag();
@@ -240,7 +247,9 @@ export default async (h) => {
   await h.click({ css: ".report-sheet button", text: "← Back" }); await h.sleep(300);
 
   // The Settings row, and the empty list.
-  await h.click({ css: ".auth-menu-item", text: "Settings" }); // the account menu is still open
+  // (the account menu is still open after Back; on a phone Back closes the sheet and the Menu with it, so reopen it)
+  if (!(await h.exists({ css: ".auth-menu-item", text: "Settings" }))) { await h.click('[aria-label="Settings and account"]'); await h.sleep(300); }
+  await h.click({ css: ".auth-menu-item", text: "Settings" });
   await h.waitFor(".settings-reports-row"); await h.sleep(400);
   h.assert((await h.text(".settings-reports-row")) === MINE, "Settings row");
   h.backend.setTable("reports", []);

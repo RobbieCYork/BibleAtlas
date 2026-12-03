@@ -92,7 +92,8 @@ export default async function (h) {
     const items = await menuItems(h);
     console.log(`  menu items: ${JSON.stringify(items)}`);
     const flat = items.join(" | ");
-    h.assert(!/Admin/i.test(flat), `${skin}: main menu has no Admin item (Admin lives in the account menu)`);
+    // Phone (2026-12-03): the avatar menu's rows moved into the bottom bar's Menu, so Admin Console is there too.
+    if (!phone) h.assert(!/Admin/i.test(flat), `${skin}: main menu has no Admin item (Admin lives in the account menu)`);
     if (OFF) {
       h.assert(!/Archaeology/.test(flat), `${skin}: no Archaeology row in the main menu`);
       h.assert(!/Social|Friends|Groups|Messages/.test(flat), `${skin}: no Social/Friends/Groups/Messages row`);

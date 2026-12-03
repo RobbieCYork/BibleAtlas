@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import VerseText from "./VerseText";
 import type { ClippedHighlight } from "./VerseText";
 import TagPicker from "./TagPicker";
@@ -62,6 +63,11 @@ import {
 } from "../lib/highlightColor";
 
 interface BiblePanelProps {
+  /** Phone only. `undefined` (desktop) keeps the control row inside the reader. An element means the
+   * ‹ Book Chapter ▾ › group and the listen icon are drawn into that element in the top bar; `null`
+   * means the phone's top bar is not showing the reader right now (another tab, or search open), so
+   * the controls are not drawn at all. */
+  headerSlot?: HTMLElement | null;
   reference: string | null;
   /** Bumped by the caller on every "go to this reference" request — the load effect keys off this
    * (in addition to `reference`) so re-navigating to the same reference string still triggers a load. */
@@ -275,6 +281,7 @@ function cleanSearchText(raw: string): string {
 export default function BiblePanel({
   reference,
   referenceNonce,
+  headerSlot,
   onSelectLocation,
   onSelectPoi,
   onPlanDaySelectLocation,
@@ -2208,14 +2215,9 @@ export default function BiblePanel({
               When the row runs out of width the chapter NAME gives — it wraps, to two lines and no
               further, and the type on the row grows sub-linearly with the reader's setting so that
               it can. The controls never drop to a line of their own. See .bible-passage-header. */}
+          {headerSlot === undefined ? (
           <div className="bible-passage-header" data-tour={TOUR_ANCHORS.bibleControls}>
           <div className="bible-passage-grid">
-            {/* The Bible version picker that used to sit at the left of this row now lives only in
-                Settings (Bible version, and Offline Bibles for downloads). Removing it is what lets
-                the ‹ heading › group below sit truly centred. */}
-
-            {/* The ‹ heading › cluster, boxed so it can be centred in what the two chips leave. It
-                is the only part of the row allowed to shrink — see .bible-passage-nav. */}
             <div className="bible-passage-nav">
               <button
                 type="button"
@@ -2317,6 +2319,95 @@ export default function BiblePanel({
             )}
           </div>
           </div>
+          ) : (
+            headerSlot && createPortal(
+              /* Phone: the ‹ Book Chapter ▾ › group and the listen icon live in the top bar (App's
+                 .header-center slot), not in a row of the reader. */
+              <div className="header-reader" data-tour={TOUR_ANCHORS.bibleControls}>
+            <div className="bible-passage-nav">
+              <button
+                type="button"
+                className="bible-chapter-nav-small"
+                onClick={() => goToChapter(-1)}
+                disabled={atBibleStart()}
+                aria-label="Previous chapter"
+                title="Previous chapter"
+              >
+                ‹
+              </button>
+              {/* The heading IS the navigation now — it already names the passage, so it costs no row
+                  of its own. The ‹ › arrows either side stay: they're the fast path between adjacent
+                  chapters and the sheet would be three taps for the same thing. */}
+              <h4 className="bible-passage-title">
+                <button
+                  type="button"
+                  className={`bible-passage-title-btn${chapterMarkedRead ? " is-read" : ""}`}
+                  onClick={openReferencePicker}
+                  aria-haspopup="dialog"
+                  aria-expanded={referencePickerOpen}
+                  aria-label={`${passage.reference}${chapterMarkedRead ? " — read" : ""} — choose a different book, chapter or verse`}
+                  title={chapterMarkedRead ? `${passage.reference} — read` : passage.reference}
+                >
+                  {/* Read state lives in the chip itself so it costs no row: the check only exists
+                      (and the chip only widens, except for long names, where it is a corner badge so the
+                      row never gains a line) once chapterMarkedRead is true — the same state the
+                      checkbox at the foot of the chapter drives. */}
+                  {chapterMarkedRead && (
+                    <span
+                      className={`bible-passage-title-check${passage.reference.length >= 13 ? " is-badge" : ""}`}
+                      aria-hidden="true"
+                    >
+                      ✓
+                    </span>
+                  )}
+                  <FitLabel reference={passage.reference} />
+                  <span className="bible-passage-title-caret" aria-hidden="true">
+                    ▾
+                  </span>
+                </button>
+              </h4>
+              <button
+                type="button"
+                className="bible-chapter-nav-small"
+                onClick={() => goToChapter(1)}
+                disabled={atBibleEnd()}
+                aria-label="Next chapter"
+                title="Next chapter"
+              >
+                ›
+              </button>
+            </div>
+
+
+                {audioEligible && (
+                  <button
+                    type="button"
+                    data-tour={TOUR_ANCHORS.listen}
+                    className={`header-listen-btn${audioState === "idle" ? "" : " is-active"}`}
+                    onClick={handleListenPress}
+                    aria-pressed={audioState !== "idle"}
+                    aria-label={
+                      audioState === "playing"
+                        ? "Pause the narration of this chapter"
+                        : audioState === "loading"
+                          ? "Loading the narration of this chapter"
+                          : "Listen to this chapter"
+                    }
+                    title={CHAPTER_AUDIO_CREDIT}
+                  >
+                    {audioState === "playing" ? (
+                      <Icon name="pause" />
+                    ) : audioState === "loading" ? (
+                      <span className="bible-listen-spinner" aria-hidden="true" />
+                    ) : (
+                      <Icon name="volume" />
+                    )}
+                  </button>
+                )}
+              </div>,
+              headerSlot,
+            )
+          )}
 
           {/* Under the chapter heading, in the sentence it has always been — the owner's call, made
               after seeing it as a mark and a number in the toolbar and finding that unreadable. It

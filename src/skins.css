@@ -501,7 +501,6 @@ html:root[data-skin="skyreader"] { --sk-bw: 2px; --sk-r: 16px; --sk-r-lg: 24px; 
 
 /* --- Controls: header buttons, chips, map overlays --- */
 html[data-skin] .panel-menu-button,
-html[data-skin] .mobile-nav-menu-button,
 html[data-skin] .bible-listen-chip,
 html[data-skin] .then-now-buttons,
 html[data-skin] .release-view-switch {
@@ -546,7 +545,6 @@ html[data-skin="sticker"] .app-header {
 html[data-skin="sticker"] .app-header h1,
 html[data-skin="sticker"] .brand-tagline { color: #15110e; }
 html[data-skin="sticker"] .panel-menu-button,
-html[data-skin="sticker"] .mobile-nav-menu-button { background: #ffffff; }
 html[data-skin="sticker"] .app-logo-button { transform: rotate(-6deg); }
 html[data-skin="sticker"] .app-logo-button .app-logo { border: 2.5px solid #15110e; border-radius: 12px; box-shadow: 2px 2px 0 #15110e; background: var(--sk-tomato); }
 html[data-skin="sticker"] .search-bar input { background: #ffffff; font-weight: 600; }
@@ -569,7 +567,6 @@ html[data-skin="sticker"] .auth-dropdown { border: 2.5px solid #15110e; border-r
 /* ---------------------------------------------------------------- CLARITY */
 html[data-skin="clarity"] .app-header { background: #ffffff; border-bottom: 1px solid var(--border); box-shadow: 0 1px 0 rgba(20, 40, 30, 0.03); }
 html[data-skin="clarity"] .panel-menu-button,
-html[data-skin="clarity"] .mobile-nav-menu-button { background: #ffffff; border-color: var(--border); }
 html[data-skin="clarity"] .search-bar input { background: var(--bg); border-color: transparent; border-radius: 14px; }
 html[data-skin="clarity"] .mobile-tab-bar { background: #ffffff; border-top: 0; box-shadow: 0 -6px 24px rgba(20, 40, 30, 0.08); }
 html[data-skin="clarity"] .mobile-tab.active { color: var(--accent); font-weight: 600; }
@@ -585,7 +582,6 @@ html[data-skin="clarity"] .cluster-marker { background: #ffffff; color: var(--ac
 html[data-skin="midnight"] body { background-image: radial-gradient(1200px 500px at 85% -10%, rgba(124, 92, 255, 0.16), transparent 60%), radial-gradient(900px 480px at -10% 110%, rgba(45, 212, 191, 0.08), transparent 60%); background-attachment: fixed; }
 html[data-skin="midnight"] .app-header { background: var(--bg); border-bottom: 1px solid var(--border); }
 html[data-skin="midnight"] .panel-menu-button,
-html[data-skin="midnight"] .mobile-nav-menu-button { background: var(--panel-bg); }
 html[data-skin="midnight"] .app-logo-button .app-logo { border-radius: 10px; box-shadow: 0 0 0 1px rgba(124, 92, 255, 0.5), 0 4px 16px rgba(124, 92, 255, 0.35); }
 html[data-skin="midnight"] .search-bar input { background: var(--panel-bg); border-radius: 14px; }
 html[data-skin="midnight"] .auth-avatar { background: #7c5cff; color: #ffffff; font-weight: 700; box-shadow: 0 0 0 2px rgba(182, 165, 255, 0.35); }
@@ -605,7 +601,6 @@ html[data-skin="midnight"] .cluster-marker { background: #7c5cff; color: #ffffff
  * reading and heading faces, pill-shaped chips, dotted name links like the mockup. */
 html[data-skin="sage"] .app-header { background: var(--bg); border-bottom: 1px solid var(--border); }
 html[data-skin="sage"] .panel-menu-button,
-html[data-skin="sage"] .mobile-nav-menu-button { background: #ffffff; border-color: var(--border-strong); }
 html[data-skin="sage"] .app-logo-button .app-logo { border-radius: 12px; box-shadow: 0 0 0 1px var(--border-strong); }
 html[data-skin="sage"] .search-bar input { background: #ffffff; border-color: var(--border-strong); border-radius: 999px; }
 html[data-skin="sage"] .auth-avatar { background: var(--accent); color: #ffffff; font-weight: 700; }
@@ -630,7 +625,6 @@ html[data-skin="sage"] .verse-sheet { border-top: 3px solid var(--sk-gold); }
  * and always carries the dark navy ink. Phone controls are raised to 44px. */
 html[data-skin="skyreader"] .app-header { background: var(--bg); border-bottom: 0; }
 html[data-skin="skyreader"] .panel-menu-button,
-html[data-skin="skyreader"] .mobile-nav-menu-button { background: #ffffff; border-color: var(--border); }
 html[data-skin="skyreader"] .search-bar input { background: #ffffff; border-color: #ffffff; border-radius: 999px; box-shadow: var(--sk-sh); font-family: var(--sans); font-weight: 600; }
 html[data-skin="skyreader"] .auth-avatar { background: var(--sk-orange); color: var(--sk-navy); font-weight: 800; border: 2px solid #ffffff; }
 html[data-skin="skyreader"] .mobile-tab-bar { background: #ffffff; border-top: 0; border-radius: 24px 24px 0 0; box-shadow: 0 -6px 20px rgba(27, 88, 201, 0.12); }
@@ -690,7 +684,6 @@ html[data-skin] .social-title { line-height: 1.5; padding-block: 0.12em; }
  * scripture at 22px / 1.78. Big friendly controls: 48px on a phone. Yellow carries only dark ink. */
 html[data-skin="trailhead"] .app-header { background: var(--bg); border-bottom: 0; }
 html[data-skin="trailhead"] .panel-menu-button,
-html[data-skin="trailhead"] .mobile-nav-menu-button { background: #ffffff; border-color: var(--border-strong); }
 html[data-skin="trailhead"] .search-bar input { background: #ffffff; border-color: var(--border-strong); border-radius: 999px; font-weight: 500; }
 html[data-skin="trailhead"] .auth-avatar { background: var(--sk-sun); color: var(--sk-ink); font-weight: 700; border: 2px solid #ffffff; }
 html[data-skin="trailhead"] .mobile-tab-bar { background: #ffffff; border-top: 0; border-radius: 24px 24px 0 0; box-shadow: 0 -6px 20px rgba(26, 77, 46, 0.12); }
@@ -715,7 +708,6 @@ html[data-skin="trailhead"] .verse-sheet { border-top: 0; border-radius: 24px 24
  * ever sits behind dark ink (verse flash, name links, the active tab/chip). Inter UI + Source Serif 4. */
 html[data-skin="highlighter"] .app-header { background: #ffffff; border-bottom: 1px solid var(--border); }
 html[data-skin="highlighter"] .panel-menu-button,
-html[data-skin="highlighter"] .mobile-nav-menu-button { background: var(--bg); border-color: var(--border); }
 html[data-skin="highlighter"] .search-bar input { background: var(--bg); border-color: var(--border); border-radius: 10px; }
 html[data-skin="highlighter"] .auth-avatar { background: var(--accent); color: #ffffff; font-weight: 700; }
 html[data-skin="highlighter"] .mobile-tab-bar { background: #ffffff; border-top: 1px solid var(--border); box-shadow: 0 -4px 16px rgba(20, 26, 46, 0.06); }
@@ -758,8 +750,7 @@ html[data-skin="highlighter"] .map-pin .pin-body { stroke: #ffffff; stroke-width
 /* 44px touch targets on the header controls the skins restyle (defaults are 34-38px). Phone only:
  * the desktop header keeps its compact sizes. */
 @media (max-width: 768px) {
-  html[data-skin] .mobile-nav-menu-button,
-  html[data-skin] .panel-menu-button { width: 44px; height: 44px; }
+    html[data-skin] .panel-menu-button { width: 44px; height: 44px; }
   html[data-skin] .auth-avatar { width: 44px; height: 44px; }
   html[data-skin] .search-bar input { min-height: 44px; }
   /* Sky Reader and Trailhead: every control a child taps, at 44px or more. */
@@ -871,7 +862,6 @@ html:root[data-skin="slate"] .tl-root {
 html[data-skin="slate"] body { background: var(--bg); }
 html[data-skin="slate"] .app-header { background: var(--panel-bg); border-bottom: 1px solid var(--border-strong); }
 html[data-skin="slate"] .panel-menu-button,
-html[data-skin="slate"] .mobile-nav-menu-button { background: var(--panel-bg); border-color: var(--border-strong); }
 html[data-skin="slate"] .app-logo-button .app-logo { border-radius: 12px; box-shadow: 0 0 0 1px var(--border-strong); }
 html[data-skin="slate"] .search-bar input { background: var(--panel-bg); border-color: var(--input-border); border-radius: 999px; }
 html[data-skin="slate"] .auth-avatar { background: var(--accent); color: var(--accent-contrast); font-weight: 700; }

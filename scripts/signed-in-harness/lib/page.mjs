@@ -96,6 +96,18 @@ export function createPage({ tab, backend, ledger, consoleErrors, outDir, meta }
     },
     /** A real mouse click (CDP Input events) at the centre of the first visible match. */
     async click(selector, { index = 0 } = {}) {
+      // 2026-12-03: on a phone the avatar is gone from the top bar and its rows are in the bottom bar's
+      // Menu (same classes: .auth-menu-item, .auth-signout, same data-menu keys). Scripts that open
+      // "the account menu" by its old button land there.
+      if (selector === '[aria-label="Settings and account"]' && !(await page.exists(selector)) && (await page.exists(".mobile-nav-menu-trigger"))) selector = ".mobile-nav-menu-trigger";
+      // Same, for a destination row of the old phone hamburger ("Timeline", "My Profile", ...): it is in
+      // the bottom bar now unless the reader switched it off, so go to the bar button.
+      if (selector && typeof selector === "object" && /mobile-nav-menu-item/.test(selector.css ?? "") && selector.text &&
+          !(await page.exists(selector)) && (await page.exists({ css: ".mobile-tab", text: selector.text }))) {
+        await evalRaw(`document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }))`);
+        await sleep(200);
+        selector = { css: ".mobile-tab", text: selector.text };
+      }
       const s = sel(selector);
       await page.waitFor(selector);
       const pt = await evalRaw(`(()=>{ const el = window.__h.find(${JSON.stringify(s.sel)}, ${JSON.stringify({ text: s.text })})[${index}]; if(!el) return null; el.scrollIntoView({block:'center',inline:'center',behavior:'instant'}); const r = el.getBoundingClientRect(); return {x:r.left+r.width/2,y:r.top+r.height/2}; })()`);

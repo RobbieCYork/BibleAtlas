@@ -103,8 +103,8 @@ export const TOUR_STEPS = [
     id: "listen",
     icon: "volume",
     title: "Listen",
-    body: "Press Listen to hear a chapter read aloud. Audio is available in the World English Bible (WEB).",
-    phone: { path: [{ icon: "volume", label: "Listen" }], hint: "above the chapter" },
+    body: "Press the speaker (Listen) to hear a chapter read aloud. Audio is available in the World English Bible (WEB).",
+    phone: { path: [{ icon: "volume", label: "Listen" }], hint: "the speaker at the top, when the version can be read aloud" },
     desktop: { path: [{ icon: "volume", label: "Listen" }], hint: "above the chapter" },
     anchors: { phone: ["listen", "bible-controls"], desktop: ["listen", "bible-controls"] },
     names: [
@@ -117,9 +117,9 @@ export const TOUR_STEPS = [
     icon: "phone",
     title: "Read with no connection",
     body: "Download a translation to read and search it with no connection. Open Settings and use Offline Bibles to download one.",
-    phone: { path: [ACCOUNT_CHIP, { icon: "settings", label: "Settings" }, { icon: "phone", label: "Offline Bibles" }], hint: "starting at the top right" },
+    phone: { path: [MENU_CHIP, { icon: "settings", label: "Settings" }, { icon: "phone", label: "Offline Bibles" }], hint: "starting at the bottom right" },
     desktop: { path: [ACCOUNT_CHIP, { icon: "settings", label: "Settings" }, { icon: "phone", label: "Offline Bibles" }], hint: "starting at the top right" },
-    anchors: { phone: ["account"], desktop: ["account"] },
+    anchors: { phone: ["menu"], desktop: ["account"] },
     names: [
       { file: "components/OfflineBibles.tsx", text: '<span className="auth-settings-label">Offline Bibles</span>' },
     ],
@@ -143,7 +143,7 @@ export const TOUR_STEPS = [
     icon: "search",
     title: "Search",
     body: "One box finds Bible verses, people, places, topics and events. Type a reference such as John 3:16 to go straight there.",
-    phone: { path: [{ icon: "search", label: "Search" }], hint: "at the top, on Bible and Map" },
+    phone: { path: [{ icon: "search", label: "Search" }], hint: "the magnifier at the top left" },
     desktop: { path: [{ icon: "search", label: "Search" }], hint: "at the top of the screen" },
     anchors: { phone: ["search"], desktop: ["search"] },
     names: [{ file: "components/UnifiedSearchBar.tsx", text: 'placeholder="Search anything..."' }],
@@ -389,9 +389,9 @@ export const TOUR_STEPS = [
     icon: "settings",
     title: "Settings",
     body: "Change the text size, the Theme (including a dark one) and Bible version, choose when read marks reset, and download a backup of your data. On a phone you can also choose the bottom bar buttons.",
-    phone: { path: [ACCOUNT_CHIP, { icon: "settings", label: "Settings" }], hint: "starting at the top right" },
+    phone: { path: [MENU_CHIP, { icon: "settings", label: "Settings" }], hint: "starting at the bottom right" },
     desktop: { path: [ACCOUNT_CHIP, { icon: "settings", label: "Settings" }], hint: "starting at the top right" },
-    anchors: { phone: ["account"], desktop: ["account"] },
+    anchors: { phone: ["menu"], desktop: ["account"] },
     names: [
       { file: "components/AuthButton.tsx", text: '<Icon name="settings" inline /> Settings' },
       { file: "components/AccountSettings.tsx", text: "Text Size" },
@@ -406,12 +406,13 @@ export const TOUR_STEPS = [
     id: "report",
     icon: "flag",
     title: "Report or Suggest",
-    body: "Spotted something broken or wrong, or have an idea for a new feature? Tap the flag, then choose Report a problem or Suggest a feature. Follow both under My Reports & Suggestions in Settings.",
-    phone: { path: [{ icon: "flag", label: "Report or Suggest" }], hint: "the flag at the top" },
+    body: "Spotted something broken or wrong, or have an idea for a new feature? On a phone, open Menu; on a computer, tap the flag. Then choose Report a problem or Suggest a feature. Follow both under My Reports & Suggestions in Settings.",
+    phone: { path: [MENU_CHIP, { icon: "flag", label: "Report a Problem or Suggest a Feature" }], hint: "at the bottom right" },
     desktop: { path: [{ icon: "flag", label: "Report or Suggest" }], hint: "the flag at the top" },
-    anchors: { phone: ["report"], desktop: ["report"] },
+    anchors: { phone: ["menu"], desktop: ["report"] },
     names: [
       { file: "components/HeaderReportButton.tsx", text: 'aria-label="Report a problem or suggest a feature"' },
+      { file: "components/MobileNavMenu.tsx", text: "Report a Problem or Suggest a Feature" },
       { file: "components/ReportIssueSheet.tsx", text: 'choice: "Report a problem"' },
       { file: "components/ReportIssueSheet.tsx", text: 'choice: "Suggest a feature"' },
       { file: "components/AccountSettings.tsx", text: "My Reports &amp; Suggestions" },
@@ -422,7 +423,7 @@ export const TOUR_STEPS = [
     icon: "info",
     title: "About Capstone Bible",
     body: "Read why Capstone Bible was made and what is behind it.",
-    phone: { path: [MENU_CHIP, { icon: "info", label: "About Capstone Bible" }], hint: "starting at the top left" },
+    phone: { path: [MENU_CHIP, { icon: "info", label: "About Capstone Bible" }], hint: "at the bottom right" },
     desktop: { path: [MENU_CHIP, { icon: "info", label: "About Capstone Bible" }], hint: "starting at the top left" },
     anchors: { phone: ["menu"], desktop: ["menu"] },
     names: [{ file: "data/aboutPage.ts", text: 'ABOUT_TITLE = "About Capstone Bible"' }],
@@ -432,7 +433,7 @@ export const TOUR_STEPS = [
     icon: "play",
     title: "You’re ready",
     body: "To see this again, choose Welcome tour in the menu or in Settings.",
-    phone: { path: [MENU_CHIP, { icon: "play", label: "Welcome tour" }], hint: "starting at the top left" },
+    phone: { path: [MENU_CHIP, { icon: "play", label: "Welcome tour" }], hint: "at the bottom right" },
     desktop: { path: [MENU_CHIP, { icon: "play", label: "Welcome tour" }], hint: "starting at the top left" },
     anchors: { phone: ["menu"], desktop: ["menu"] },
     names: [
@@ -495,6 +496,7 @@ export const MENU_COVERAGE: Record<
   | "archaeology"
   | "tour"
   | "about"
+  | "menu"
   | "profile"
   | "settings"
   | "reports"
@@ -516,6 +518,8 @@ export const MENU_COVERAGE: Record<
   archaeology: "articles",
   tour: "done",
   about: "about",
+  // The bottom bar's Menu slot itself (phone). The tour's last two steps send readers to it.
+  menu: "done",
   profile: "profile",
   settings: "settings",
   reports: { skip: "Advisors only." },
