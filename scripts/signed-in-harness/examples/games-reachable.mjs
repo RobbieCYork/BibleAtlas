@@ -10,7 +10,7 @@ const ALL = ["Bible", "Map", "Timeline", "Notes", "Articles", "Games", "My Profi
 const NO_GAMES = ALL.filter((l) => l !== "Games");
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 
-const bar = (h) => h.evaluate(() => [...document.querySelectorAll(".mobile-tab:not(.mobile-nav-menu-trigger) .mobile-tab-label")].map((e) => e.childNodes[0].textContent.trim()));
+const bar = (h) => h.evaluate(() => [...document.querySelectorAll(".mobile-tab:not(.mobile-nav-menu-trigger) .mobile-tab-label")].map((e) => e.childNodes[0].textContent.trim()).map((t) => (t === "Profile" ? "My Profile" : t))); // the bar says "Profile"
 
 async function menu(h) {
   const barNow = await bar(h);

@@ -58,6 +58,9 @@ export default async function (h) {
   h.assert(keys.length === 8 && keys[7] === null || (await h.evaluate(() => document.querySelector(".mobile-tab-bar").lastElementChild.classList.contains("mobile-nav-menu"))), "Menu is the last slot of the bar");
   console.log("  tabs", g.tabs.length, "min width", Math.min(...g.tabs.map((t) => t.w)), "min height", Math.min(...g.tabs.map((t) => t.h)));
   h.assert(g.tabs.every((t) => t.l >= -0.5 && t.r <= g.vw + 0.5) && g.scrollW <= g.vw, "all bar slots inside the screen, no sideways scroll");
+  const cut = await h.evaluate(() => [...document.querySelectorAll(".mobile-tab-bar .mobile-tab-label")].filter((l) => l.scrollWidth > l.clientWidth).map((l) => l.textContent.trim()));
+  console.log("  truncated bar labels:", JSON.stringify(cut));
+  if (w >= 375) h.assert(cut.length === 0, `no bar label truncates with all 8 slots at ${w}px`);
   await openMenu(h); g = await geom(h);
   let r = await rows(h);
   console.log("  rows(default)", r.join(","));

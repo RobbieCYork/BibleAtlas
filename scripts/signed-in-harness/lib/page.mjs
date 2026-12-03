@@ -40,6 +40,20 @@ export function createPage({ tab, backend, ledger, consoleErrors, outDir, meta }
   const ensureHelpers = () => evalRaw(PAGE_HELPERS);
   const sel = (s) => (typeof s === "string" ? { sel: s } : { sel: s.css ?? `text=${s.text}`, text: s.css ? s.text : undefined });
 
+  /** 2026-12-03: on a phone the header search is an icon until tapped. A script that wants the search INPUT
+   * gets the icon tapped first (and the field then stays open until the app closes it). */
+  const SEARCH_INPUT = /\.app-header input|input\[(placeholder|aria-label)="(Search timeline|Search anything|Search people by name, email or phone|Search My Notes)/;
+  async function openPhoneSearchFor(selector) {
+    const q = typeof selector === "string" ? selector : (selector?.css ?? "");
+    if (!SEARCH_INPUT.test(q)) return;
+    await ensureHelpers().catch(() => {});
+    const s = sel(selector);
+    const shown = await evalRaw(`window.__h.find(${JSON.stringify(s.sel)}, ${JSON.stringify({ text: s.text, visible: true })}).length`).catch(() => 0);
+    if (shown > 0) return;
+    const icon = await evalRaw(`window.__h.find(".header-search-icon", { visible: true }).length`).catch(() => 0);
+    if (icon > 0) { await page.click(".header-search-icon"); await sleep(250); }
+  }
+
   const page = {
     persona: meta.persona, viewport: meta.viewport, theme: meta.theme, previewOrigin: meta.previewOrigin,
     backend, ledger, consoleErrors,
@@ -73,6 +87,7 @@ export function createPage({ tab, backend, ledger, consoleErrors, outDir, meta }
     cdp: (method, params = {}) => tab.send(method, params),
     /** Resolves when a matching, visible element exists. selector: CSS, "text=Exact text", or {css, text}. */
     async waitFor(selector, { timeout = 10000, visible = true } = {}) {
+      await openPhoneSearchFor(selector);
       const s = sel(selector);
       const t0 = Date.now();
       for (;;) {
@@ -85,6 +100,7 @@ export function createPage({ tab, backend, ledger, consoleErrors, outDir, meta }
     },
     /** True if a visible match exists right now (no waiting). */
     async exists(selector, { visible = true } = {}) {
+      await openPhoneSearchFor(selector);
       const s = sel(selector);
       await ensureHelpers();
       return (await evalRaw(`window.__h.find(${JSON.stringify(s.sel)}, ${JSON.stringify({ text: s.text, visible })}).length`)) > 0;
@@ -103,10 +119,10 @@ export function createPage({ tab, backend, ledger, consoleErrors, outDir, meta }
       // Same, for a destination row of the old phone hamburger ("Timeline", "My Profile", ...): it is in
       // the bottom bar now unless the reader switched it off, so go to the bar button.
       if (selector && typeof selector === "object" && /mobile-nav-menu-item/.test(selector.css ?? "") && selector.text &&
-          !(await page.exists(selector)) && (await page.exists({ css: ".mobile-tab", text: selector.text }))) {
+          !(await page.exists(selector)) && (await page.exists({ css: ".mobile-tab", text: selector.text === "My Profile" ? "Profile" : selector.text }))) {
         await evalRaw(`document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }))`);
         await sleep(200);
-        selector = { css: ".mobile-tab", text: selector.text };
+        selector = { css: ".mobile-tab", text: selector.text === "My Profile" ? "Profile" : selector.text };
       }
       const s = sel(selector);
       await page.waitFor(selector);
@@ -129,6 +145,7 @@ export function createPage({ tab, backend, ledger, consoleErrors, outDir, meta }
     },
     /** Focus the first matching input and type into it (replaces existing text). */
     async type(selector, text) {
+      await openPhoneSearchFor(selector);
       const s = sel(selector);
       await page.waitFor(selector);
       await evalRaw(`(()=>{ const el = window.__h.find(${JSON.stringify(s.sel)}, ${JSON.stringify({ text: s.text })})[0]; el.focus(); if (el.select) el.select(); })()`);

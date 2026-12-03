@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import type { Session } from "@supabase/supabase-js";
 import { supabase } from "../lib/supabase";
 import { useIsAdmin } from "../lib/adminApi";
@@ -204,10 +205,11 @@ export default function MobileNavMenu({
     onGoToArchaeology();
   };
 
-  // Account rows: ask AuthButton to act BEFORE closing, so a report's screenshot is taken at the tap.
+  // Account rows: close the menu first (synchronously, so it is gone from the DOM), then ask AuthButton to
+  // act. A report's screenshot is therefore the screen itself, not the screen with this menu on top of it.
   const account = (action: Parameters<typeof requestAccountAction>[0]) => {
+    flushSync(() => setOpen(false));
     requestAccountAction(action);
-    setOpen(false);
   };
 
   const selectTour = () => {

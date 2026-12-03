@@ -133,7 +133,9 @@ export default function MobileTabBar({
           )}
         </span>
         <span className="mobile-tab-label">
-          {label}
+          {/* "Profile" in the bar only: with eight slots "My Profile" truncated. The Menu row and the
+              tour keep "My Profile"; the button's aria-label above carries the full name. */}
+          {key === "social" ? "Profile" : label}
           {tabFeature(key)?.inTesting && <span className="sr-only"> (Testing — only you can see this)</span>}
         </span>
       </button>

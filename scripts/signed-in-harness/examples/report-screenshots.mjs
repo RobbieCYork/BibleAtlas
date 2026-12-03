@@ -79,6 +79,9 @@ export default async (h) => {
   h.backend.setTable("reports", []);
 
   const openFromFlag = async () => {
+    // 2026-12-03: on a phone the flag is a row of the bottom bar's Menu; open it before the clock starts.
+    const viaMenu = !(await h.exists(".header-report"));
+    if (viaMenu) { await h.click('[aria-label^="Menu"]'); await h.sleep(250); }
     const t = await h.evaluate(() => {
       window.__openT = performance.now();
       window.__sheetT = null;
@@ -87,7 +90,8 @@ export default async (h) => {
       }).observe(document.body, { childList: true, subtree: true });
       return true;
     });
-    await h.click(".header-report");
+    if (viaMenu) await h.click('[data-menu="report"]');
+    else await h.click(".header-report");
     await h.waitFor(".report-sheet select");
     return t;
   };
@@ -149,10 +153,16 @@ export default async (h) => {
     const img = document.querySelector(".report-shot-thumb img");
     const c = document.createElement("canvas"); c.width = img.naturalWidth; c.height = img.naturalHeight;
     const x = c.getContext("2d"); x.drawImage(img, 0, 0);
-    const y = Math.round(img.naturalHeight * 0.13);
-    const d = x.getImageData(0, y, img.naturalWidth, 4).data;
-    let r = 0, g = 0, b = 0; for (let i = 0; i < d.length; i += 4) { r += d[i]; g += d[i + 1]; b += d[i + 2]; }
-    const n = d.length / 4; return [Math.round(r / n), Math.round(g / n), Math.round(b / n)];
+    // The phone's top bar is one 49px row now, so the brown band is no longer at 13% of the height there:
+    // take the most brown 4px band in the top third.
+    let best = [0, 0, 0], bestScore = -999;
+    for (let y = 0; y < Math.round(img.naturalHeight / 3); y += 4) {
+      const d = x.getImageData(0, y, img.naturalWidth, 4).data;
+      let r = 0, g = 0, b = 0; for (let i = 0; i < d.length; i += 4) { r += d[i]; g += d[i + 1]; b += d[i + 2]; }
+      const n = d.length / 4, t = [Math.round(r / n), Math.round(g / n), Math.round(b / n)];
+      if (t[0] - t[2] > bestScore) { bestScore = t[0] - t[2]; best = t; }
+    }
+    return best;
   });
   h.assert(tone[0] > tone[2] + 25, `thumbnail shows Game Center's brown header band, not the form (rgb ${tone})`);
   await h.screenshot(`form-${h.viewport}.png`);
