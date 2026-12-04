@@ -1043,33 +1043,25 @@ person.controversies|abraham|c77d7c7fde	272	Hagar	hagar
 person.controversies|abraham|c77d7c7fde	40	Sarah	sarah
 person.controversies|abraham|c77d7c7fde	56	Hagar	hagar
 person.controversies|abraham|c77d7c7fde	90	Hagar	hagar
-person.controversies|antonius-felix|1b1eedb16f	399	Paul	paul-of-tarsus
-person.controversies|apollos|b10aaff7af	153	Paul	paul-of-tarsus
-person.controversies|apollos|b10aaff7af	161	Peter	simon-peter
-person.controversies|apollos|b10aaff7af	196	Paul	paul-of-tarsus
-person.controversies|barabbas|296c23fe08	187	Jesus	jesus-of-nazareth
-person.controversies|barabbas|296c23fe08	201	Jesus	jesus-of-nazareth
-person.controversies|barabbas|296c23fe08	611	Jesus	jesus-of-nazareth
-person.controversies|barabbas|296c23fe08	831	Jesus	jesus-of-nazareth
+person.controversies|barabbas|2791708ed8	187	Jesus	jesus-of-nazareth
+person.controversies|barabbas|2791708ed8	201	Jesus	jesus-of-nazareth
+person.controversies|barabbas|2791708ed8	611	Jesus	jesus-of-nazareth
+person.controversies|barabbas|2791708ed8	831	Jesus	jesus-of-nazareth
 person.controversies|barnabas|d4bda19860	184	Paul	paul-of-tarsus
 person.controversies|barnabas|d4bda19860	210	Peter	simon-peter
 person.controversies|barnabas|d4bda19860	217	Paul	paul-of-tarsus
 person.controversies|barnabas|d4bda19860	59	Peter	simon-peter
 person.controversies|barnabas|e893a86f21	15	Paul	paul-of-tarsus
 person.controversies|barnabas|e893a86f21	42	John Mark	john-mark
-person.controversies|bernice|8cf4c7c6ac	49	Agrippa II	herod-agrippa-ii
-person.controversies|david|d9f19f17a6	16	Bathsheba	bathsheba
-person.controversies|david|d9f19f17a6	180	Nathan	nathan-the-prophet
-person.controversies|david|d9f19f17a6	473	Saul	saul-king-of-israel
-person.controversies|drusilla|64d0d8d332	82	Felix	antonius-felix
-person.controversies|enoch|3237349214	67	Cain	cain
-person.controversies|enoch|3237349214	90	Cain	cain
+person.controversies|bernice|ed04b6745a	83	Agrippa II	herod-agrippa-ii
+person.controversies|david|8408c38d0c	16	Bathsheba	bathsheba
+person.controversies|david|8408c38d0c	180	Nathan	nathan-the-prophet
+person.controversies|david|85db6a7c32	177	Solomon	solomon
+person.controversies|david|85db6a7c32	24	Saul	saul-king-of-israel
+person.controversies|david|85db6a7c32	97	Saul	saul-king-of-israel
 person.controversies|herod-antipas|953154fa7a	132	John	john-the-baptist
 person.controversies|herod-antipas|953154fa7a	77	John	john-the-baptist
-person.controversies|herod-archelaus|3148538dbd	128	Joseph	joseph-husband-of-mary
 person.controversies|herod-the-great|cff9424c63	699	Jesus	jesus-of-nazareth
-person.controversies|holy-spirit|8d48e213bd	69	God the Father	god-the-father
-person.controversies|holy-spirit|8d48e213bd	88	Jesus	jesus-of-nazareth
 person.controversies|holy-spirit|98fbc14212	0	Jesus	jesus-of-nazareth
 person.controversies|jacob|66be25f2cf	205	Joseph	joseph-son-of-jacob
 person.controversies|jacob|66be25f2cf	22	Rachel	rachel
@@ -1081,7 +1073,7 @@ person.controversies|jeconiah|bb53f6f76e	0	Jeremiah	jeremiah
 person.controversies|jeconiah|bb53f6f76e	154	Jesus	jesus-of-nazareth
 person.controversies|jeconiah|bb53f6f76e	186	Joseph	joseph-husband-of-mary
 person.controversies|jeconiah|bb53f6f76e	80	David	david
-person.controversies|jesus-of-nazareth|d10226dd5a	90	Pontius Pilate	pontius-pilate
+person.controversies|jesus-of-nazareth|7b6a8ab2ab	110	Pontius Pilate	pontius-pilate
 person.controversies|job|2a955af0d9	624	Noah	noah
 person.controversies|job|2a955af0d9	633	Daniel	daniel
 person.controversies|john-the-apostle|c31e5f3585	247	Lazarus	lazarus-of-bethany
@@ -1093,27 +1085,34 @@ person.controversies|jonah|3d750428de	527	Jesus	jesus-of-nazareth
 person.controversies|joram-king-of-israel|67dc8209a6	152	Elisha	elisha
 person.controversies|judas-iscariot|38fe713ee4	134	Luke	luke-evangelist
 person.controversies|judas-iscariot|38fe713ee4	262	Jesus	jesus-of-nazareth
-person.controversies|junia|f85e93af0b	88	John Chrysostom	john-chrysostom
-person.controversies|lazarus-of-bethany|12599e5adb	79	Jesus	jesus-of-nazareth
+person.controversies|junia|0faa12b206	568	Paul	paul-of-tarsus
+person.controversies|junia|37e77f3a7a	207	John Chrysostom	john-chrysostom
+person.controversies|magi|145c36ac84	459	Jeremiah	jeremiah
+person.controversies|magi|145c36ac84	470	Rachel	rachel
 person.controversies|magi|48980da8bb	46	Luke	luke-evangelist
-person.controversies|magi|a3f58c0ad7	341	Jeremiah	jeremiah
-person.controversies|magi|a3f58c0ad7	352	Rachel	rachel
-person.controversies|mary-magdalene|b08616f2bb	163	Jesus	jesus-of-nazareth
-person.controversies|mary-magdalene|b08616f2bb	212	Mary of Bethany	mary-of-bethany
-person.controversies|mary-magdalene|b08616f2bb	243	Martha	martha-of-bethany
-person.controversies|mary-magdalene|b08616f2bb	254	Lazarus	lazarus-of-bethany
-person.controversies|mary-magdalene|b08616f2bb	476	Pope Gregory I	gregory-the-great
-person.controversies|mary-magdalene|b08616f2bb	963	Mary of Bethany	mary-of-bethany
+person.controversies|mary-magdalene|0c8aa5239e	1044	Mary of Bethany	mary-of-bethany
+person.controversies|mary-magdalene|0c8aa5239e	1202	Mary of Bethany	mary-of-bethany
+person.controversies|mary-magdalene|0c8aa5239e	163	Jesus	jesus-of-nazareth
+person.controversies|mary-magdalene|0c8aa5239e	212	Mary of Bethany	mary-of-bethany
+person.controversies|mary-magdalene|0c8aa5239e	243	Martha	martha-of-bethany
+person.controversies|mary-magdalene|0c8aa5239e	254	Lazarus	lazarus-of-bethany
+person.controversies|mary-magdalene|0c8aa5239e	476	Pope Gregory I	gregory-the-great
 person.controversies|mary-of-bethany|1ca00ac256	94	Mary Magdalene	mary-magdalene
-person.controversies|matthew-levi|7964b68d7f	243	Mark	john-mark
+person.controversies|matthew-levi|40c776a3a6	747	Mark	john-mark
 person.controversies|paul-of-tarsus|3a2a2f45bd	26	Peter	simon-peter
-person.controversies|paul-of-tarsus|f8a540fa00	184	Philemon	philemon
+person.controversies|paul-of-tarsus|c96a8d0f2d	242	Silvanus	silas
+person.controversies|paul-of-tarsus|c96a8d0f2d	255	Timothy	timothy
+person.controversies|paul-of-tarsus|c96a8d0f2d	698	Philemon	philemon
+person.controversies|paul-of-tarsus|c96a8d0f2d	811	Titus	titus
+person.controversies|paul-of-tarsus|c96a8d0f2d	987	Timothy	timothy
+person.controversies|paul-of-tarsus|c96a8d0f2d	999	Titus	titus
+person.controversies|pharisees|2bf85e5b69	167	Jesus	jesus-of-nazareth
+person.controversies|pharisees|2bf85e5b69	221	Paul	paul-of-tarsus
+person.controversies|pharisees|2bf85e5b69	62	Nicodemus	nicodemus
+person.controversies|pharisees|2bf85e5b69	97	Gamaliel	gamaliel
 person.controversies|pharisees|6b415e2ca7	249	Jesus	jesus-of-nazareth
-person.controversies|pharisees|c49103835c	143	Jesus	jesus-of-nazareth
-person.controversies|pharisees|c49103835c	570	Nicodemus	nicodemus
-person.controversies|pharisees|c49103835c	581	Gamaliel	gamaliel
-person.controversies|pharisees|c49103835c	591	Paul	paul-of-tarsus
-person.controversies|philip-the-evangelist|cba3ebee7a	98	Philip the Apostle	philip-the-apostle
+person.controversies|pharisees|873920312e	129	Jesus	jesus-of-nazareth
+person.controversies|pharisees|873920312e	186	Jesus	jesus-of-nazareth
 person.controversies|pontius-pilate|915eeeb725	104	Barabbas	barabbas
 person.controversies|pontius-pilate|915eeeb725	94	Jesus	jesus-of-nazareth
 person.controversies|rebekah|2ca920ceb6	124	Esau	esau
@@ -1129,18 +1128,17 @@ person.controversies|sarah|bdbe0d2043	104	Abraham	abraham
 person.controversies|sarah|bdbe0d2043	118	Hagar	hagar
 person.controversies|sarah|bdbe0d2043	27	Hagar	hagar
 person.controversies|sarah|bdbe0d2043	45	Hagar	hagar
-person.controversies|satan|cf57cfa5ac	119	Job	job
+person.controversies|satan|3f33527d09	116	Jesus	jesus-of-nazareth
+person.controversies|satan|61797ef46d	102	Job	job
 person.controversies|shealtiel|17c9d54c7a	114	Ezra	ezra
 person.controversies|shealtiel|17c9d54c7a	172	Zerubbabel	zerubbabel
 person.controversies|shealtiel|17c9d54c7a	24	Zerubbabel	zerubbabel
 person.controversies|simon-peter|78a98ba86c	0	Paul	paul-of-tarsus
 person.controversies|simon-peter|78a98ba86c	159	James	james-brother-of-jesus
 person.controversies|simon-peter|ac0d1151d5	21	Jesus	jesus-of-nazareth
-person.controversies|stephen-the-martyr|ab8b7cd54a	188	Paul	paul-of-tarsus
-person.controversies|stephen-the-martyr|ab8b7cd54a	46	Saul of Tarsus	paul-of-tarsus
 person.controversies|theophilus|dfb8cd3238	262	Luke	luke-evangelist
-person.controversies|zechariah-the-prophet|3e9d48f1d0	367	Zerubbabel	zerubbabel
 person.controversies|zechariah-the-prophet|6f95ced6fd	0	Jesus	jesus-of-nazareth
+person.controversies|zechariah-the-prophet|9de66da5f2	367	Zerubbabel	zerubbabel
 person.extraBib.source|aquila|e8a5f31625	19	Claudius	claudius-caesar
 person.extraBib.source|benedict-of-nursia|6ff557987d	0	Gregory the Great	gregory-the-great
 person.extraBib.source|james-brother-of-jesus|1e2252382b	0	Eusebius of Caesarea	eusebius-of-caesarea
@@ -1202,6 +1200,8 @@ person.extraBib.summary|simon-peter|0bf13e8e84	80	Paul	paul-of-tarsus
 person.extraBib.summary|tiberius-caesar|a9ce842b65	14	Nero	nero-caesar
 person.extraBib.summary|tiberius-caesar|a9ce842b65	240	Jesus	jesus-of-nazareth
 person.extraBib.summary|tiberius-caesar|ef9482a643	41	Augustus	caesar-augustus
+person.lifeStory|aaron|1a8f64b520	22	Moses	moses
+person.lifeStory|aaron|1a8f64b520	362	Moses	moses
 person.lifeStory|aaron|577c802e6e	94	Moses	moses
 person.lifeStory|aaron|83a06e219a	37	Moses	moses
 person.lifeStory|aaron|9a254fec6a	281	Miriam	miriam
@@ -1211,8 +1211,6 @@ person.lifeStory|aaron|ca43c01f06	153	Moses	moses
 person.lifeStory|aaron|ca43c01f06	291	Moses	moses
 person.lifeStory|aaron|ca43c01f06	321	Moses	moses
 person.lifeStory|aaron|ca43c01f06	98	Moses	moses
-person.lifeStory|aaron|d1077cb975	22	Moses	moses
-person.lifeStory|aaron|d1077cb975	304	Moses	moses
 person.lifeStory|aaron|e2719836eb	60	Moses	moses
 person.lifeStory|abel|671d74bc87	429	Jesus	jesus-of-nazareth
 person.lifeStory|abel|671d74bc87	98	Jesus	jesus-of-nazareth
@@ -1602,9 +1600,11 @@ person.lifeStory|elizabeth-mother-of-john-baptist|9996a393c5	173	Zechariah	zecha
 person.lifeStory|elizabeth-mother-of-john-baptist|9996a393c5	267	Luke	luke-evangelist
 person.lifeStory|elizabeth-mother-of-john-baptist|9996a393c5	6	Zechariah	zechariah-father-of-john-baptist
 person.lifeStory|elizabeth-mother-of-john-baptist|9996a393c5	63	Gabriel	gabriel-archangel
+person.lifeStory|enoch|4ef2fedbd9	587	Cain	cain
+person.lifeStory|enoch|4ef2fedbd9	610	Cain	cain
+person.lifeStory|enoch|4ef2fedbd9	77	Noah	noah
 person.lifeStory|enoch|5dc360fcde	583	Paul	paul-of-tarsus
 person.lifeStory|enoch|5dc360fcde	89	Adam	adam
-person.lifeStory|enoch|c3628686c5	77	Noah	noah
 person.lifeStory|epaphroditus|3c9202e350	125	Paul	paul-of-tarsus
 person.lifeStory|epaphroditus|3c9202e350	235	Paul	paul-of-tarsus
 person.lifeStory|epaphroditus|3c9202e350	330	Paul	paul-of-tarsus
@@ -2127,8 +2127,8 @@ person.lifeStory|judas-iscariot|d9d2435a99	88	Jesus	jesus-of-nazareth
 person.lifeStory|judas-iscariot|dc48887185	276	Jesus	jesus-of-nazareth
 person.lifeStory|judas-iscariot|dc48887185	78	Jesus	jesus-of-nazareth
 person.lifeStory|judas-iscariot|e8325bcd23	241	Jesus	jesus-of-nazareth
-person.lifeStory|junia|f63dab478b	333	Paul	paul-of-tarsus
-person.lifeStory|junia|f63dab478b	40	Paul	paul-of-tarsus
+person.lifeStory|junia|58ce75f0e1	315	Paul	paul-of-tarsus
+person.lifeStory|junia|58ce75f0e1	40	Paul	paul-of-tarsus
 person.lifeStory|lazarus-of-bethany|6201a38b0a	107	Jesus	jesus-of-nazareth
 person.lifeStory|lazarus-of-bethany|6201a38b0a	261	Jesus	jesus-of-nazareth
 person.lifeStory|lazarus-of-bethany|6201a38b0a	432	Jesus	jesus-of-nazareth
@@ -2440,10 +2440,11 @@ person.lifeStory|philip-the-apostle|775fba9fb7	55	Peter	simon-peter
 person.lifeStory|philip-the-apostle|775fba9fb7	85	Jesus	jesus-of-nazareth
 person.lifeStory|philip-the-evangelist|1c96be4125	174	Isaiah	isaiah
 person.lifeStory|philip-the-evangelist|1c96be4125	280	Jesus	jesus-of-nazareth
+person.lifeStory|philip-the-evangelist|69da2ef4f8	221	Paul	paul-of-tarsus
+person.lifeStory|philip-the-evangelist|69da2ef4f8	34	Luke	luke-evangelist
+person.lifeStory|philip-the-evangelist|69da2ef4f8	355	Philip the Apostle	philip-the-apostle
 person.lifeStory|philip-the-evangelist|7ea7cfeb52	303	Simon the sorcerer	simon-magus
 person.lifeStory|philip-the-evangelist|e7fa3b1500	319	Luke	luke-evangelist
-person.lifeStory|philip-the-evangelist|f92c7b66b8	221	Paul	paul-of-tarsus
-person.lifeStory|philip-the-evangelist|f92c7b66b8	34	Luke	luke-evangelist
 person.lifeStory|philip-the-tetrarch|3b5ed1c96d	331	John	john-the-baptist
 person.lifeStory|philip-the-tetrarch|3b5ed1c96d	78	Herod the Great	herod-the-great
 person.lifeStory|philip-the-tetrarch|48fbcf015c	20	Herod the Great	herod-the-great
@@ -2671,11 +2672,11 @@ person.lifeStory|saul-king-of-israel|049464a5d5	6	Samuel	samuel
 person.lifeStory|saul-king-of-israel|274afb2e63	255	Samuel	samuel
 person.lifeStory|saul-king-of-israel|274afb2e63	390	Samuel	samuel
 person.lifeStory|saul-king-of-israel|274afb2e63	421	Samuel	samuel
+person.lifeStory|saul-king-of-israel|50c3e3d681	295	Samuel	samuel
 person.lifeStory|saul-king-of-israel|52a4f25324	248	Samuel	samuel
 person.lifeStory|saul-king-of-israel|5d1e8a3f49	166	David	david
 person.lifeStory|saul-king-of-israel|5d1e8a3f49	306	David	david
 person.lifeStory|saul-king-of-israel|5d1e8a3f49	48	David	david
-person.lifeStory|saul-king-of-israel|7bae9ffcf0	216	Samuel	samuel
 person.lifeStory|saul-king-of-israel|e21623c302	209	Samuel	samuel
 person.lifeStory|saul-king-of-israel|e21623c302	281	Samuel	samuel
 person.lifeStory|sergius-paulus|9f326f437d	107	Paul	paul-of-tarsus
@@ -2705,13 +2706,13 @@ person.lifeStory|simeon-at-the-temple|794a5353eb	510	Joseph	joseph-husband-of-ma
 person.lifeStory|simeon-at-the-temple|794a5353eb	533	Mary	mary-mother-of-jesus
 person.lifeStory|simeon-at-the-temple|cb76c063ea	0	Luke	luke-evangelist
 person.lifeStory|simeon-at-the-temple|cb76c063ea	121	the Holy Spirit	holy-spirit
-person.lifeStory|simon-magus|d1c99f8c5f	15	John	john-the-apostle
-person.lifeStory|simon-magus|d1c99f8c5f	158	Peter	simon-peter
-person.lifeStory|simon-magus|d1c99f8c5f	361	Peter	simon-peter
-person.lifeStory|simon-magus|d1c99f8c5f	5	Peter	simon-peter
-person.lifeStory|simon-magus|d1c99f8c5f	96	the Holy Spirit	holy-spirit
 person.lifeStory|simon-magus|ef16392094	143	Philip the Evangelist	philip-the-evangelist
 person.lifeStory|simon-magus|ef16392094	241	Philip	philip-the-evangelist
+person.lifeStory|simon-magus|f95155072b	15	John	john-the-apostle
+person.lifeStory|simon-magus|f95155072b	158	Peter	simon-peter
+person.lifeStory|simon-magus|f95155072b	361	Peter	simon-peter
+person.lifeStory|simon-magus|f95155072b	5	Peter	simon-peter
+person.lifeStory|simon-magus|f95155072b	96	the Holy Spirit	holy-spirit
 person.lifeStory|simon-of-cyrene|05e88638e8	145	Jesus	jesus-of-nazareth
 person.lifeStory|simon-of-cyrene|45d25d0c60	104	Mark	john-mark
 person.lifeStory|simon-of-cyrene|45d25d0c60	273	Mark	john-mark
@@ -2747,7 +2748,7 @@ person.lifeStory|simon-the-pharisee|34fdf543fd	700	Simon the Leper	simon-the-lep
 person.lifeStory|simon-the-zealot|0d1e121cb7	209	Luke	luke-evangelist
 person.lifeStory|simon-the-zealot|0d1e121cb7	64	Mark	john-mark
 person.lifeStory|solomon|1bc45ad530	110	David	david
-person.lifeStory|solomon|3f9e7f2cdb	75	Rehoboam	rehoboam
+person.lifeStory|solomon|86e45d4600	75	Rehoboam	rehoboam
 person.lifeStory|solomon|a282caf56d	145	David	david
 person.lifeStory|solomon|a282caf56d	213	Bathsheba	bathsheba
 person.lifeStory|solomon|a282caf56d	23	David	david
@@ -2771,11 +2772,12 @@ person.lifeStory|stephen-the-martyr|0963f446d4	198	Solomon	solomon
 person.lifeStory|stephen-the-martyr|0963f446d4	684	Jesus	jesus-of-nazareth
 person.lifeStory|stephen-the-martyr|22252ffee8	405	Moses	moses
 person.lifeStory|stephen-the-martyr|2f60e78393	357	the Holy Spirit	holy-spirit
-person.lifeStory|stephen-the-martyr|cf5c5a0ace	128	Jesus	jesus-of-nazareth
-person.lifeStory|stephen-the-martyr|cf5c5a0ace	313	Saul	paul-of-tarsus
-person.lifeStory|stephen-the-martyr|cf5c5a0ace	375	Saul	paul-of-tarsus
-person.lifeStory|stephen-the-martyr|cf5c5a0ace	415	Paul	paul-of-tarsus
-person.lifeStory|stephen-the-martyr|cf5c5a0ace	76	Jesus	jesus-of-nazareth
+person.lifeStory|stephen-the-martyr|5e22ead3f4	128	Jesus	jesus-of-nazareth
+person.lifeStory|stephen-the-martyr|5e22ead3f4	313	Saul	paul-of-tarsus
+person.lifeStory|stephen-the-martyr|5e22ead3f4	375	Saul	paul-of-tarsus
+person.lifeStory|stephen-the-martyr|5e22ead3f4	415	Paul	paul-of-tarsus
+person.lifeStory|stephen-the-martyr|5e22ead3f4	490	Paul	paul-of-tarsus
+person.lifeStory|stephen-the-martyr|5e22ead3f4	76	Jesus	jesus-of-nazareth
 person.lifeStory|tamar-daughter-in-law-of-judah|75b2964e27	392	Perez	perez
 person.lifeStory|tamar-daughter-in-law-of-judah|75b2964e27	402	Zerah	zerah-son-of-judah
 person.lifeStory|teresa-of-avila|474fe4a6e1	43	Joseph	joseph-husband-of-mary
