@@ -46,6 +46,21 @@ export default async function (h) {
       h.assert(m.overlap <= 0.5, `${tag}: no control overlaps another (${m.overlap}px)`);
       h.assert(m.inside && !m.overflow, `${tag}: everything on screen, no sideways scroll`);
       h.assert(m.big.every((x) => x >= 44), `${tag}: search/listen ≥44px (${m.big})`);
+      const fx = await h.evaluate(() => {
+        const bad = [], hd = document.querySelector(".app-header");
+        const fxOn = (c) => (c.filter && c.filter !== "none") || (c.backdropFilter && c.backdropFilter !== "none") || parseFloat(c.opacity) < 1;
+        for (let n = hd; n; n = n.parentElement) { const c = getComputedStyle(n); if (fxOn(c) || (c.maskImage && c.maskImage !== "none") || (c.webkitMaskImage && c.webkitMaskImage !== "none")) bad.push(String(n.className || n.tagName)); }
+        // Doodle deliberately wobbles its line icons with an SVG displacement filter (skins-unique.css, svg.lucide); that is the
+        // skin's hand-drawn look, not a haze, so only those icons are exempt, and only in that skin.
+        for (const n of hd.querySelectorAll("*")) { if (fxOn(getComputedStyle(n)) && !(document.documentElement.dataset.skin === "doodle" && n.matches("svg.lucide"))) bad.push(String(n.className?.baseVal ?? n.className ?? n.tagName)); }
+        const bg = getComputedStyle(hd).backgroundColor, left = hd.querySelector("button").getBoundingClientRect().left;
+        const sb = document.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]')?.content;
+        return { bad, bg, left, sb };
+      });
+      h.assert(fx.bad.length === 0, `${tag}: header, its ancestors and children have no filter, backdrop-filter, opacity<1 or mask (${fx.bad})`);
+      h.assert(fx.bg !== "transparent" && !/, 0\)$/.test(fx.bg), `${tag}: header background is solid (${fx.bg})`);
+      h.assert(fx.left >= 0, `${tag}: search icon fully on screen (left ${fx.left})`);
+      h.assert(fx.sb === "default", `${tag}: status bar style is "default", not black-translucent (${fx.sb})`);
       if (["kapow", "doodle", "outpost", "linen"].includes(skin) && ref !== REFS[0] || REFS.length === 1) console.log("  shot:", await h.screenshot(`${PREFIX}-${skin}-${ref.replace(/\W+/g, "_")}-${w}.png`));
     }
   }

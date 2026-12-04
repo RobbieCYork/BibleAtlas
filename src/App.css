@@ -15388,6 +15388,9 @@ html[data-skin="sticker"] .friends-panel {
     gap: 2px;
     padding: 2px 6px;
     padding-top: calc(2px + env(safe-area-inset-top, 0px));
+    /* Landscape on a notched phone: keep the search icon off the notch / rounded corner. */
+    padding-left: max(6px, env(safe-area-inset-left, 0px));
+    padding-right: max(6px, env(safe-area-inset-right, 0px));
   }
 
   .header-icon-btn {

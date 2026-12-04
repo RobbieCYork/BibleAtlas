@@ -14,7 +14,12 @@
          font host, so a visitor's IP is not disclosed to Google. -->
     <link rel="stylesheet" href="/fonts/base.css" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
-    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <!-- "default", NOT "black-translucent": translucent lets the page draw under the status bar, and iOS 26+
+         then lays its own soft blur/fade (the scroll-edge effect) over that band and the header beneath it,
+         which made the top bar look hazy in the home-screen app. "default" gives an opaque, sharp status bar
+         and starts the page below it (env(safe-area-inset-top) is then 0 and the header adapts). Reproduced
+         and verified in the iOS 27 simulator, standalone. -->
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <meta name="apple-mobile-web-app-title" content="Capstone Bible" />
     <!-- Page-level pinch-zoom disabled: on iOS it visually detaches the fixed bottom tab bar from
          the rest of the layout mid-zoom (a native viewport quirk, not something CSS can prevent).
