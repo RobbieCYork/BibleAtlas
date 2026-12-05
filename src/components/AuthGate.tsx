@@ -104,7 +104,7 @@ const GALLERY: { title: string; text: string; src: string; height: number; alt: 
   },
   {
     title: "1,000+ in-depth articles",
-    text: "People, places, topics, archaeology and history, written from a Protestant evangelical position with other views noted.",
+    text: "People, places, topics, archaeology and history.",
     src: "/landing/landing-phone-browse.webp",
     height: 760,
     alt: "The Articles screen on a phone, listing Places, People, Topics, Archaeology and Timeline Events.",
@@ -741,7 +741,7 @@ export default function AuthGate({ onIntent, initialMode, onClose, onContinueGue
         </section>
 
         {/* Below the hero, in the order the conversion playbook (2026-12-01) sets out: how it works,
-          * what is inside, who it is for, where we stand, common questions, one closing button.
+          * what is inside, who it is for, common questions, one closing button.
           * Every claim here is true of the app today; there are no testimonials, user counts or
           * ratings because there are none on file yet, and none may be invented. No article text is
           * quoted or pictured: the screenshots show Scripture, the map and timeline titles only. */}
@@ -842,30 +842,11 @@ export default function AuthGate({ onIntent, initialMode, onClose, onContinueGue
             </ul>
           </div>
 
-          <div className="auth-gate-stand">
-            <h2>Where we stand</h2>
-            <p>
-              Capstone Bible&rsquo;s articles are written from a Protestant evangelical position. Where
-              Catholic, Orthodox, Jewish or other traditions see a question differently, the articles
-              say so and describe that view fairly.
-            </p>
-            <p>
-              Spot a mistake? Every screen has a way to report it. <a href="/about">Read why Capstone Bible was built.</a>
-            </p>
-          </div>
-
           <div className="auth-gate-faq">
             <h2>Questions</h2>
             <details>
               <summary>Is it really free?</summary>
               <p>Yes. The core app is free, creating an account costs nothing, and there are no ads. An optional Capstone Plus membership is coming; it is not required to get started.</p>
-            </details>
-            <details>
-              <summary>Where do you stand theologically?</summary>
-              <p>
-                The articles are written from a Protestant evangelical position, and note where other
-                traditions disagree. Where evangelicals themselves differ, they say that too.
-              </p>
             </details>
             <details>
               <summary>Do I need to download anything?</summary>

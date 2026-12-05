@@ -2,7 +2,7 @@ import { useEffect, useState, useSyncExternalStore } from "react";
 import { supabase } from "./supabase";
 import { fetchCurrentRole, hasRoleAtLeast } from "./reportsApi";
 import { wipePaidCopies } from "./articleBodyWipe";
-import { BODY_HASH_KEY, type ArticleBody, type ArticleKind } from "./articleBodySpec";
+import { BODY_HASH_KEY, OUTLINE_KEY, type ArticleBody, type ArticleKind } from "./articleBodySpec";
 
 /* ============================================================================
  * Article bodies — the app half of the article paywall (sql/061).
@@ -294,3 +294,9 @@ export function useArticleBody(kind: ArticleKind, id: string | undefined, bundle
 /** The short body hash a bundled (header-only) record carries. */
 export const bundleHashOf = (record: object | null | undefined): string | undefined =>
   record ? ((record as Record<string, unknown>)[BODY_HASH_KEY] as string | undefined) : undefined;
+
+/** What an article contains (labels and counts), carried by the bundled record; undefined in dev. */
+export const outlineOfHeader = (record: object | null | undefined): string[] | undefined => {
+  const o = record ? (record as Record<string, unknown>)[OUTLINE_KEY] : undefined;
+  return Array.isArray(o) ? (o as string[]) : undefined;
+};

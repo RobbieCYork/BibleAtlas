@@ -1,6 +1,6 @@
 import type { Citation, DiscoveryFacts, ManuscriptFacts, Topic } from "../data/types";
 import ArticleBodyGate from "./ArticleBodyGate";
-import { bundleHashOf, useArticleBody } from "../lib/articleBodies";
+import { bundleHashOf, outlineOfHeader, useArticleBody } from "../lib/articleBodies";
 import { mergeBody } from "../lib/articleBodySpec";
 import type { BeliefRecord } from "../data/beliefs/types";
 import { AREA_LABELS, SOURCE_KIND_LABELS, beliefRecords } from "../data/beliefs";
@@ -178,7 +178,7 @@ export default function TopicPanel({
         <p className="alt-names">Also called: {topic.alternateNames.join(", ")}</p>
       )}
       {/* Everything from here down is the article body: members only (sql/061). */}
-      <ArticleBodyGate state={bodyState}>
+      <ArticleBodyGate state={bodyState} title={headerTopic?.name} outline={outlineOfHeader(headerTopic)}>
         {() => (
           <>
       <Snapshot>

@@ -10,7 +10,7 @@
  *   - "/" loads the app (the AppRoot chunk), and no welcome screen is drawn until asked for;
  *   - Create a free account opens the welcome screen on Sign Up; the hero has one main button and no
  *     top-bar Log in, a "Keep reading" way back; headline, trust line, How it works, four features, Also
- *     inside, Who it's for, Where we stand, Questions, closing button; no article screenshot;
+ *     inside, Who it's for, Questions, closing button; no article screenshot;
  *   - nothing sideways at this width;
  *   - a taken name no longer refuses the sign-up: the metadata carries the name with a number;
  *     a free name goes through as typed;
@@ -62,7 +62,7 @@ export default async (h) => {
       features: [...document.querySelectorAll(".auth-gate-features h3")].map((x) => x.textContent),
       also: !!document.querySelector(".auth-gate-also"),
       faq: document.querySelectorAll(".auth-gate-faq details").length,
-      stand: /Protestant evangelical/.test(document.querySelector(".auth-gate-stand")?.textContent ?? ""),
+      stand: /evangelical|Protestant/i.test(document.querySelector(".auth-gate")?.innerText ?? ""),
       tagline: /God.s Word\. Every day/i.test(txt),
       phoneShot: !!document.querySelector('img[src*="landing-phone-article"]'),
       freeCard: document.querySelector(".auth-gate-card .auth-gate-free")?.textContent,
@@ -77,7 +77,7 @@ export default async (h) => {
   h.assert(!s.topLogin, "no top-bar Log in");
   h.assert(s.back === "Keep reading without an account", `a way back to the app: ${s.back}`);
   h.assert(s.trust === "Free account. No ads. We don’t sell your data.", `trust line: ${s.trust}`);
-  h.assert(s.steps === 3 && s.features.length === 4 && s.also && s.faq === 5 && s.stand, "How it works 3, features 4, Also inside, Where we stand, 5 questions");
+  h.assert(s.steps === 3 && s.features.length === 4 && s.also && s.faq === 4 && !s.stand, "How it works 3, features 4, Also inside, 4 questions, no statement of editorial position");
   h.assert(!s.tagline, "old tagline not on the welcome screen");
   h.assert(!s.phoneShot, "no article screenshot");
   h.assert(s.freeCard === "Signing up is free." && s.closing === "Signing up is free.", "'Signing up is free.' in the card and under the closing button");

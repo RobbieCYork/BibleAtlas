@@ -1,6 +1,6 @@
 import type { Person } from "../data/types";
 import ArticleBodyGate from "./ArticleBodyGate";
-import { bundleHashOf, useArticleBody } from "../lib/articleBodies";
+import { bundleHashOf, outlineOfHeader, useArticleBody } from "../lib/articleBodies";
 import { mergeBody } from "../lib/articleBodySpec";
 import VerseList from "./VerseList";
 import { DigDeeper, Snapshot } from "./ArticleSections";
@@ -111,7 +111,7 @@ export default function PersonPanel({
         <p className="alt-names">Also called: {person.alternateNames.join(", ")}</p>
       )}
       {/* Everything from here down is the article body: members only (sql/061). */}
-      <ArticleBodyGate state={bodyState}>
+      <ArticleBodyGate state={bodyState} title={headerPerson?.name} outline={outlineOfHeader(headerPerson)}>
         {() => (
           <>
       <Snapshot>

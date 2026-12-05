@@ -1,6 +1,6 @@
 import type { Location, LocationCategory } from "../data/types";
 import ArticleBodyGate from "./ArticleBodyGate";
-import { bundleHashOf, useArticleBody } from "../lib/articleBodies";
+import { bundleHashOf, outlineOfHeader, useArticleBody } from "../lib/articleBodies";
 import { mergeBody } from "../lib/articleBodySpec";
 import VerseList from "./VerseList";
 import { DigDeeper } from "./ArticleSections";
@@ -110,7 +110,7 @@ export default function LocationPanel({
       </a>
 
       {/* Everything from here down is the article body: members only (sql/061). */}
-      <ArticleBodyGate state={bodyState}>
+      <ArticleBodyGate state={bodyState} title={headerLocation?.name} outline={outlineOfHeader(headerLocation)}>
         {() => (
           <>
       <ProfileAudioPlayer kind="location" id={location.id} />

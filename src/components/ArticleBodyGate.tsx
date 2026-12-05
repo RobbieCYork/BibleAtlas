@@ -11,7 +11,19 @@ import { openAccountScreen } from "../lib/accountPrompt";
  * The locked teaser contains NO article text at all — the "preview" is shapes, not blurred words —
  * because the body never reached this device. That is the point of the paywall (sql/061).
  */
-export default function ArticleBodyGate({ state, children }: { state: ArticleBodyState; children: () => ReactNode }) {
+export default function ArticleBodyGate({
+  state,
+  title,
+  outline,
+  children,
+}: {
+  state: ArticleBodyState;
+  /** The article's name, for the guest invitation. */
+  title?: string;
+  /** What the article contains: labels and counts from the bundled record (outlineOf), no text. */
+  outline?: string[];
+  children: () => ReactNode;
+}) {
   if (state.status === "ready") {
     return (
       <>
@@ -29,19 +41,29 @@ export default function ArticleBodyGate({ state, children }: { state: ArticleBod
     );
   }
   if (state.status === "guest") {
-    // No account: the header above is the free top of the article. After it, one quiet line, inline: no
-    // overlay, no blur, no card. (Robbie, 2026-12-05: guests are never interrupted while reading.)
+    // No account: the header above is the free top of the article. After it, a warm inline invitation
+    // (no overlay, no blur, no pop-up) saying what is in the full article. The outline is labels and
+    // counts only; none of the body is on this device.
+    const inside = (outline ?? []).slice(0, 6).join(" · ");
     return (
-      <p className="article-guest-inline no-print">
-        Create a free account to read the rest.{" "}
-        <button type="button" onClick={() => openAccountScreen("signup")}>
-          Create account
-        </button>{" "}
-        <span aria-hidden="true">·</span>{" "}
-        <button type="button" onClick={() => openAccountScreen("login")}>
-          Sign in
+      <section className="article-guest-invite no-print" aria-label="Join free">
+        <h3>{title ? `${title}\u2019s full story is waiting for you.` : "The full story is waiting for you."}</h3>
+        {inside && (
+          <p className="article-guest-inside">
+            <span>Inside</span> {inside}
+          </p>
+        )}
+        <p>Your free account opens every article, plus notes, highlights, reading progress and more.</p>
+        <button type="button" className="article-guest-join" onClick={() => openAccountScreen("signup")}>
+          Join free
         </button>
-      </p>
+        <p className="article-guest-signin">
+          Already a member?{" "}
+          <button type="button" onClick={() => openAccountScreen("login")}>
+            Sign in
+          </button>
+        </p>
+      </section>
     );
   }
   if (state.status === "locked")

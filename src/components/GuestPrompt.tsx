@@ -74,7 +74,7 @@ export default function GuestPromptSheet() {
             openAccountScreen("signup");
           }}
         >
-          Create account
+          Join free
         </button>
         <button
           type="button"

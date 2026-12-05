@@ -1,6 +1,6 @@
 import type { TimelineEvent, TimelineDateCertainty } from "../data/types";
 import ArticleBodyGate from "./ArticleBodyGate";
-import { bundleHashOf, useArticleBody } from "../lib/articleBodies";
+import { bundleHashOf, outlineOfHeader, useArticleBody } from "../lib/articleBodies";
 import { mergeBody } from "../lib/articleBodySpec";
 import { timelineEvents } from "../data/timelineEvents";
 import { DigDeeper, Snapshot } from "./ArticleSections";
@@ -115,7 +115,7 @@ export default function TimelineEventPanel({
       </p>
       {event.youngEarthDate && <YoungEarthDateNote onSelectTopic={onSelectTopic} />}
       {/* Everything from here down is the article body: members only (sql/061). */}
-      <ArticleBodyGate state={bodyState}>
+      <ArticleBodyGate state={bodyState} title={headerTimelineEvent?.title} outline={outlineOfHeader(headerTimelineEvent)}>
         {() => (
           <>
       <Snapshot>

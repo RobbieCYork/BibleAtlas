@@ -10,7 +10,7 @@
  * Signed out (and guest):
  *   - "/" opens the app, not a wall: no .auth-gate, the app shell, a Sign in control;
  *   - the Bible reads (bible-api.com stubbed with Mark 8 WEB); selecting a verse offers Highlight / Note /
- *     Tag, and Note opens the gentle prompt ("Create a free account to save this note.") — no write;
+ *     Tag, and Note opens the gentle prompt ("Join free and this note goes with you on every device.") — no write;
  *     "Not now" closes it and the reader is still there; "Mark ... as read" asks to keep your place;
  *   - the map and the timeline open; an article shows its header and the free-account card, and the
  *     server is never asked for the body (get_article_body is not executable by anon);
@@ -132,10 +132,10 @@ export default async (h) => {
   h.assert(["Highlight yellow", "Note", "Tag", "Share"].every((a) => actions.includes(a)), `guest verse actions: ${actions.join(", ")}`);
   await h.click(".verse-popup-note-btn");
   await h.sleep(400);
-  h.assert((await promptText(h)) === "Create a free account to save this note.", `Note shows the toast: ${await promptText(h)}`);
+  h.assert((await promptText(h)) === "Join free and this note goes with you on every device.", `Note shows the toast: ${await promptText(h)}`);
   h.assert(!(await h.exists("dialog[open]")), "the note is a toast, not a modal dialog");
   const dlg = await h.evaluate(() => [...document.querySelectorAll(".guest-toast button")].map((b) => b.textContent.trim()));
-  h.assert(dlg.includes("Create account") && dlg.includes("Sign in"), `toast buttons: ${dlg.join(" | ")}`);
+  h.assert(dlg.includes("Join free") && dlg.includes("Sign in"), `toast buttons: ${dlg.join(" | ")}`);
   await h.screenshot(`guest-access-note-toast-${h.viewport}.png`);
   await h.click(".guest-toast-close");
   await h.sleep(300);
@@ -175,10 +175,12 @@ export default async (h) => {
   await openArticle(h, "Bethlehem");
   await h.sleep(800);
   h.assert(await h.exists(".article-head"), "the article's header shows");
-  h.assert(await h.exists(".article-guest-inline"), "one quiet inline line where the body would be");
+  h.assert(await h.exists(".article-guest-invite"), "a warm inline invitation where the body would be");
   h.assert(!(await h.exists(".article-guest-card, .article-locked-shapes, dialog[open]")), "no overlay card, no blurred shapes, no modal");
-  const inline = await h.text(".article-guest-inline");
-  h.assert(/Create a free account to read the rest/.test(inline), `article line: ${inline}`);
+  const inline = await h.text(".article-guest-invite");
+  h.assert(/full story is waiting for you/.test(inline) && /Your free account opens every article/.test(inline), `article invitation: ${inline.slice(0, 160)}`);
+  h.assert(!/rest|unlock|locked|only members/i.test(inline), "the invitation never reads as withholding");
+  h.assert(await h.exists(".article-guest-join"), "a Join free button");
   h.assert(!h.requests.slice(before).some((r) => /get_article_body/.test(r.path)), "get_article_body never asked for a guest");
   await h.screenshot(`guest-access-article-${h.viewport}.png`);
 

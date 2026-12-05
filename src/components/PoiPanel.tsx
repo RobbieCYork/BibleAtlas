@@ -1,6 +1,6 @@
 import type { PointOfInterest } from "../data/types";
 import ArticleBodyGate from "./ArticleBodyGate";
-import { bundleHashOf, useArticleBody } from "../lib/articleBodies";
+import { bundleHashOf, outlineOfHeader, useArticleBody } from "../lib/articleBodies";
 import { mergeBody } from "../lib/articleBodySpec";
 import { DigDeeper, Snapshot } from "./ArticleSections";
 import LinkedVerseText from "./LinkedVerseText";
@@ -72,7 +72,7 @@ export default function PoiPanel({
       </a>
 
       {/* Everything from here down is the article body: members only (sql/061). */}
-      <ArticleBodyGate state={bodyState}>
+      <ArticleBodyGate state={bodyState} title={headerPointOfInterest?.name} outline={outlineOfHeader(headerPointOfInterest)}>
         {() => (
           <>
       <ProfileAudioPlayer kind="poi" id={poi.id} />

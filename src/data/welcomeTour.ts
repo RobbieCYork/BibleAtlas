@@ -104,7 +104,7 @@ export const TOUR_STEPS = [
     names: [
       { file: "components/MobileNavMenu.tsx", text: "Create a free account" },
       { file: "components/AuthButton.tsx", text: '<span className="auth-trigger-label">Sign in</span>' },
-      { file: "lib/accountPrompt.ts", text: "Create a free account to save this note." },
+      { file: "lib/accountPrompt.ts", text: "Join free and this note goes with you on every device." },
     ],
   },
   {

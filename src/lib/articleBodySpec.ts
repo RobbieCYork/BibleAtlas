@@ -75,6 +75,11 @@ export type ArticleBody = Record<string, unknown> & { __extras?: BodyExtras };
  * deploy can be recognised. Never authored, never in src/data. */
 export const BODY_HASH_KEY = "__bh" as const;
 
+/** The free record also carries a short OUTLINE of what its body holds: fixed labels and counts only
+ * ("Snapshot", "6 Bible references"), never any authored text. It lets a guest see what an article
+ * contains without the body. Built from the record at build time, by outlineOf(). */
+export const OUTLINE_KEY = "__outline" as const;
+
 type AnyRecord = Record<string, unknown>;
 
 /** The body of one record: exactly its body keys, those it has. Key order follows the record. */
@@ -82,6 +87,51 @@ export function bodyOf<K extends ArticleKind>(kind: K, record: RecordByKind[K]):
   const keys = new Set<string>(BODY_KEYS[kind]);
   const out: ArticleBody = {};
   for (const [k, v] of Object.entries(record as unknown as AnyRecord)) if (keys.has(k)) out[k] = v;
+  return out;
+}
+
+const len = (v: unknown): number => (Array.isArray(v) ? v.length : 0);
+const has = (v: unknown): boolean => (typeof v === "string" ? v.trim().length > 0 : v != null && (!Array.isArray(v) || v.length > 0));
+const n = (count: number, one: string, many = one + "s") => `${count} ${count === 1 ? one : many}`;
+
+/** What a record's body contains, as labels and counts only (see OUTLINE_KEY). No authored text. */
+export function outlineOf(kind: ArticleKind, record: AnyRecord): string[] {
+  const out: string[] = ["Snapshot"];
+  const add = (cond: boolean, label: string) => {
+    if (cond) out.push(label);
+  };
+  switch (kind) {
+    case "place": {
+      const hist = (record.history ?? {}) as AnyRecord;
+      add(len(hist.rulers) > 0, "Rulers");
+      add(len(record.verses) > 0, n(len(record.verses), "Bible reference"));
+      add(has(record.reflectionPrompt), "Reflect");
+      add(has(record.archaeology), "Archaeology");
+      break;
+    }
+    case "site":
+      add(len((record.archaeology as AnyRecord | undefined)?.photos) > 0, n(len((record.archaeology as AnyRecord).photos), "photo"));
+      add(has(record.reflectionPrompt), "Reflect");
+      break;
+    case "person":
+      add(len(record.verses) > 0, n(len(record.verses), "Bible reference"));
+      add(len(record.quotes) > 0, n(len(record.quotes), "quote"));
+      add(len(record.lifeStory) > 0, "Life story");
+      add(len(record.placesLived) > 0, "Places lived");
+      add(has(record.reflectionPrompt), "Reflect");
+      add(len(record.extraBiblicalReferences) > 0, "Outside sources");
+      break;
+    case "topic":
+      add(len(record.sections) > 0, n(len(record.sections), "section"));
+      add(len(record.verses) > 0, n(len(record.verses), "Bible reference"));
+      add(has(record.reflectionPrompt), "Reflect");
+      break;
+    case "event":
+      add(has(record.article), "Full article");
+      add(len(record.scriptureRefs) > 0, n(len(record.scriptureRefs), "Bible reference"));
+      add(has(record.datingNotes), "Dating notes");
+      break;
+  }
   return out;
 }
 
@@ -119,6 +169,7 @@ export function freeRecord<K extends ArticleKind>(kind: K, record: RecordByKind[
       break;
   }
   free[BODY_HASH_KEY] = bodyHash;
+  free[OUTLINE_KEY] = outlineOf(kind, record as unknown as AnyRecord);
   return free;
 }
 
