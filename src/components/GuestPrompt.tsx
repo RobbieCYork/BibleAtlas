@@ -12,14 +12,23 @@ const WHY = "It's free. Your notes, highlights and place come with you on every 
  * with no account: one sentence, what the account is for, and the two ways in. Not a wall — the rest of
  * the app is one tap away in the same bar.
  */
-export function GuestPromptCard({ message, className }: { message: string; className?: string }) {
+export function GuestPromptCard({
+  message,
+  why = WHY,
+  className,
+}: {
+  message: string;
+  /** The line under the message. Defaults to the shared WHY sentence. */
+  why?: string;
+  className?: string;
+}) {
   return (
     <section className={`guest-prompt-card no-print${className ? ` ${className}` : ""}`} aria-label="Account needed">
       <span className="guest-prompt-icon" aria-hidden="true">
         <Icon name="people" />
       </span>
       <p className="guest-prompt-message">{message}</p>
-      <p className="guest-prompt-why">{WHY}</p>
+      <p className="guest-prompt-why">{why}</p>
       <div className="guest-prompt-actions">
         <button
           type="button"

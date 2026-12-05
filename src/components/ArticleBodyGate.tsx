@@ -42,7 +42,7 @@ export default function ArticleBodyGate({ state, children }: { state: ArticleBod
             </div>
           ))}
         </div>
-        <GuestPromptCard message={GUEST_PROMPTS.article} className="article-guest-card" />
+        <GuestPromptCard message={GUEST_PROMPTS.article} why={ARTICLE_GATE_WHY} className="article-guest-card" />
       </section>
     );
   }
@@ -85,6 +85,9 @@ function Lines({ n }: { n: number }) {
     </div>
   );
 }
+
+/** The article gate is deliberately two lines on a phone (message + this) so the faded sections show behind it. */
+const ARTICLE_GATE_WHY = "Free access to 1,000+ articles, plus notes and highlights.";
 
 const SHAPE_SECTIONS = ["Snapshot", "Bible References", "Dig Deeper"];
 
