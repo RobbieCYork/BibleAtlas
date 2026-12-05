@@ -2624,7 +2624,7 @@ Nazareth was no center of religious or political importance; it doesn't even app
     article: `Luke alone preserves this single glimpse of Jesus's boyhood. Joseph and Mary make their customary Passover pilgrimage to Jerusalem, and on the journey home discover that the twelve-year-old Jesus isn't among the caravan of relatives and friends. Three anxious days of searching end back in Jerusalem, where they find him in the Temple courts, sitting among the teachers, listening and asking questions — and astonishing everyone with his understanding and his answers.
 
 When Mary presses him — "Son, why have you treated us so? Your father and I have been searching for you in great distress" — Jesus responds with the first recorded words of his life: "Did you not know that I must be in my Father's house?" It's a striking early self-disclosure of his unique relationship to God, delivered with respectful clarity rather than defiance. Luke closes the scene the way he opened the nativity: Jesus goes back to Nazareth and is obedient to his parents, growing in wisdom and stature and in favor with God and man.`,
-    datingNotes: `If Jesus was born c. 6-4 BC, then — remembering there is no year zero — he turned twelve (the age at which Jewish boys began preparing for full covenant responsibility, Luke 2:42) around AD 7-9. The Passover visit is the only recorded event between the infancy narratives and the start of the public ministry.`,
+    datingNotes: `If Jesus was born c. 6-4 BC, then — remembering there is no year zero — he turned twelve (Luke 2:42) around AD 7-9. The Passover visit is the only recorded event between the infancy narratives and the start of the public ministry.`,
     scriptureRefs: [
       "Luke 2:41-52"
     ],
