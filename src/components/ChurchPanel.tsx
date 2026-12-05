@@ -12,6 +12,7 @@ import SermonNoteEditor, { type SermonEditorDraft } from "./SermonNoteEditor";
 import { noteBodyToHtml, sanitizeNoteHtml } from "../lib/richText";
 import { resolveNoteImages } from "../lib/noteImages";
 import { qrSvg } from "../lib/qrCode";
+import { ChurchDirectorySearch, ChurchListingView } from "./ChurchDirectory";
 import {
   CHURCH_ROLE_BLURBS,
   CHURCH_ROLE_LABELS,
@@ -60,16 +61,17 @@ import {
  * and no grant to that table. Nothing in this file could be edited to break it,
  * which is the point of putting it there rather than here.
  *
- * ── STAGE 1 HAS NO PUBLIC SURFACE ───────────────────────────────────────────
- * No directory, no verification, no `/church/<slug>` page, and no search box.
- * find_churches() is shipped in sql/033 so Stage 3 needs no migration, but it
- * can only return `is_listed and verified` churches and nothing in Stage 1 can
- * set either flag — so a search box here could only ever come back empty, and a
- * control that cannot succeed is worse than no control. People arrive by invite
- * link or QR code, which is how a congregation actually joins anything.
+ * ── THE DIRECTORY (sql/067) ────────────────────────────────────────────────
+ * The list screen opens with "Find your church": search by name, city or state
+ * (ChurchDirectory.tsx). A seeded directory church opens its own page (logo,
+ * address, phone, website, lead pastor, and the members who chose to be listed)
+ * with a one-tap Join; a church a user registered can be asked to join from the
+ * result row and its admin approves. Invite links and QR codes still work.
+ * Before sql/067 is applied the search draws nothing and this screen is what it
+ * was.
  * ========================================================================== */
 
-type Screen = "list" | "create" | "detail" | "sermon";
+type Screen = "list" | "create" | "detail" | "sermon" | "listing";
 type DetailTab = "sermons" | "members" | "about";
 
 interface ChurchPanelProps {
@@ -153,6 +155,7 @@ export default function ChurchPanel({
   const [status, setStatus] = useState<string | null>(null);
 
   const [activeChurchId, setActiveChurchId] = useState<string | null>(null);
+  const [listingSlug, setListingSlug] = useState<string | null>(null);
   const [activeChurch, setActiveChurch] = useState<Church | null>(null);
   const [detailTab, setDetailTab] = useState<DetailTab>("sermons");
   const [members, setMembers] = useState<ChurchMemberRow[]>([]);
@@ -1061,14 +1064,44 @@ export default function ChurchPanel({
             maxLength={4000}
           />
           <p className="friends-invite-hint">
-            You'll be this church's first admin. Only your members will be able to see any of this — there
-            is no public church directory yet.
+            You'll be this church's first admin. Signed-in members can find it by name and ask to join, and
+            you approve each one. Its sermons and roster are for your members only.
           </p>
           {createError && <p className="auth-status auth-error">{createError}</p>}
           <button type="submit" disabled={creating || !newChurch.name.trim()}>
             {creating ? "…" : "Register Church"}
           </button>
         </form>
+      </div>
+    );
+  }
+
+  /* ======================= a directory church's page ===================== */
+
+  if (screen === "listing" && listingSlug) {
+    return (
+      <div className={panelClass} style={expand ? undefined : style}>
+        <SocialHeader
+          title="Church"
+          onBack={() => {
+            setScreen("list");
+            setListingSlug(null);
+            void refreshChurches(true);
+          }}
+          backLabel="Back to churches"
+        />
+        <ChurchListingView
+          slug={listingSlug}
+          canJoin={canUse}
+          onOpenMyChurch={(churchId) => {
+            void (async () => {
+              const rows = await fetchMyChurches(true).catch(() => [] as ChurchSummary[]);
+              setChurches(rows);
+              const mine = rows.find((c) => c.church_id === churchId);
+              if (mine) openChurch(mine.church_id, mine.my_role);
+            })();
+          }}
+        />
       </div>
     );
   }
@@ -1087,6 +1120,16 @@ export default function ChurchPanel({
         showChurch
       />
 
+      <ChurchDirectorySearch
+        canJoin={canUse}
+        onOpenListing={(slug) => {
+          setListingSlug(slug);
+          setStatus(null);
+          setScreen("listing");
+        }}
+        onJoined={() => void refreshChurches(true)}
+      />
+
       {!canUse && (
         <GuestPromptCard message={GUEST_PROMPTS.church} />
       )}
@@ -1100,9 +1143,8 @@ export default function ChurchPanel({
           {loading && churches.length === 0 && <p className="bible-status">Loading…</p>}
           {!loading && churches.length === 0 && (
             <p className="comment-status">
-              You're not in a church here yet. If yours is already on Capstone, ask them for their invite
-              link or scan the QR code on their bulletin — that's how you get in. Otherwise, register it
-              above.
+              You're not in a church here yet. Search for yours above and join it, or use the invite link or
+              QR code your church gave you. Can't find it? Register it.
             </p>
           )}
           <ul className="friends-list">

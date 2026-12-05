@@ -1,0 +1,192 @@
+/* Church directory (sql/067): search, a church's page, the listing setting. */
+.church-dir-search {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 4px 0 10px;
+  min-width: 0;
+}
+.church-dir-search-label {
+  font-weight: 700;
+  color: var(--text);
+}
+.church-dir-search input[type="search"] {
+  width: 100%;
+  box-sizing: border-box;
+  min-width: 0;
+}
+.church-dir-results,
+.church-dir-member-list {
+  margin: 0;
+}
+.church-dir-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.church-dir-who {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+}
+.church-dir-name {
+  font-weight: 600;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+.church-dir-sub {
+  margin: 0;
+  font-size: calc(12.5px * var(--tsz, 1));
+  color: var(--text-muted);
+  overflow-wrap: anywhere;
+}
+.church-dir-state {
+  flex: none;
+  font-size: calc(12.5px * var(--tsz, 1));
+  font-weight: 600;
+  color: var(--text-muted);
+}
+.church-dir-chevron {
+  flex: none;
+  font-size: 22px;
+  line-height: 1;
+  color: var(--text-muted);
+}
+.church-dir-logo {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: #fff;
+  color: var(--text-muted);
+}
+.church-dir-logo-dark {
+  background: #26313d;
+  border-color: #26313d;
+  color: #e8edf2;
+}
+.church-dir-logo-sm {
+  width: 36px;
+  height: 36px;
+}
+.church-dir-logo-lg {
+  width: 64px;
+  height: 64px;
+  border-radius: 12px;
+}
+.church-dir-logo img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  padding: 3px;
+  box-sizing: border-box;
+}
+.church-dir-profile {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 4px 0 24px;
+  min-width: 0;
+  overflow-y: auto;
+}
+.church-dir-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+.church-dir-head-text {
+  min-width: 0;
+}
+.church-dir-title {
+  margin: 0;
+  font-size: calc(19px * var(--tsz, 1));
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+.church-dir-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+.church-dir-join {
+  min-height: 40px;
+  padding: 8px 16px;
+}
+.church-dir-facts {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.church-dir-facts > div {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+.church-dir-facts dt {
+  font-size: calc(12px * var(--tsz, 1));
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-muted);
+}
+.church-dir-facts dd {
+  margin: 0;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+.church-dir-facts a {
+  color: var(--accent);
+  text-decoration: none;
+  font-weight: 600;
+}
+.church-dir-about {
+  margin: 0;
+  white-space: pre-line;
+}
+.church-dir-members {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
+}
+.church-dir-members h4 {
+  margin: 0;
+}
+.church-dir-member-list .friends-list-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.church-dir-listed-toggle {
+  margin-top: 4px;
+}
+.church-dir-toggle-note {
+  display: block;
+  font-weight: 400;
+  margin-top: 2px;
+}
+.church-dir-claim {
+  margin: 4px 0 0;
+  font-size: calc(13px * var(--tsz, 1));
+}
+.church-dir-claim a {
+  color: var(--text-muted);
+}
+.church-dir-setting {
+  margin: 4px 0;
+}
+.church-dir-member-list .church-dir-name {
+  flex: 1;
+  min-width: 0;
+  text-align: left;
+}

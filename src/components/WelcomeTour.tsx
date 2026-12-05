@@ -1,4 +1,5 @@
 import { useChurchFriendsAvailable } from "../lib/churchFriends";
+import { useChurchDirectoryAvailable } from "../lib/churchDirectory";
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import Icon from "./Icon";
 import { SECTIONS as ARTICLE_SECTIONS } from "./ArticlesPanel";
@@ -117,6 +118,7 @@ export default function WelcomeTour({ isMobile, walkTitle, signedIn, onClose }: 
   const tqMultiplayer = useTwentyQMultiplayerEnabled();
   const profilePrivacy = useProfilePrivacyAvailable();
   const churchFriends = useChurchFriendsAvailable();
+  const churchDirectory = useChurchDirectoryAvailable();
   const { visible: tabsShown } = useMobileTabs();
   const { isAvailable: tabAvailable } = useTabStages();
   const steps = STEPS.filter(
@@ -150,6 +152,7 @@ export default function WelcomeTour({ isMobile, walkTitle, signedIn, onClose }: 
     twenty_questions_multiplayer: tqMultiplayer === true,
     profile_privacy: profilePrivacy === true,
     church_friends: churchFriends === true,
+    church_directory: churchDirectory === true,
   };
   const body = [
     step.body,

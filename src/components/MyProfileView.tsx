@@ -25,6 +25,7 @@ import { TestingMarker } from "./FeatureRelease";
 import { useFeature, SOCIAL_CONNECTIONS_ENABLED } from "../lib/features";
 import VisibilityChip from "./VisibilityChip";
 import PhoneLookupSetting from "./PhoneLookupSetting";
+import { ChurchListingSetting } from "./ChurchDirectory";
 import ChurchFriendFinding from "./ChurchFriendFinding";
 import {
   fetchMyFieldVisibility,
@@ -485,6 +486,7 @@ function MyProfileControl({
           {SOCIAL_CONNECTIONS_ENABLED && loaded && (
             <ChurchFriendFinding mode="profile" userId={userId} suggestedName={saved.church || null} onOpenChurch={onOpenChurch} />
           )}
+          {loaded && <ChurchListingSetting />}
           {saved.favoriteVerse && (
             <div className="profile-view-field profile-favorite-verse">
               <Icon name="bible" inline /> Favorite verse:{" "}
@@ -539,6 +541,7 @@ function MyProfileControl({
           </label>
           <p className="profile-field-hint">People can always find you by your exact email or phone number.</p>
           <PhoneLookupSetting userId={userId} />
+          <ChurchListingSetting />
           {fieldVis && (
             <div className="visibility-default-row">
               <span className="visibility-default-label">Default visibility</span>

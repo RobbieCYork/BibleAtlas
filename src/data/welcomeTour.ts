@@ -54,8 +54,9 @@ export type TourPlaceholder = (typeof TOUR_PLACEHOLDERS)[number];
 
 /** Things a sentence can wait for that are not feature stages: a migration not yet applied.
  * `twenty_questions_multiplayer`: sql/057 (lib/twentyQuestionsMultiplayer.ts asks).
- * `church_friends`: sql/065, find friends by church (lib/churchFriends.ts asks). */
-export type TourCondition = "twenty_questions_multiplayer" | "profile_privacy" | "church_friends";
+ * `church_friends`: sql/065, find friends by church (lib/churchFriends.ts asks).
+ * `church_directory`: sql/067, the church directory (lib/churchDirectory.ts asks). */
+export type TourCondition = "twenty_questions_multiplayer" | "profile_privacy" | "church_friends" | "church_directory";
 
 export interface TourStep {
   id: string;
@@ -354,6 +355,10 @@ export const TOUR_STEPS = [
     body: "Add friends by name, email or phone number, or send an invite if they are not here yet. A new friend request pops up with Accept and Decline. Start a group and send messages, all from your profile. Every message, post and profile has a flag control to report it or block the person. Safety & Contact, in the account menu, explains how.",
     extras: [
       {
+        text: "Church, beside Friends and Groups, finds your church by name, city or state. Join it in one tap. Its page shows the address, phone, website and lead pastor, and the members who chose \u201cShow me in my church's member list\u201d in their profile. That is off until you turn it on.",
+        when: "church_directory",
+      },
+      {
         text: "Joined your church here? Turn on \u201cLet people from my church find me\u201d and Friends lists the others from your church who did the same. It is off until you turn it on.",
         when: "church_friends",
       },
@@ -367,6 +372,9 @@ export const TOUR_STEPS = [
       { file: "components/FriendRequestBanner.tsx", text: "Accept" },
       { file: "components/ChurchFriendFinding.tsx", text: 'CHURCH_FIND_ME_LABEL = "Let people from my church find me"' },
       { file: "components/ChurchFriendFinding.tsx", text: "<h4>People from my church</h4>" },
+      { file: "lib/churchDirectory.ts", text: 'CHURCH_LISTING_LABEL = "Show me in my church\'s member list"' },
+      { file: "components/ChurchDirectory.tsx", text: "Find your church" },
+      { file: "components/ViewSwitcher.tsx", text: 'label: "Church"' },
       { file: "components/ViewSwitcher.tsx", text: 'icon: "groups", label: "Groups"' },
       { file: "components/ViewSwitcher.tsx", text: 'icon: "messages", label: "Messages"' },
       { file: "components/PanelMenu.tsx", text: 'friends: "Social"' },
