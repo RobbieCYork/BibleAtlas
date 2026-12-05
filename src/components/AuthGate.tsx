@@ -85,6 +85,32 @@ const FEATURES: { title: string; text: string; icon: React.ReactNode }[] = [
   },
 ];
 
+/** Real phone screenshots of the app as a guest sees it (public/landing). Counts are the ones the
+ * Articles screen itself shows: 117 places, 1,067 articles in all (1,000+). */
+const GALLERY: { title: string; text: string; src: string; height: number; alt: string }[] = [
+  {
+    title: "Read the Bible in context",
+    text: "Four public-domain versions. Tap a highlighted name to see who they were and where it happened.",
+    src: "/landing/landing-phone-reader.webp",
+    height: 752,
+    alt: "The Bible reader on a phone, showing Matthew 1 with people's names linked.",
+  },
+  {
+    title: "Explore the map of the Bible",
+    text: "117 biblical places on a map of the ancient world. Open one to read its story.",
+    src: "/landing/landing-phone-map.webp",
+    height: 752,
+    alt: "The map on a phone, centred on Israel and the Eastern Mediterranean with place markers.",
+  },
+  {
+    title: "1,000+ in-depth articles",
+    text: "People, places, topics, archaeology and history, written from a Protestant evangelical position with other views noted.",
+    src: "/landing/landing-phone-browse.webp",
+    height: 760,
+    alt: "The Articles screen on a phone, listing Places, People, Topics, Archaeology and Timeline Events.",
+  },
+];
+
 interface AuthGateProps {
   /** Called once, the first time the reader starts using the card (focus or typing). main.tsx uses it
    * to start fetching the app itself while they type, so logging in does not wait on the download.
@@ -95,9 +121,11 @@ interface AuthGateProps {
   /** Present when this screen is drawn over the app for a guest (Sign in / Create account, or a guest
    * prompt): adds a way back to what they were reading, and brings the card straight into view. */
   onClose?: () => void;
+  /** Present on the first-visit landing (App): adds "Continue as guest", which goes into the app. */
+  onContinueGuest?: () => void;
 }
 
-export default function AuthGate({ onIntent, initialMode, onClose }: AuthGateProps = {}) {
+export default function AuthGate({ onIntent, initialMode, onClose, onContinueGuest }: AuthGateProps = {}) {
   // Sign Up for a first visit, Log In for a device that has signed in or signed up before
   // (lib/returningDevice.ts). It used to open on Log In for everyone, which made every new visitor —
   // the people every social post sends here — switch tabs before they could type (conversion
@@ -407,9 +435,20 @@ export default function AuthGate({ onIntent, initialMode, onClose }: AuthGatePro
           </p>
           <div className="auth-gate-cta">
             <button type="button" className="auth-gate-cta-primary" onClick={() => goToCard("signup")}>
-              Start reading, free
+              Create a free account
             </button>
+            {onContinueGuest && (
+              <button type="button" className="auth-gate-cta-secondary" onClick={onContinueGuest}>
+                Continue as guest
+              </button>
+            )}
           </div>
+          <p className="auth-gate-signin-line">
+            Already have an account?{" "}
+            <button type="button" className="auth-gate-link" onClick={() => goToCard("login")}>
+              Sign in
+            </button>
+          </p>
           {/* Each claim is in the Privacy Policy (src/data/legalDocuments.ts, section 2): no sale of
             * personal information, no ads, no advertising or third-party analytics trackers. */}
           <p className="auth-gate-trust">Free account. No ads. We don&rsquo;t sell your data.</p>
@@ -727,6 +766,16 @@ export default function AuthGate({ onIntent, initialMode, onClose }: AuthGatePro
             </li>
           </ol>
 
+          <ul className="auth-gate-gallery">
+            {GALLERY.map((g) => (
+              <li key={g.title}>
+                <img src={g.src} width="400" height={g.height} loading="lazy" decoding="async" alt={g.alt} />
+                <h3>{g.title}</h3>
+                <p>{g.text}</p>
+              </li>
+            ))}
+          </ul>
+
           <figure className="auth-gate-shots">
             <div className="auth-gate-browser">
               <div className="auth-gate-browser-bar" aria-hidden="true"><i /><i /><i /><span>capstonebible.com</span></div>
@@ -843,8 +892,13 @@ export default function AuthGate({ onIntent, initialMode, onClose }: AuthGatePro
           <div className="auth-gate-closing">
             <div className="auth-gate-cta">
               <button type="button" className="auth-gate-cta-primary" onClick={() => goToCard("signup")}>
-                Start reading, free
+                Create a free account
               </button>
+              {onContinueGuest && (
+                <button type="button" className="auth-gate-cta-secondary" onClick={onContinueGuest}>
+                  Continue as guest
+                </button>
+              )}
             </div>
             <p className="auth-gate-closing-note">Signing up is free.</p>
           </div>

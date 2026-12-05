@@ -1114,3 +1114,84 @@
   scroll-margin-top: 72px;
 }
 }
+
+/* Welcome landing: the guest button and the sign-in line (AuthGate onContinueGuest). */
+.auth-gate-cta-secondary {
+  border: 1px solid rgba(247, 241, 227, 0.55);
+  background: rgba(20, 17, 14, 0.35);
+  color: #f7f1e3;
+}
+
+.auth-gate-cta-secondary:hover {
+  background: rgba(247, 241, 227, 0.14);
+}
+
+.auth-gate-signin-line {
+  margin: 10px 0 0;
+  font-family: var(--sans);
+  font-size: calc(14px * var(--tsz, 1));
+  color: #f2ead9;
+}
+
+.auth-gate-link {
+  padding: 4px 2px;
+  border: 0;
+  background: none;
+  color: #e5b355;
+  font: inherit;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+/* Phone screenshots of the real app, one per headline feature. */
+.auth-gate-gallery {
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 32px;
+}
+
+.auth-gate-gallery li {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.auth-gate-gallery img {
+  width: min(100%, 260px);
+  height: auto;
+  border-radius: 22px;
+  border: 1px solid rgba(247, 241, 227, 0.35);
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.5);
+  background: #1d1814;
+}
+
+.auth-gate-gallery h3 {
+  margin: 12px 0 0;
+  font-family: var(--display);
+  font-size: calc(22px * var(--tsz, 1));
+  font-weight: 600;
+  color: #f7f1e3;
+}
+
+.auth-gate-gallery p {
+  margin: 0;
+  max-width: 34ch;
+  font-size: calc(15px * var(--tsz, 1));
+  line-height: 1.5;
+  color: #e6dcc6;
+}
+
+@media (min-width: 900px) {
+  .auth-gate-gallery {
+    grid-template-columns: repeat(3, 1fr);
+    gap: 28px;
+    max-width: 1000px;
+  }
+}

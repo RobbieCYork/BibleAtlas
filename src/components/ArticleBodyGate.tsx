@@ -2,8 +2,7 @@ import { useState, type ReactNode } from "react";
 import Icon from "./Icon";
 import type { ArticleBodyState } from "../lib/articleBodies";
 import "./ArticleBodyGate.css";
-import { GuestPromptCard } from "./GuestPrompt";
-import { GUEST_PROMPTS, OPEN_ARTICLES_INDEX_EVENT } from "../lib/accountPrompt";
+import { openAccountScreen } from "../lib/accountPrompt";
 
 /**
  * Everything an article shows where its body would be when the body is not (yet) readable: loading,
@@ -30,20 +29,19 @@ export default function ArticleBodyGate({ state, children }: { state: ArticleBod
     );
   }
   if (state.status === "guest") {
-    // No account: the header above is the free top of the article (the same part the public pages
-    // showed); the rest is one free account away. Shapes only, no article text, as for the paywall.
+    // No account: the header above is the free top of the article. After it, one quiet line, inline: no
+    // overlay, no blur, no card. (Robbie, 2026-12-05: guests are never interrupted while reading.)
     return (
-      <section className="article-locked article-guest">
-        <div className="article-locked-shapes" aria-hidden="true">
-          {GUEST_SHAPE_SECTIONS.map((t) => (
-            <div key={t} className="article-locked-shape">
-              <span className="article-locked-shape-title">{t}</span>
-              <Lines n={2} />
-            </div>
-          ))}
-        </div>
-        <GuestGateCard />
-      </section>
+      <p className="article-guest-inline no-print">
+        Create a free account to read the rest.{" "}
+        <button type="button" onClick={() => openAccountScreen("signup")}>
+          Create account
+        </button>{" "}
+        <span aria-hidden="true">·</span>{" "}
+        <button type="button" onClick={() => openAccountScreen("login")}>
+          Sign in
+        </button>
+      </p>
     );
   }
   if (state.status === "locked")
@@ -85,32 +83,6 @@ function Lines({ n }: { n: number }) {
     </div>
   );
 }
-
-/** The article gate is deliberately two lines on a phone (message + this) so the faded sections show behind it. */
-function GuestGateCard() {
-  return (
-    <GuestPromptCard
-      message={GUEST_PROMPTS.article}
-      why={
-        <>
-          Free access to{" "}
-          <button
-            type="button"
-            className="article-guest-link"
-            onClick={() => window.dispatchEvent(new Event(OPEN_ARTICLES_INDEX_EVENT))}
-          >
-            1,000+ articles
-          </button>
-          , plus notes and highlights.
-        </>
-      }
-      className="article-guest-card"
-    />
-  );
-}
-
-/** Guests see more sections than a locked member (the card sits at the foot of the screen over them). */
-const GUEST_SHAPE_SECTIONS = ["Snapshot", "Bible References", "Dig Deeper", "Historical Background", "Archaeology", "Reflection", "Further Reading"];
 
 const SHAPE_SECTIONS = ["Snapshot", "Bible References", "Dig Deeper"];
 

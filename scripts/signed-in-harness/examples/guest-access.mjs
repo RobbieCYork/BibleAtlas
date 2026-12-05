@@ -72,12 +72,15 @@ async function selectVerse(h, v) {
   await h.sleep(400);
 }
 
-const promptText = (h) => h.evaluate(() => document.querySelector("dialog.guest-prompt-dialog[open] .guest-prompt-message")?.textContent ?? null);
+const promptText = (h) => h.evaluate(() => document.querySelector(".guest-toast .guest-toast-message")?.textContent ?? null);
 const writes = (h) => h.writes.filter((w) => !/analytics/.test(w.path ?? w.table ?? JSON.stringify(w)));
 
 export default async (h) => {
   const phone = h.viewport.split("x")[0] <= 768;
   await h.addInitScript(stub(VERSES));
+  // The harness seeds "bible-atlas-remember-me" (a returning device); a true first visit has neither it
+  // nor the guest choice, so the landing shows. (Only the init script clears it: the guest choice sticks.)
+  if (h.persona === "signedout") await h.addInitScript(`try { localStorage.removeItem("bible-atlas-remember-me"); } catch (e) {}`);
   await h.reload();
   await h.sleep(1800);
   const guest = h.persona === "signedout" || h.persona === "guest";
@@ -98,9 +101,20 @@ export default async (h) => {
     return;
   }
 
-  h.section(`guest: the front door is the app — ${h.viewport}`);
+  h.section(`guest: first visit shows the welcome landing — ${h.viewport}`);
   await h.waitFor(".app-shell", { timeout: 20000 });
-  h.assert(!(await h.exists(".auth-gate")), "no wall: the welcome screen is not drawn on arrival");
+  await h.waitFor(".auth-gate-cta-secondary");
+  const heroBtns = await h.evaluate(() => [...document.querySelectorAll(".auth-gate-hero .auth-gate-cta button")].map((b) => ({ t: b.textContent.trim(), bottom: b.getBoundingClientRect().bottom, inH: b.getBoundingClientRect().bottom <= innerHeight })));
+  h.assert(heroBtns.length === 2 && heroBtns.every((b) => b.inH), `guest + create-account buttons above the fold: ${JSON.stringify(heroBtns)}`);
+  h.assert(!(await h.exists(".auth-gate-plus")), "no Capstone Plus card while the paywall is off");
+  await h.screenshot(`guest-access-landing-${h.viewport}.png`);
+  await h.click(".auth-gate-hero .auth-gate-cta-secondary");
+  await h.sleep(500);
+  h.assert(!(await h.exists(".auth-gate")), "Continue as guest goes into the app");
+  await h.reload();
+  await h.sleep(1800);
+  await h.waitFor(".app-shell", { timeout: 20000 });
+  h.assert(!(await h.exists(".auth-gate")), "a reload does not show the landing again");
   h.assert(await h.exists('[data-menu="guest-signin"]'), "a Sign in control in the header");
   const anon = h.requests.filter((r) => /\/auth\/v1\/signup/.test(r.path) && r.method === "POST");
   h.assert(anon.length === 0, "no anonymous sign-in attempted");
@@ -118,20 +132,21 @@ export default async (h) => {
   h.assert(["Highlight yellow", "Note", "Tag", "Share"].every((a) => actions.includes(a)), `guest verse actions: ${actions.join(", ")}`);
   await h.click(".verse-popup-note-btn");
   await h.sleep(400);
-  h.assert((await promptText(h)) === "Create a free account to save this note.", `Note prompts: ${await promptText(h)}`);
-  const dlg = await h.evaluate(() => [...document.querySelectorAll("dialog.guest-prompt-dialog[open] button")].map((b) => b.textContent.trim()));
-  h.assert(dlg.includes("Create a free account") && dlg.includes("Sign in") && dlg.includes("Not now"), `prompt buttons: ${dlg.join(" | ")}`);
-  await h.screenshot(`guest-access-note-prompt-${h.viewport}.png`);
-  await h.click({ css: "dialog.guest-prompt-dialog button", text: "Not now" });
+  h.assert((await promptText(h)) === "Create a free account to save this note.", `Note shows the toast: ${await promptText(h)}`);
+  h.assert(!(await h.exists("dialog[open]")), "the note is a toast, not a modal dialog");
+  const dlg = await h.evaluate(() => [...document.querySelectorAll(".guest-toast button")].map((b) => b.textContent.trim()));
+  h.assert(dlg.includes("Create account") && dlg.includes("Sign in"), `toast buttons: ${dlg.join(" | ")}`);
+  await h.screenshot(`guest-access-note-toast-${h.viewport}.png`);
+  await h.click(".guest-toast-close");
   await h.sleep(300);
-  h.assert(!(await h.exists("dialog.guest-prompt-dialog[open]")) && (await h.exists(".bible-verses p")), "Not now: prompt closed, still reading");
+  h.assert(!(await h.exists(".guest-toast")) && (await h.exists(".bible-verses p")), "dismissed: toast closed, still reading");
   await escape(h);
   await h.evaluate(() => document.querySelector(".bible-mark-read")?.scrollIntoView({ block: "center", behavior: "instant" }));
   await h.click(".bible-mark-read input");
   await h.sleep(400);
   h.assert(/keep your place/.test((await promptText(h)) ?? ""), `Mark as read prompts: ${await promptText(h)}`);
   h.assert(!(await h.evaluate(() => document.querySelector(".bible-mark-read input").checked)), "the box stays unticked");
-  await h.click({ css: "dialog.guest-prompt-dialog button", text: "Not now" });
+  await h.click(".guest-toast-close");
   await h.sleep(300);
 
   h.section("guest: map and timeline");
@@ -160,9 +175,10 @@ export default async (h) => {
   await openArticle(h, "Bethlehem");
   await h.sleep(800);
   h.assert(await h.exists(".article-head"), "the article's header shows");
-  h.assert(await h.exists(".article-guest .guest-prompt-card"), "the free-account card where the body would be");
-  const card = await h.text(".article-guest .guest-prompt-message");
-  h.assert(card === "Create a free account to read the full article.", `article card: ${card}`);
+  h.assert(await h.exists(".article-guest-inline"), "one quiet inline line where the body would be");
+  h.assert(!(await h.exists(".article-guest-card, .article-locked-shapes, dialog[open]")), "no overlay card, no blurred shapes, no modal");
+  const inline = await h.text(".article-guest-inline");
+  h.assert(/Create a free account to read the rest/.test(inline), `article line: ${inline}`);
   h.assert(!h.requests.slice(before).some((r) => /get_article_body/.test(r.path)), "get_article_body never asked for a guest");
   await h.screenshot(`guest-access-article-${h.viewport}.png`);
 
@@ -180,7 +196,7 @@ export default async (h) => {
     await h.click({ css: ".mobile-tab", text: "Profile" });
     await h.sleep(500);
     h.assert(/profile/.test((await promptText(h)) ?? ""), `Profile prompts: ${await promptText(h)}`);
-    await h.click({ css: "dialog.guest-prompt-dialog button", text: "Not now" });
+    await h.click(".guest-toast-close");
     await h.sleep(300);
     await h.click({ css: ".mobile-tab", text: "Games" });
   } else {

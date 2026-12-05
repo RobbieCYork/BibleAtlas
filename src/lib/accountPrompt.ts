@@ -18,9 +18,6 @@ import { useSyncExternalStore } from "react";
  * anon does not have); a guest who forced a write past this card would be refused there.
  * ========================================================================== */
 
-/** Dispatched on window by the guest article gate to ask App to show the Articles browse list. */
-export const OPEN_ARTICLES_INDEX_EVENT = "capstone:open-articles-index";
-
 export type AccountMode = "signup" | "login";
 
 interface AccountPromptState {
@@ -74,7 +71,7 @@ export const GUEST_PROMPTS = {
   notes: "Create a free account to keep notes, highlights and tags on every device.",
   sermonNotes: "Create a free account to write sermon notes.",
   prayer: "Create a free account to keep a prayer list.",
-  article: "Create a free account to read more",
+  article: "Create a free account to read the full article.",
   games: "Create a free account to play the games and keep your scores.",
   profile: "Create a free account to have a profile, add friends and join groups.",
   friends: "Create a free account to add friends and send messages.",

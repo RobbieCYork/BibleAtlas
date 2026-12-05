@@ -40,7 +40,11 @@ export default async (h) => {
   await h.waitFor(".app-shell", { timeout: 20000 });
   await h.sleep(1500);
   h.assert(await appChunkRequested(h), "the app loads for a signed-out visit");
-  h.assert(!(await h.exists(".auth-gate")), "no welcome screen until asked for");
+  // First visit (storage cleared): the welcome landing is drawn over the app; "Continue as guest" goes in.
+  h.assert(await h.exists(".auth-gate-cta-secondary"), "first visit: the welcome landing with Continue as guest");
+  await h.click(".auth-gate-hero .auth-gate-cta-secondary");
+  await h.sleep(400);
+  h.assert(!(await h.exists(".auth-gate")), "no welcome screen after choosing guest, until asked for");
 
   await openWelcomeScreen(h, "signup");
   const s = await h.evaluate(() => {
@@ -50,7 +54,7 @@ export default async (h) => {
     return {
       h1: document.querySelector(".auth-gate h1")?.textContent,
       tab,
-      heroButtons: [...document.querySelectorAll(".auth-gate-intro button")].map((b) => b.textContent),
+      heroButtons: [...document.querySelectorAll(".auth-gate-intro .auth-gate-cta button")].map((b) => b.textContent),
       topLogin: document.querySelector(".auth-gate-topbar-login")?.textContent,
       back: document.querySelector(".auth-gate-topbar-back")?.getAttribute("aria-label"),
       trust: document.querySelector(".auth-gate-trust")?.textContent,
@@ -69,7 +73,7 @@ export default async (h) => {
   console.log(JSON.stringify(s));
   h.assert(s.h1 === "Read Scripture alongside the places, people and history behind it.", `h1 is the headline: ${s.h1}`);
   h.assert(s.tab === "Sign Up", `Create a free account opens on Sign Up: ${s.tab}`);
-  h.assert(s.heroButtons.length === 1 && s.heroButtons[0] === "Start reading, free", `one hero button: ${s.heroButtons}`);
+  h.assert(s.heroButtons.length === 1 && s.heroButtons[0] === "Create a free account", `one hero button: ${s.heroButtons}`);
   h.assert(!s.topLogin, "no top-bar Log in");
   h.assert(s.back === "Keep reading without an account", `a way back to the app: ${s.back}`);
   h.assert(s.trust === "Free account. No ads. We don’t sell your data.", `trust line: ${s.trust}`);
@@ -86,7 +90,7 @@ export default async (h) => {
   h.assert((await h.text('.auth-gate-mode-toggle [aria-selected="true"]')) === "Log In", "the card's Log In tab opens Log In");
   await h.click(".auth-gate-intro .auth-gate-cta-primary");
   await h.sleep(600);
-  h.assert((await h.text('.auth-gate-mode-toggle [aria-selected="true"]')) === "Sign Up", "Start reading, free opens the Sign Up tab");
+  h.assert((await h.text('.auth-gate-mode-toggle [aria-selected="true"]')) === "Sign Up", "Create a free account opens the Sign Up tab");
   const ph = await h.evaluate(() => document.querySelector('input[name="password"]').placeholder);
   h.assert(ph === "Password (6+ characters)", `sign-up password hint: ${ph}`);
   const church = await h.evaluate(() => { const c = document.querySelector('input[name="church"]'); return c && !c.required; });

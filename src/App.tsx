@@ -50,8 +50,9 @@ import { adoptGoogleDisplayName, isGoogleUser } from "./lib/googleSignIn";
 import ResetPasswordGate from "./components/ResetPasswordGate";
 import AuthGate from "./components/AuthGate";
 import GuestPromptSheet, { GuestPromptCard } from "./components/GuestPrompt";
-import { OPEN_ARTICLES_INDEX_EVENT, askForAccount, closeAccountScreen, openAccountScreen, useAccountPrompt, GUEST_PROMPTS } from "./lib/accountPrompt";
+import { askForAccount, closeAccountScreen, openAccountScreen, useAccountPrompt, GUEST_PROMPTS } from "./lib/accountPrompt";
 import { supabase, storedSession, isRememberMe } from "./lib/supabase";
+import { isReturningDevice } from "./lib/returningDevice";
 import { useDownloadSummary } from "./lib/offline/bibles";
 import { clearSavedAnnotations, syncAnnotations } from "./lib/offline/annotations";
 import { clearReaderData } from "./lib/offline/signOut";
@@ -93,6 +94,19 @@ import "./App.css";
 const topics = [...baseTopics, ...beliefTopics];
 
 const PENDING_LIBRARY_KEY = "pending-library-destination";
+const GUEST_CHOSEN_KEY = "cb-guest-chosen";
+
+/** First-visit test for the welcome landing. See showLanding in App. */
+function shouldShowLanding(): boolean {
+  try {
+    if (window.location.pathname !== "/" || window.location.search || window.location.hash) return false;
+    if (storedSession() || isReturningDevice()) return false;
+    return localStorage.getItem(GUEST_CHOSEN_KEY) !== "1";
+  } catch {
+    return false;
+  }
+}
+
 type LibraryDest = { kind: "index" } | { kind: "place" | "site" | "person" | "topic" | "event"; id: string };
 /** Maps a library URL to the in-app article it stood for; null for any other path. */
 function parseLibraryPath(pathname: string): LibraryDest | null {
@@ -1575,6 +1589,19 @@ function App() {
   useEffect(() => {
     if (session) closeAccountScreen();
   }, [session]);
+  // The welcome landing: a signed-out visitor's FIRST visit to "/" (no deep link, no query string such as
+  // an invite, never signed in on this device, never chosen "Continue as guest"). It is drawn over the
+  // app, which is already loading underneath, so "Continue as guest" is instant. The choice is
+  // remembered (GUEST_CHOSEN_KEY), so a returning guest goes straight in. Signed-in readers never see it.
+  const [landingOpen, setLandingOpen] = useState(shouldShowLanding);
+  const continueAsGuest = () => {
+    try { localStorage.setItem(GUEST_CHOSEN_KEY, "1"); } catch { /* storage blocked: shown again next visit */ }
+    setLandingOpen(false);
+  };
+  useEffect(() => {
+    if (session) setLandingOpen(false);
+  }, [session]);
+  const showLanding = landingOpen && !session && !exchangingRecoveryCode && accountPrompt.screen === null;
   const showAuthGate = authResolved && !exchangingRecoveryCode && !session && accountPrompt.screen !== null;
   const searchMode: "all" | "notes" | "timeline" | "people" | null = showGame || overlayPage
     ? null
@@ -1700,24 +1727,6 @@ function App() {
     }
     setMobileActivePanel(key);
   };
-
-  // The guest article gate's "1,000+ articles" link (ArticleBodyGate): back out of the open article to
-  // the Articles browse list, the same way the Articles tab does.
-  useEffect(() => {
-    const onOpenIndex = () => {
-      setSelectedId(null);
-      setSelectedPoiId(null);
-      setSelectedPersonId(null);
-      setSelectedTopicId(null);
-      setSelectedTimelineEventId(null);
-      setDetailsHistory([]);
-      setArticlesHomeNonce((n) => n + 1);
-      if (isMobile) setMobileActivePanel("articles");
-      else openPanel("articles");
-    };
-    window.addEventListener(OPEN_ARTICLES_INDEX_EVENT, onOpenIndex);
-    return () => window.removeEventListener(OPEN_ARTICLES_INDEX_EVENT, onOpenIndex);
-  });
 
   const goToMobileDestination = (key: MobileTabKey) => {
     if (key === "timeline" || key === "games") {
@@ -1885,6 +1894,7 @@ function App() {
   return (
     <TimelineLinkContext.Provider value={timelineLinkHandlers}>
     <div className="app-shell">
+      {showLanding && <AuthGate key="landing" onContinueGuest={continueAsGuest} />}
       {showAuthGate && (
         <AuthGate key={accountPrompt.screen} initialMode={accountPrompt.screen ?? undefined} onClose={closeAccountScreen} />
       )}
