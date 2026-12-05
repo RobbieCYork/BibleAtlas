@@ -41,7 +41,8 @@ export default async function (h) {
   const steps = tour.TOUR_STEPS;
   const phone = Number(h.viewport.split("x")[0]) <= 768;
   const dev = phone ? "phone" : "desktop";
-  const everyStep = steps.filter((s) => !s.seasonal).map((s) => s.id);
+  // A signed-in reader never sees the guest-only step (guest-access.mjs checks it for a guest).
+  const everyStep = steps.filter((s) => !s.seasonal && !s.guestOnly).map((s) => s.id);
   await h.addInitScript(BIBLE_STUB);
 
   const key = (name, code, vk) => async () => {
@@ -223,7 +224,10 @@ export default async function (h) {
   await escape();
   const me = h.persona;
   await h.asPersona("signedout");
-  h.assert((await h.count(".auth-gate")) > 0 && !(await h.exists(".welcome-tour")), "signed out: the sign-in gate, no tour");
+  // Guest access (2026-12-04): a guest is in the app, and the tour never opens by itself for them
+  // (it is in the Menu; guest-access.mjs checks its guest-only step).
+  await h.sleep(1500);
+  h.assert((await h.exists(".app-shell")) && !(await h.exists(".auth-gate")) && !(await h.exists(".welcome-tour[open]")), "signed out: the app, no wall, no tour");
   await h.asPersona(me);
 
   // -------------------------------------------------------------------------------------------

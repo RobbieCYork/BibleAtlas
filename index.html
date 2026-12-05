@@ -35,11 +35,12 @@
          field. This is the default on iOS Safari; declaring it explicitly pins the same behavior on
          Chrome/Android, and src/lib/viewportHeight.ts enforces the matching rule for --app-height. -->
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-visual" />
-    <!-- The root document is the app, and the app is entirely behind sign-in — so what a crawler
-         gets here is the auth gate, not article content. These tags exist so a brand search
+    <!-- The root document is the app. Since guest access (2026-12-04) the Bible, map and timeline are
+         open without an account, but they are drawn by script, so a crawler still gets only what is
+         in this file. These tags exist so a brand search
          ("capstone bible") and a link pasted into a group chat both resolve to something that
          reads properly, and so the sitemap has a front door.
-         The article library is behind sign-in and is NOT pre-rendered or in the sitemap (see
+         The article library is NOT pre-rendered or in the sitemap (see
          scripts/seo/build-seo.mjs, PUBLISH_LIBRARY). Only /about, /terms, /privacy and /delete-account
          are static public pages. -->
     <title>Capstone Bible — Bible Map, Timeline &amp; Study App</title>

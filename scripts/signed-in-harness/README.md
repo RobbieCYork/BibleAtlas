@@ -2,7 +2,7 @@
 
 Drives the **real, built app** in a **signed-in state** against a **fake Supabase**, so a crew agent
 can verify signed-in UI itself instead of reporting "signed-in app not driven" to Rev. The whole app
-sits behind `AuthGate` and the only real backend is production, so before this existed there was no
+sat behind `AuthGate` and the only real backend is production, so before this existed there was no
 way to look at anything past the sign-in card without a real account. There is now.
 
 ```bash
@@ -59,8 +59,12 @@ invitation itself, run with `HARNESS_WALK_PROMPT=1` — see `examples/seasonal-w
 | `guest` | null, anonymous session | no | false |
 | `signedout` | no session | n/a | n/a |
 
-`guest` and `signedout` both land on the sign-in gate **on purpose**: the app requires a real account
-(`showAuthGate` in `App.tsx`), and an anonymous session does not pass it. Test that, do not work around it.
+`guest` and `signedout` are both **guests** since guest access (2026-12-04, reversing 1734c5e): they land
+in the app with the Bible, map, timeline and article headers open, and every account-only feature shows
+the free-account prompt (`src/lib/accountPrompt.ts`). An anonymous session is dropped on load and never
+used. The welcome / sign-up screen opens only on request: `openWelcomeScreen(h, "signup" | "login")` in
+`lib/app.mjs`. `examples/guest-access.mjs` is the check; run it as `signedout`, `guest` and `member`, at
+375px and desktop. (`examples/library-gated.mjs` tested the old wall and was removed with it.)
 
 Switch mid-run against the *same* fake database with `await h.asPersona("member")`. A stage the owner
 flipped is still flipped for the member. It swaps the stored session and reloads, which is what a
@@ -125,6 +129,7 @@ Selectors live there so a rename is one edit.
 
 | script | what it proves |
 |---|---|
+| `guest-access.mjs` | guest access (2026-12-04) at 375px and desktop as `signedout`, `guest` and `member`: "/" is the app, not a wall; Mark 8 reads; Highlight/Note/Tag and "Mark as read" open the gentle prompt and write nothing; map and timeline open; an article shows its header and the free-account card and never calls `get_article_body`; My Notes, Profile and Games prompt; Create a free account / Sign in open the welcome screen on the right tab, Keep reading closes it, Log In closes it signed in; `/person/<id>` opens for a guest; the tour has the guest-only step; an anonymous session is dropped |
 | `features-testing-live.mjs` | Features tab exists for owner, not for administrator, and member has no Admin Console; flipping Games to Testing hides it for the owner in Live view and for a member, shows it with the orange marker in Test view, and writes an audit entry |
 | `article-header-compact.mjs` | Demons article header from commit 6b1290d: icon-only Back, centred title, no Concept pill, one row, in light and dark at 375px and 1280px |
 | `article-read-checkbox.mjs` | "Mark this article as read" (sql/041) on a topic, person, place, site, event and book intro: last thing in the article, tick upserts `{kind, article_id}` and shows the title check, survives a reload, untick deletes that row; table missing (404/42P01) draws nothing; signed out never asks |

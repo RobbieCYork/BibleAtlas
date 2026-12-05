@@ -176,3 +176,12 @@
 .games-locked .article-body-skeleton {
   min-height: 120px;
 }
+
+/* A guest (no account): the same faded shapes, with the free-account card over them. */
+.article-guest .guest-prompt-card.article-guest-card {
+  position: relative;
+  margin: -96px auto 8px;
+  border-color: var(--border-strong);
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.18);
+  overflow-wrap: anywhere;
+}

@@ -12,6 +12,8 @@ import { TestingMarker } from "./FeatureRelease";
 import { useFeature, ARCHAEOLOGY_MENU_ROW_VISIBLE, SOCIAL_CONNECTIONS_ENABLED, type FeatureVisibility } from "../lib/features";
 import { ABOUT_TITLE } from "../data/aboutPage";
 import { TOUR_ANCHORS } from "../data/welcomeTour";
+import { openAccountScreen } from "../lib/accountPrompt";
+import "./GuestPrompt.css";
 
 interface MobileNavMenuProps {
   /** Which of the seven destinations is on screen right now (App derives this in the same
@@ -266,6 +268,23 @@ export default function MobileNavMenu({
               </span>
             </div>
           )}
+          {!session && (
+            // No account: the phone's Sign in / Create account control, first thing in the Menu. Both
+            // open the welcome screen over the app; nothing here is required to keep reading.
+            <div className="mobile-nav-menu-guest" data-menu="guest-account">
+              <p className="auth-benefits">Reading is open to everyone. A free account saves your notes, highlights and place.</p>
+              <div className="guest-prompt-actions">
+                <button type="button" role="menuitem" data-menu="guest-signup" className="guest-prompt-primary"
+                  onClick={() => { setOpen(false); openAccountScreen("signup"); }}>
+                  Create a free account
+                </button>
+                <button type="button" role="menuitem" data-menu="guest-login" className="guest-prompt-secondary"
+                  onClick={() => { setOpen(false); openAccountScreen("login"); }}>
+                  Sign in
+                </button>
+              </div>
+            </div>
+          )}
           {rows.length > 0 && <div className="mobile-nav-menu-separator" role="separator" />}
           {rows.map((row) => {
             const inTesting = !!rowFeature(row)?.inTesting;
@@ -358,6 +377,13 @@ export default function MobileNavMenu({
                 </button>
               )}
             </>
+          )}
+          {!session && (
+            <button type="button" role="menuitem" data-menu="settings" className="mobile-nav-menu-item auth-menu-item"
+              onClick={() => { setOpen(false); onOpenSettings(); }}>
+              <span className="mobile-nav-menu-icon" aria-hidden="true"><Icon name="settings" /></span>
+              <span className="mobile-nav-menu-label">Settings</span>
+            </button>
           )}
           <button
             type="button"

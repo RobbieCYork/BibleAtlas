@@ -90,16 +90,21 @@ interface AuthGateProps {
    * to start fetching the app itself while they type, so logging in does not wait on the download.
    * Absent when App renders this gate after a sign-out: the app is already loaded then. */
   onIntent?: () => void;
+  /** Which tab the card opens on. Absent: Sign Up for a new device, Log In for a returning one. */
+  initialMode?: "login" | "signup";
+  /** Present when this screen is drawn over the app for a guest (Sign in / Create account, or a guest
+   * prompt): adds a way back to what they were reading, and brings the card straight into view. */
+  onClose?: () => void;
 }
 
-export default function AuthGate({ onIntent }: AuthGateProps = {}) {
+export default function AuthGate({ onIntent, initialMode, onClose }: AuthGateProps = {}) {
   // Sign Up for a first visit, Log In for a device that has signed in or signed up before
   // (lib/returningDevice.ts). It used to open on Log In for everyone, which made every new visitor —
   // the people every social post sends here — switch tabs before they could type (conversion
   // playbook, 2026-12-01). Read once, on mount; nothing deep-links in expecting a particular tab:
   // the only query params the app reads (`invite`, `joinGroup`, `joinChurch`, recovery `code`)
   // either stash to localStorage and apply after *any* successful auth, or bypass this gate.
-  const [mode, setMode] = useState<Mode>(() => (isReturningDevice() ? "login" : "signup"));
+  const [mode, setMode] = useState<Mode>(() => initialMode ?? (isReturningDevice() ? "login" : "signup"));
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -156,8 +161,23 @@ export default function AuthGate({ onIntent }: AuthGateProps = {}) {
   useEffect(() => {
     if (window.matchMedia("(min-width: 900px)").matches) {
       cardRef.current?.querySelector<HTMLInputElement>(".auth-gate-form input")?.focus({ preventScroll: true });
+    } else if (onClose) {
+      // Opened over the app by a guest who asked to sign in or sign up: they have already chosen, so
+      // the card, not the hero, is what they should see first. Instant: a smooth scroll needs frames.
+      cardRef.current?.scrollIntoView({ behavior: "instant", block: "start" });
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // Escape closes the screen when it was opened over the app.
+  useEffect(() => {
+    if (!onClose) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onClose]);
 
   // Fires onIntent once, on the first focus or keystroke inside the card.
   const intentSent = useRef(false);
@@ -361,11 +381,21 @@ export default function AuthGate({ onIntent }: AuthGateProps = {}) {
       <div className="auth-gate-content">
         {/* Top bar: logo and name only. Returning members log in from the card's Log in / Sign up tabs,
           * which sit on the first screen on desktop and phones (Robbie, 2026-12-01). */}
-        <header className="auth-gate-topbar">
+        <header className={`auth-gate-topbar${onClose ? " auth-gate-topbar-over-app" : ""}`}>
           <span className="auth-gate-topbar-brand">
             <img src="/favicon.svg" className="auth-gate-logo" alt="" aria-hidden="true" width="32" height="32" />
             Capstone Bible
           </span>
+          {onClose && (
+            <button
+              type="button"
+              className="auth-gate-topbar-back"
+              onClick={onClose}
+              aria-label="Keep reading without an account"
+            >
+              &larr; Keep reading
+            </button>
+          )}
         </header>
 
         <section className="auth-gate-hero">

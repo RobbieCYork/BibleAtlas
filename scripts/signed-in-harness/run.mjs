@@ -118,7 +118,7 @@ try {
     page.section("smoke run (no --script)");
     page.assert(await page.exists("#root > *"), "app mounted");
     const signedIn = await page.exists('[aria-label="Settings and account"]');
-    console.log(`  signed-in app shell (account menu) visible: ${signedIn}  [expected: ${["member", "advisor", "administrator", "owner"].includes(persona)}; guest and signedout land on the sign-in gate by design]`);
+    console.log(`  signed-in app shell (account menu) visible: ${signedIn}  [expected: ${["member", "advisor", "administrator", "owner"].includes(persona)}; guest and signedout land in the app as guests (guest access, 2026-12-04)]`);
     console.log("  body text:", JSON.stringify((await page.evaluate(() => document.body.innerText)).replace(/\s+/g, " ").slice(0, 160)));
     console.log("  screenshot:", await page.screenshot("smoke.png"));
   }

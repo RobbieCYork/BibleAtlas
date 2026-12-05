@@ -12,6 +12,7 @@
  */
 import { writeFileSync } from "node:fs";
 import { MENU_BUTTON } from "../lib/app.mjs";
+import { openWelcomeScreen } from "../lib/app.mjs";
 
 const about = await import("../../../src/data/aboutPage.ts");
 const EXPECTED = [
@@ -53,6 +54,8 @@ export default async (h) => {
   h.section(`about page — ${h.persona} @ ${h.viewport}`);
 
   if (h.persona === "signedout") {
+    // Guest access (2026-12-04): the sign-in card is the welcome screen a guest opens from Sign in.
+    await openWelcomeScreen(h, "login");
     await h.waitFor(".auth-gate-contact");
     const link = await h.evaluate(() => {
       const a = [...document.querySelectorAll(".auth-gate-contact a")].find((x) => x.textContent === "About Capstone Bible");
@@ -85,8 +88,8 @@ export default async (h) => {
     await shot("static-end");
     await h.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
     await h.click(".back a");
-    await h.waitFor(".auth-gate-card");
-    h.assert((await h.evaluate(() => location.pathname)) === "/", "static page: Back returns to the sign-in card");
+    await h.waitFor(".app-shell", { timeout: 20000 });
+    h.assert((await h.evaluate(() => location.pathname)) === "/", "static page: Back returns to the app (open to guests)");
     h.assert(h.consoleErrors.length === 0, `no page errors ${JSON.stringify(h.consoleErrors).slice(0, 300)}`);
     return;
   }

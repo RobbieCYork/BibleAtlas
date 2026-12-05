@@ -5,6 +5,8 @@ import SermonNoteEditor, { type SermonEditorDraft } from "./SermonNoteEditor";
 import { track } from "../lib/analytics";
 import { noteBodyToPlainText, noteImagePaths } from "../lib/richText";
 import { deleteNoteImages } from "../lib/noteImages";
+import { GuestPromptCard } from "./GuestPrompt";
+import { GUEST_PROMPTS } from "../lib/accountPrompt";
 
 interface SermonNotesViewProps {
   userId: string | null | undefined;
@@ -191,7 +193,7 @@ export default function SermonNotesView({ userId, searchQuery, openNoteId, onOpe
   };
 
   if (!userId) {
-    return <p className="bible-status no-print">Log in (or continue as guest) to write sermon notes.</p>;
+    return <GuestPromptCard message={GUEST_PROMPTS.sermonNotes} />;
   }
 
   if (screen === "list") {

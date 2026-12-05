@@ -14,6 +14,8 @@ import "./WelcomeTour.css";
 
 interface WelcomeTourProps {
   isMobile: boolean;
+  /** False for a guest (no account): adds the "Read freely. Save with a free account." step. */
+  signedIn: boolean;
   /** The seasonal walk in season right now, or null. */
   walkTitle: string | null;
   onClose: () => void;
@@ -110,7 +112,7 @@ function placeCard(isMobile: boolean, ring: Box | null, height: number): CSSProp
 
 /** "Welcome to Capstone Bible": one idea per step, with the control it describes ringed. A modal
  * <dialog>, so focus stays inside it, the page behind is inert and Escape closes it. */
-export default function WelcomeTour({ isMobile, walkTitle, onClose }: WelcomeTourProps) {
+export default function WelcomeTour({ isMobile, walkTitle, signedIn, onClose }: WelcomeTourProps) {
   const stages = useFeatures(FEATURE_KEYS);
   const tqMultiplayer = useTwentyQMultiplayerEnabled();
   const profilePrivacy = useProfilePrivacyAvailable();
@@ -121,7 +123,8 @@ export default function WelcomeTour({ isMobile, walkTitle, onClose }: WelcomeTou
     (s) =>
       (!s.features || s.features.every((k) => stages[k].visible)) &&
       (!s.anyFeature || canSee(stages, s.anyFeature)) &&
-      (!s.seasonal || !!walkTitle),
+      (!s.seasonal || !!walkTitle) &&
+      (!("guestOnly" in s && s.guestOnly) || !signedIn),
   );
 
   const [position, setPosition] = useState({ id: STEPS[0].id, index: 0 });

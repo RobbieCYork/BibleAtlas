@@ -1,3 +1,5 @@
+import { GuestPromptCard } from "./GuestPrompt";
+import { GUEST_PROMPTS } from "../lib/accountPrompt";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { supabase } from "../lib/supabase";
@@ -1086,11 +1088,7 @@ export default function ChurchPanel({
       />
 
       {!canUse && (
-        <p className="bible-status no-print">
-          {session?.user.is_anonymous
-            ? "Log in with an account (not just as a guest) to join or register a church."
-            : "Log in to join or register a church."}
-        </p>
+        <GuestPromptCard message={GUEST_PROMPTS.church} />
       )}
 
       {canUse && (

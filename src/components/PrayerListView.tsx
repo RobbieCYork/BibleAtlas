@@ -3,6 +3,8 @@ import { supabase, type PrayerItem } from "../lib/supabase";
 import RichTextEditor from "./RichTextEditor";
 import { track } from "../lib/analytics";
 import { buildStoredBody, isHtmlEmpty, noteBodyToHtml, noteBodyToPlainText } from "../lib/richText";
+import { GuestPromptCard } from "./GuestPrompt";
+import { GUEST_PROMPTS } from "../lib/accountPrompt";
 
 interface PrayerListViewProps {
   userId: string | null | undefined;
@@ -142,7 +144,7 @@ export default function PrayerListView({ userId, searchQuery, resetSignal }: Pra
   const minSortOrder = entries.length ? Math.min(...entries.map((e) => e.sort_order)) : 0;
 
   if (!userId) {
-    return <p className="bible-status no-print">Log in (or continue as guest) to keep a prayer list.</p>;
+    return <GuestPromptCard message={GUEST_PROMPTS.prayer} />;
   }
 
   if (screen === "list") {

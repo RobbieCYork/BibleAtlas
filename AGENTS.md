@@ -389,10 +389,21 @@ position moves, that string moves with it.
 
 **The app is not the public site, and must not become it.** The pre-rendered
 pages carry no script, no Supabase client and no session — they are documents
-sitting beside the app, not a branch inside it. `App.tsx` returns `<AuthGate />`
-before anything else and there is **no pathname check ahead of it**; the one
-thing pointing outward is a plain `<a href="/library">` under the sign-in card.
-Keep it that way.
+sitting beside the app, not a branch inside it. Keep it that way.
+
+**Guest access (2026-12-04, reversing 1734c5e).** A visitor with no account gets
+the app itself: the Bible, the map, the timeline, the seasonal walks and the
+header of every article. Everything that saves, everything social and Capstone
+Plus asks for a free account at the moment it is reached (`askForAccount` /
+`GuestPromptCard`, `src/lib/accountPrompt.ts`), and the welcome / sign-up screen
+(`AuthGate`) is drawn over the app only when asked for. Two rules keep it safe:
+a guest has **no session at all** (an anonymous session from the retired
+"Continue as Guest" is dropped on load, never used), and **no guest surface
+reads user data**: Bible text is static files or bible-api.com, places,
+timeline and walks are `src/data`, article bodies come only from
+`get_article_body`, which `anon` cannot execute, and the only tables a guest
+reads are the app's own settings (`feature_release`, `about_page`). If a guest surface ever needs a
+database read, that is an RLS change and a decision, not a client tweak.
 
 **One page carries one script, on purpose: `/about`.** The owner can edit the About page from the
 Admin Console without a deploy (`sql/051`), so `/about` ships the built-in words as plain HTML — what a

@@ -5,9 +5,7 @@ import './lib/viewportHeight'
 import { TextSizeProvider } from './lib/textSize.tsx'
 import { startUpdateChecks } from './lib/updateCheck'
 import { wipePaidCopies } from './lib/articleBodyWipe'
-import { storedSession, supabase } from './lib/supabase'
-import { startAnalytics } from './lib/analytics'
-import AuthGate from './components/AuthGate'
+import { storedSession } from './lib/supabase'
 
 // Applied synchronously, before the first paint, so a reader whose saved Theme is a dark one
 // (Midnight, Dark) doesn't see a flash of light first. SkinController takes over once React mounts.
@@ -22,33 +20,14 @@ try {
 
 startUpdateChecks()
 
-/* ── TWO WAYS IN ──────────────────────────────────────────────────────────────────────────────────
- * The app (App.tsx and everything under it: the map, the timeline, every data file) is ~2.3 MB of
- * compressed script. Until 2026-12-01 it was the only script, so a phone on a slow connection saw
- * nothing — not even the landing headline — until all of it had arrived (about 13 s on a throttled
- * mobile profile). The landing does not need any of it.
- *
- * So the app is its own chunk (AppRoot.tsx) and this entry decides which to draw:
- *   - a signed-out visit to the bare front door gets AuthGate straight from this small bundle;
- *   - anything else — a device with a saved session, or a URL the app itself must read (a
- *     `?code=` sign-in link, `?invite=` / `?joinGroup=` / `?joinChurch=`, a library path, a hash) —
- *     loads the app, which then shows AuthGate itself if there turns out to be no session, exactly
- *     as before. Those URLs stash their destination inside App.tsx, so they must reach it.
- * Signing in on the landing swaps to the app; the card starts fetching it as soon as the visitor
- * focuses a field, so by the time they press Log In it is usually already here.
+/* ── ONE WAY IN ───────────────────────────────────────────────────────────────────────────────────
+ * The app (App.tsx and everything under it: the map, the timeline, every data file) is its own chunk
+ * (AppRoot.tsx). From 2026-12-01 to 2026-12-04 a signed-out visit to "/" drew only the landing
+ * (AuthGate) from this small bundle and never fetched the app, because the whole site needed an
+ * account. Since 2026-12-04 (Robbie: guest access) the Bible, map and timeline are open without one,
+ * so every visit loads the app; the welcome / sign-up screen is drawn by App, over the app, from the
+ * Sign in / Create account control and from the prompts on account-only features.
  * ─────────────────────────────────────────────────────────────────────────────────────────────── */
-
-/** Query parameters that say nothing to the app (campaign tags added by social sites and links). */
-const HARMLESS_PARAM = /^(utm_[a-z]+|fbclid|gclid|igshid|mc_cid|mc_eid|ref)$/i
-
-function landingOnly(): boolean {
-  if (storedSession()) return false
-  if (window.location.pathname !== '/' || window.location.hash) return false
-  for (const key of new URLSearchParams(window.location.search).keys()) {
-    if (!HARMLESS_PARAM.test(key)) return false
-  }
-  return true
-}
 
 let appImport: Promise<typeof import('./AppRoot.tsx')> | null = null
 /** Starts (or joins) the download of the app chunk. A failure is not cached, so the next call
@@ -111,22 +90,7 @@ class AppLoadBoundary extends Component<{ children: ReactNode }, { failed: boole
   }
 }
 
-function Boot({ startOnLanding }: { startOnLanding: boolean }) {
-  const [onLanding, setOnLanding] = useState(startOnLanding)
-
-  useEffect(() => {
-    if (!onLanding) return
-    // App.tsx starts usage analytics on mount; on the landing App is not mounted, so start it here
-    // (idempotent — App's own call is then a no-op). Same first-party session counting as before.
-    startAnalytics()
-    // A real (non-anonymous) session from the card's Log In — or from another tab — opens the app.
-    const { data } = supabase.auth.onAuthStateChange((_event, session) => {
-      if (session && !session.user.is_anonymous) setOnLanding(false)
-    })
-    return () => data.subscription.unsubscribe()
-  }, [onLanding])
-
-  if (onLanding) return <AuthGate onIntent={() => void loadApp().catch(() => {})} />
+function Boot() {
   return (
     <AppLoadBoundary>
       <Suspense fallback={<OpeningApp />}>
@@ -167,7 +131,7 @@ function NotFoundScreen() {
 }
 
 /** Wraps Boot: checks an article URL against the id list before drawing anything. */
-function Root({ startOnLanding }: { startOnLanding: boolean }) {
+function Root() {
   const target = articleUrlParts()
   const [state, setState] = useState<'checking' | 'ok' | 'missing'>(target ? 'checking' : 'ok')
   useEffect(() => {
@@ -193,18 +157,17 @@ function Root({ startOnLanding }: { startOnLanding: boolean }) {
   }, [])
   if (state === 'checking') return <OpeningApp />
   if (state === 'missing') return <NotFoundScreen />
-  return <Boot startOnLanding={startOnLanding} />
+  return <Boot />
 }
 
-const startOnLanding = landingOnly()
 // No session on this device: no paid article text or member trivia stays on it (sql/061).
-if (startOnLanding) wipePaidCopies()
-if (!startOnLanding) void loadApp().catch(() => {})
+if (!storedSession()) wipePaidCopies()
+void loadApp().catch(() => {})
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <TextSizeProvider>
-      <Root startOnLanding={startOnLanding} />
+      <Root />
     </TextSizeProvider>
   </StrictMode>,
 )

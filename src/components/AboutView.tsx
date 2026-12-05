@@ -9,9 +9,11 @@ import AboutText from "./AboutText";
 import { ABOUT_TITLE } from "../data/aboutPage";
 import { loadAboutContent, useAboutContent } from "../lib/aboutContent";
 import type { ReportSurface } from "../lib/reportContext";
+import { askForAccount, GUEST_PROMPTS } from "../lib/accountPrompt";
 
 interface AboutViewProps {
-  userId: string;
+  /** Null for a guest, who can read the page; reporting from its foot asks for an account. */
+  userId: string | null;
   /** Returns to whatever was on screen when About was opened. */
   onClose: () => void;
   /** Handed to the report form opened from the foot of the page. */
@@ -43,6 +45,10 @@ export default function AboutView({ userId, onClose, reportSurface }: AboutViewP
         <article className="myprofile-body-inner about-text">
           <AboutText content={content} />
           <button type="button" className="about-report" onClick={() => {
+              if (!userId) {
+                askForAccount(GUEST_PROMPTS.report);
+                return;
+              }
               setCapture(beginReportScreenshot());
               setReporting(true);
             }}>
@@ -52,7 +58,7 @@ export default function AboutView({ userId, onClose, reportSurface }: AboutViewP
       </div>
       {/* Portaled out for the same reason My Profile's copy is: inside this takeover the sheet would
           sit under the app header. See .report-portal. */}
-      {reporting &&
+      {reporting && userId &&
         createPortal(
           <div className="report-portal">
             <ReportIssueSheet

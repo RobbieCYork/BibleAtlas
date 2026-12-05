@@ -47,3 +47,22 @@ export async function openArticle(h, name) {
   await h.click({ css: ".articles-result-row", text: name });
   await h.waitFor(".article-head");
 }
+
+/** No account (guest access, 2026-12-04): open the welcome / sign-up screen over the app from the
+ * Sign in / Create account control, on the tab asked for. Phone: Menu -> Create a free account / Sign in.
+ * Desktop: the header's Sign in menu. Resolves once the card is drawn. */
+export async function openWelcomeScreen(h, mode = "signup") {
+  const phone = (await h.evaluate(() => window.innerWidth)) <= 768;
+  await h.waitFor('[data-menu="guest-signin"]', { timeout: 20000 });
+  if (phone) {
+    await h.click(MENU_BUTTON);
+    await h.sleep(300);
+    await h.click(`[data-menu="guest-${mode === "signup" ? "signup" : "login"}"]`);
+  } else {
+    await h.click('[data-menu="guest-signin"]');
+    await h.sleep(300);
+    await h.click({ css: ".auth-dropdown button", text: mode === "signup" ? "Create a free account" : "Sign in" });
+  }
+  await h.waitFor(".auth-gate-card");
+  await h.sleep(300);
+}

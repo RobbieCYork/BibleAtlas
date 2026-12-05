@@ -10,6 +10,8 @@ import Icon from "./Icon";
 import { TestingMarker } from "./FeatureRelease";
 import { useFeature } from "../lib/features";
 import "./SocialConfirm.css";
+import { GuestPromptCard } from "./GuestPrompt";
+import { GUEST_PROMPTS } from "../lib/accountPrompt";
 
 export type NotesTab = "verse" | "sermon" | "prayer";
 
@@ -423,7 +425,7 @@ export default function MyNotesPanel({
       {tab === "prayer" && <PrayerListView userId={userId} searchQuery={searchQuery} resetSignal={resetSignal} />}
 
       {tab === "verse" && !userId && (
-        <p className="bible-status no-print">Log in (or continue as guest) to write and see notes.</p>
+        <GuestPromptCard message={GUEST_PROMPTS.notes} />
       )}
 
       {tab === "verse" && userId && (

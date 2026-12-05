@@ -54,6 +54,7 @@ import { saveLastPosition } from "../lib/offline/lastPosition";
 import { OfflineBiblesSheet } from "./OfflineBibles";
 import { TOUR_ANCHORS } from "../data/welcomeTour";
 import HighlightColorSheet from "./HighlightColorSheet";
+import { askForAccount, GUEST_PROMPTS } from "../lib/accountPrompt";
 import {
   highlightHex,
   highlightOpacity,
@@ -567,6 +568,11 @@ export default function BiblePanel({
 
   const openPlansView = (planId: string | null) => {
     if (!READING_PLANS_ENABLED) return;
+    // Reading plans keep progress, so they need an account (Robbie, 2026-12-04).
+    if (!userId) {
+      askForAccount(GUEST_PROMPTS.readingPlan);
+      return;
+    }
     track("plan.open", planId ? { plan: planId } : undefined);
     setOpenPlanId(planId);
     setShowPlans(true);
@@ -2535,10 +2541,20 @@ export default function BiblePanel({
             })}
           </div>
 
-          {userId && (
+          {userId ? (
             <label className="bible-mark-read no-print">
               <input type="checkbox" checked={chapterMarkedRead} onChange={handleToggleChapterRead} disabled={!online} />
               Mark {passage.reference} as read{!online && " (needs a connection)"}
+            </label>
+          ) : (
+            // A guest: same control, never ticked; ticking it asks for the account that keeps their place.
+            <label className="bible-mark-read no-print">
+              <input
+                type="checkbox"
+                checked={false}
+                onChange={() => askForAccount(GUEST_PROMPTS.keepPlace)}
+              />
+              Mark {passage.reference} as read
             </label>
           )}
 
@@ -2717,7 +2733,38 @@ export default function BiblePanel({
                     </button>
                   </>
                 ) : (
-                  <span className="verse-popup-signin-note">Log in to highlight or add notes</span>
+                  <>
+                    {/* A guest sees the same actions an account has; each one asks, at that moment, for
+                        the free account that would keep it (lib/accountPrompt.ts). Nothing is saved. */}
+                    <button
+                      type="button"
+                      className="verse-popup-color verse-popup-color-yellow"
+                      aria-label="Highlight yellow"
+                      title="Highlight yellow"
+                      onMouseDown={(e) => e.preventDefault()}
+                      onClick={() => askForAccount(GUEST_PROMPTS.highlight)}
+                    />
+                    <button
+                      type="button"
+                      className="verse-popup-note-btn"
+                      aria-label="Note"
+                      onMouseDown={(e) => e.preventDefault()}
+                      onClick={() => askForAccount(GUEST_PROMPTS.note)}
+                    >
+                      <Icon name="notes" inline />
+                      <span className="verse-popup-btn-label"> Note</span>
+                    </button>
+                    <button
+                      type="button"
+                      className="verse-popup-tag-btn"
+                      aria-label="Tag"
+                      onMouseDown={(e) => e.preventDefault()}
+                      onClick={() => askForAccount(GUEST_PROMPTS.tag)}
+                    >
+                      <Icon name="tag" inline />
+                      <span className="verse-popup-btn-label"> Tag</span>
+                    </button>
+                  </>
                 )}
                 <button
                   type="button"

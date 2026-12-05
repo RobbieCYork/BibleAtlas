@@ -26,6 +26,8 @@ import ChurchFriendFinding from "./ChurchFriendFinding";
 import { contactKindOf, inviteLinkFor, lookupPersonByContact, type ContactKind } from "../lib/profilePrivacy";
 import { friendRequestErrorMessage, rememberSearchCard } from "../lib/friendships";
 import "./SocialConfirm.css";
+import { GuestPromptCard } from "./GuestPrompt";
+import { GUEST_PROMPTS } from "../lib/accountPrompt";
 
 interface ConversationSummary {
   friendId: string;
@@ -618,9 +620,7 @@ export default function FriendsPanel({
       />
 
       {!canUseFriends && (
-        <p className="bible-status no-print">
-          {session?.user.is_anonymous ? "Log in with an account (not just as a guest) to add friends and message them." : "Log in to add friends and message them."}
-        </p>
+        <GuestPromptCard message={GUEST_PROMPTS.friends} />
       )}
 
       {canUseFriends && view === "messages" && (

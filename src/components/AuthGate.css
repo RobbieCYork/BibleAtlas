@@ -1069,3 +1069,48 @@
   opacity: 0.35;
 }
 :root[data-theme="light"] .auth-gate-or { color: #6e5f48; }
+
+/* The welcome screen drawn over the app for a guest: a way back to what they were reading. */
+.auth-gate-topbar-back {
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  padding: 0 14px;
+  border: 1px solid rgba(247, 241, 227, 0.55);
+  border-radius: 999px;
+  background: rgba(18, 13, 8, 0.45);
+  color: #f7f1e3;
+  font-family: var(--sans);
+  font-size: calc(14px * var(--tsz, 1));
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.auth-gate-topbar-back:hover {
+  background: rgba(18, 13, 8, 0.7);
+}
+
+.auth-gate-topbar-back:focus-visible {
+  outline: 3px solid #e5b355;
+  outline-offset: 2px;
+}
+
+/* Over the app, the top bar (with "Keep reading") stays on screen while the page scrolls, so the way
+ * back is never scrolled out of reach; the card scrolls in below it, not under it. */
+@media (max-width: 899px) {
+.auth-gate-topbar.auth-gate-topbar-over-app {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  margin-bottom: 0;
+  padding: calc(var(--safe-top, 0px) + 8px) 0 8px;
+  background: linear-gradient(to bottom, rgba(20, 17, 14, 0.92), rgba(20, 17, 14, 0.78));
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+
+.auth-gate-topbar-over-app ~ .auth-gate-hero .auth-gate-card {
+  scroll-margin-top: 72px;
+}
+}

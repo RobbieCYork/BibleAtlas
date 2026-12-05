@@ -49,7 +49,9 @@ import DisplayNameGate from "./components/DisplayNameGate";
 import { adoptGoogleDisplayName, isGoogleUser } from "./lib/googleSignIn";
 import ResetPasswordGate from "./components/ResetPasswordGate";
 import AuthGate from "./components/AuthGate";
-import { supabase, setRememberMe, storedSession, isRememberMe } from "./lib/supabase";
+import GuestPromptSheet, { GuestPromptCard } from "./components/GuestPrompt";
+import { askForAccount, closeAccountScreen, openAccountScreen, useAccountPrompt, GUEST_PROMPTS } from "./lib/accountPrompt";
+import { supabase, storedSession, isRememberMe } from "./lib/supabase";
 import { useDownloadSummary } from "./lib/offline/bibles";
 import { clearSavedAnnotations, syncAnnotations } from "./lib/offline/annotations";
 import { clearReaderData } from "./lib/offline/signOut";
@@ -402,8 +404,17 @@ function App() {
     // before it answers, so the saved session is used straight away when the device is offline, and
     // after a few seconds when the connection is merely not answering.
     let answered = false;
+    // A session left over from the retired "Continue as Guest" button (anonymous sign-in) is not an
+    // account: the app treats it exactly like no session, and drops it from this device (local scope
+    // only — nothing on the server is touched). Since 1734c5e those visitors could not reach anything
+    // behind it anyway; now they are guests like anyone else, with the Bible, map and timeline open.
+    const accountOnly = (s: Session | null): Session | null => {
+      if (!s?.user.is_anonymous) return s;
+      window.setTimeout(() => void supabase.auth.signOut({ scope: "local" }), 0);
+      return null;
+    };
     const applySession = (next: Session | null) => {
-      setSession(next);
+      setSession(accountOnly(next));
       setAuthResolved(true);
     };
     const saved = storedSession();
@@ -420,7 +431,7 @@ function App() {
       applySession(data.session ?? storedSession());
     });
     const { data: listener } = supabase.auth.onAuthStateChange((event, newSession) => {
-      setSession(newSession ?? (event === "SIGNED_OUT" ? null : storedSession()));
+      setSession(accountOnly(newSession ?? (event === "SIGNED_OUT" ? null : storedSession())));
       if (event === "SIGNED_OUT") void clearReaderData();
       // Flush across the auth boundary so the events either side of a sign-in land with the
       // right attribution, and the session row picks up its user_id on the next touch.
@@ -489,7 +500,12 @@ function App() {
     const inviterId = new URLSearchParams(window.location.search).get("invite");
     if (inviterId) {
       // Social connections off: the link is just a normal visit. Strip the param, remember nothing.
-      if (SOCIAL_CONNECTIONS_ENABLED) localStorage.setItem("pending-invite-from", inviterId);
+      if (SOCIAL_CONNECTIONS_ENABLED) {
+        localStorage.setItem("pending-invite-from", inviterId);
+        // An invite is an invitation to make an account: a guest who follows one gets the sign-up
+        // screen (with a way back to the app), not a silent visit.
+        if (!storedSession()) openAccountScreen("signup");
+      }
       const url = new URL(window.location.href);
       url.searchParams.delete("invite");
       window.history.replaceState({}, "", url.pathname + url.search);
@@ -507,7 +523,10 @@ function App() {
   useEffect(() => {
     const groupId = new URLSearchParams(window.location.search).get("joinGroup");
     if (groupId) {
-      if (SOCIAL_CONNECTIONS_ENABLED) localStorage.setItem("pending-join-group", groupId);
+      if (SOCIAL_CONNECTIONS_ENABLED) {
+        localStorage.setItem("pending-join-group", groupId);
+        if (!storedSession()) openAccountScreen("signup");
+      }
       const url = new URL(window.location.href);
       url.searchParams.delete("joinGroup");
       window.history.replaceState({}, "", url.pathname + url.search);
@@ -531,7 +550,10 @@ function App() {
   useEffect(() => {
     const churchId = new URLSearchParams(window.location.search).get("joinChurch");
     if (churchId) {
-      if (SOCIAL_CONNECTIONS_ENABLED) localStorage.setItem("pending-join-church", churchId);
+      if (SOCIAL_CONNECTIONS_ENABLED) {
+        localStorage.setItem("pending-join-church", churchId);
+        if (!storedSession()) openAccountScreen("signup");
+      }
       const url = new URL(window.location.href);
       url.searchParams.delete("joinChurch");
       window.history.replaceState({}, "", url.pathname + url.search);
@@ -720,6 +742,10 @@ function App() {
   const openAbout = () => setOverlayPage("about");
   const closeOverlayPage = () => setOverlayPage(null);
   const openMyProfile = () => {
+    if (!session) {
+      askForAccount(GUEST_PROMPTS.profile);
+      return;
+    }
     track("panel.open", { panel: "profile" });
     closeOverlayPage();
     setViewedPersonId(null);
@@ -1021,10 +1047,10 @@ function App() {
     else openArticlesForArticle();
   };
 
-  // THE LIBRARY IS BEHIND SIGN-IN. Library and article URLs (/library, /person/paul-of-tarsus, ...) are
-  // rewritten to this app in vercel.json, so a signed-out visitor lands on the sign-in screen with the
-  // URL intact. The destination is remembered in localStorage (an email-confirmation redirect drops the
-  // path, like ?invite=) and applied once a real session exists, then the URL is reset to "/".
+  // Library and article URLs (/library, /person/paul-of-tarsus, ...) are rewritten to this app in
+  // vercel.json. The destination is remembered in localStorage and applied once auth has settled, then
+  // the URL is reset to "/". Since guest access (2026-12-04) that is for everyone: a guest sees the
+  // article's free top and the prompt to read the rest; an account sees what its access allows.
   useEffect(() => {
     const dest = parseLibraryPath(window.location.pathname);
     if (dest) {
@@ -1033,7 +1059,7 @@ function App() {
     }
   }, []);
   useEffect(() => {
-    if (!session || session.user.is_anonymous) return;
+    if (!authResolved) return;
     let raw: string | null = null;
     try { raw = localStorage.getItem(PENDING_LIBRARY_KEY); } catch { /* storage blocked */ }
     if (!raw) return;
@@ -1049,7 +1075,7 @@ function App() {
     else if (dest.kind === "topic") { if (topics.some((t) => t.id === dest.id)) handleSelectTopic(dest.id); }
     else if (dest.kind === "event") { if (timelineEvents.some((e) => e.id === dest.id)) handleSelectTimelineEvent(dest.id); }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [session]);
+  }, [authResolved, session]);
 
   // Shows a location on the map without opening the Details panel — used for the Bible text's
   // location links and the map search bar, where the reader wants to see *where* a place is first;
@@ -1541,14 +1567,15 @@ function App() {
     setOverlayPage(origin.overlay);
   };
 
-  // The whole app requires a real account (owner's decision — see AuthGate.tsx). Gate on:
-  //   - auth not resolved yet, or a `?code=` recovery link still being exchanged: render nothing
-  //     rather than flashing the gate on top of what turns out to be a mid-recovery visitor.
-  //   - no session, or a session that's merely anonymous (the retired "Continue as Guest" path,
-  //     still live in the database for existing sessions we were told not to delete): show the gate.
-  // A password-recovery session is never anonymous, so it never trips this — ResetPasswordGate
-  // below handles it on its own.
-  const showAuthGate = authResolved && !exchangingRecoveryCode && (!session || session.user.is_anonymous);
+  // Guest access (Robbie, 2026-12-04, reversing 1734c5e): no account is needed to read the Bible or use
+  // the map, the timeline, the seasonal walks or the top of an article. The welcome / sign-up screen is
+  // drawn over the app only when a guest asks for it (Sign in / Create account, or a guest prompt —
+  // lib/accountPrompt.ts), and goes away by itself the moment a real session exists.
+  const accountPrompt = useAccountPrompt();
+  useEffect(() => {
+    if (session) closeAccountScreen();
+  }, [session]);
+  const showAuthGate = authResolved && !exchangingRecoveryCode && !session && accountPrompt.screen !== null;
   const searchMode: "all" | "notes" | "timeline" | "people" | null = showGame || overlayPage
     ? null
     : myProfileMode
@@ -1832,18 +1859,18 @@ function App() {
     clearRememberedSelection();
   }, [reportSurface.route]);
 
-  // Below this point is the entire rest of the app — header, every panel, both takeovers, the tab
-  // bar. Sign-up/sign-in is required site-wide (owner's decision), so a visitor with no real account
-  // sees AuthGate and literally nothing else: no panel, toast or takeover from the rest of this
-  // component mounts underneath it. While auth genuinely hasn't resolved yet (first paint, or a
-  // `?code=` recovery link mid-exchange — see exchangingRecoveryCode above) this renders nothing at
-  // all rather than flashing the gate first.
-  if (showAuthGate) return <AuthGate />;
+  // While auth genuinely hasn't resolved yet (first paint, or a `?code=` recovery link mid-exchange —
+  // see exchangingRecoveryCode above) this renders nothing at all rather than flashing a guest's app
+  // (and its Sign in control) at someone who turns out to be signed in or mid-recovery.
   if (!authResolved || exchangingRecoveryCode) return null;
 
   return (
     <TimelineLinkContext.Provider value={timelineLinkHandlers}>
     <div className="app-shell">
+      {showAuthGate && (
+        <AuthGate key={accountPrompt.screen} initialMode={accountPrompt.screen ?? undefined} onClose={closeAccountScreen} />
+      )}
+      <GuestPromptSheet />
       {SOCIAL_CONNECTIONS_ENABLED && <NotificationToasts session={session} onOpenFriends={openFriendsFromProfile} />}
       {/* Admin "View as" reminder (Admin Console → Paywall). Renders nothing for anyone else. */}
       <ViewAsPill />
@@ -1962,6 +1989,13 @@ function App() {
             header. */}
         {!isMobile && session && !session.user.is_anonymous && (
           <HeaderReportButton userId={session.user.id} surface={reportSurface} />
+        )}
+        {/* Phone, no account: the one Sign in control in the bar (the avatar menu is desktop-only there;
+            the Menu tab carries Sign in / Create account too). Desktop draws its own in AuthButton. */}
+        {isMobile && !session && (
+          <button type="button" className="guest-signin-button" data-menu="guest-signin" onClick={() => openAccountScreen("login")}>
+            Sign in
+          </button>
         )}
         <AuthButton
           session={session}
@@ -2303,31 +2337,21 @@ function App() {
             ) : (
               <div className="game-signin-prompt">
                 <BackButton onClick={closeGame} ariaLabel="Close Games" />
-                <p>Sign in (or continue as a guest) to play multiplayer trivia.</p>
-                <button
-                  type="button"
-                  className="games-primary-button"
-                  onClick={() => {
-                    setRememberMe(true);
-                    supabase.auth.signInAnonymously();
-                  }}
-                >
-                  Continue as Guest
-                </button>
+                <GuestPromptCard message={GUEST_PROMPTS.games} />
               </div>
             )}
           </div>
         )}
         {/* Settings and About — last, so they draw over whichever takeover is up (all share one
             z-index). */}
-        {showSettings && session && !session.user.is_anonymous && (
+        {showSettings && (
           <div className="myprofile-mode">
-            <SettingsView userId={session.user.id} onClose={closeOverlayPage} onOpenTour={openTour} reportSurface={reportSurface} />
+            <SettingsView userId={session?.user.id ?? null} onClose={closeOverlayPage} onOpenTour={openTour} reportSurface={reportSurface} />
           </div>
         )}
-        {showAbout && session && !session.user.is_anonymous && (
+        {showAbout && (
           <div className="myprofile-mode">
-            <AboutView userId={session.user.id} onClose={closeOverlayPage} reportSurface={reportSurface} />
+            <AboutView userId={session?.user.id ?? null} onClose={closeOverlayPage} reportSurface={reportSurface} />
           </div>
         )}
       </div>
@@ -2408,6 +2432,7 @@ function App() {
       {tourOpen && (
         <WelcomeTour
           isMobile={isMobile}
+          signedIn={!!session}
           walkTitle={activeWalk ? activeWalk.title : null}
           onClose={() => setTourOpen(false)}
         />

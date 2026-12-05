@@ -51,9 +51,12 @@ interface AccessState {
   userId: string | null;
   /** Bumped whenever cached bodies must be forgotten (view change, sign-out, a locked answer). */
   epoch: number;
+  /** False until supabase-js has said whether there is a session at all, so a signed-in reader never
+   * sees the guest card flash up before their article loads. */
+  resolved: boolean;
 }
 
-let access: AccessState = { viewAs: readViewAs(), staff: false, userId: null, epoch: 0 };
+let access: AccessState = { viewAs: readViewAs(), staff: false, userId: null, epoch: 0, resolved: false };
 const listeners = new Set<() => void>();
 function setAccess(patch: Partial<AccessState>) {
   access = { ...access, ...patch };
@@ -76,7 +79,9 @@ function startAccessWatch() {
   if (watching) return;
   watching = true;
   supabase.auth.onAuthStateChange((_event, session) => {
-    const uid = session?.user.id ?? null;
+    // An anonymous session (the retired "Continue as Guest") is a guest here too, as it is in App.
+    const uid = session && !session.user.is_anonymous ? session.user.id : null;
+    if (!access.resolved) setAccess({ resolved: true });
     // Signed out (however it happened: Log Out, an expired session, another tab): no paid text stays
     // on the device.
     if (!uid) clearDeviceCache();
@@ -186,6 +191,9 @@ export type ArticleBodyState =
   | { status: "loading" }
   | { status: "ready"; body: ArticleBody; offlineCopy: boolean }
   | { status: "locked"; preview: boolean }
+  /** No account. get_article_body is not executable by anon (sql/061), so nothing is asked of the
+   * server: a guest gets the article's header from the bundle and the prompt to make a free account. */
+  | { status: "guest" }
   | { status: "missing" }
   | { status: "error"; offline: boolean; retry: () => void };
 
@@ -211,7 +219,11 @@ export function useArticleBody(kind: ArticleKind, id: string | undefined, bundle
   const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
-    if (!id) return;
+    if (!id || !s.resolved) return;
+    if (!s.userId) {
+      setState({ key, value: { status: "guest" } });
+      return;
+    }
     const hit = memory.get(key);
     if (hit) {
       setState({ key, value: { status: "ready", body: hit.body, offlineCopy: false } });
@@ -273,7 +285,7 @@ export function useArticleBody(kind: ArticleKind, id: string | undefined, bundle
     };
     // `s.epoch` re-runs the fetch when the view or the account changes.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [key, attempt, s.epoch]);
+  }, [key, attempt, s.epoch, s.resolved]);
 
   if (!id) return { status: "loading" };
   return state.key === key ? state.value : { status: "loading" };

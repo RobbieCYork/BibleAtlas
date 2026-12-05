@@ -8,6 +8,8 @@
  * above the email form, and a click calls signInWithOAuth: the browser goes to /auth/v1/authorize with
  * provider=google and redirect_to = this origin.
  */
+import { openWelcomeScreen } from "../lib/app.mjs";
+
 export default async function (h) {
   const has = () => h.evaluate(() => ({
     btn: !!document.querySelector(".auth-gate-google"),
@@ -16,7 +18,8 @@ export default async function (h) {
     email: !!document.querySelector('input[name="email"]'),
     sideways: document.documentElement.scrollWidth > innerWidth + 1,
   }));
-  const settle = async () => { await h.reload(); await h.sleep(1500); };
+  // Guest access (2026-12-04): the card is on the welcome screen a guest opens from Sign in.
+  const settle = async () => { await h.reload(); await h.sleep(1500); await openWelcomeScreen(h, "login"); };
 
   h.section("flag: no row");
   h.backend.setTable("feature_release", []);
@@ -69,7 +72,7 @@ export default async function (h) {
   h.assert(/^http:\/\/127\.0\.0\.1:\d+$/.test(q.get("redirect_to") ?? ""), `redirect_to is the bare origin (${q.get("redirect_to")})`);
 
   h.section("signup tab text unchanged");
-  await h.goto("/"); await h.sleep(1500);
+  await h.goto("/"); await h.sleep(1500); await openWelcomeScreen(h, "login");
   await h.evaluate(() => [...document.querySelectorAll('[role="tab"]')].find((b) => /Sign up/i.test(b.textContent))?.click());
   await h.sleep(300);
   s = await has();

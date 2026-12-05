@@ -17,6 +17,8 @@ import { useChurchesAvailable } from "../lib/churchApi";
 import SocialHeader from "./SocialHeader";
 import ModerationMenu from "./ModerationMenu";
 import Icon from "./Icon";
+import { GuestPromptCard } from "./GuestPrompt";
+import { GUEST_PROMPTS } from "../lib/accountPrompt";
 
 /** add_group_member() and create_group() refuse anyone who is not the caller's accepted friend, or
  * who is blocked either way (sql/056), with an exception whose message starts "not_friend:". A group
@@ -830,9 +832,7 @@ export default function GroupsPanel({
       />
 
       {!canUse && (
-        <p className="bible-status no-print">
-          {session?.user.is_anonymous ? "Log in with an account (not just as a guest) to use groups." : "Log in to use groups."}
-        </p>
+        <GuestPromptCard message={GUEST_PROMPTS.groups} />
       )}
 
       {canUse && (

@@ -71,6 +71,8 @@ export interface TourStep {
   anyFeature?: FeatureKey[];
   /** Shows only while a seasonal walk is in season. */
   seasonal?: boolean;
+  /** Shows only to a visitor with no account (guest access, 2026-12-04). */
+  guestOnly?: boolean;
   phone?: TourWhere;
   desktop?: TourWhere;
   /** What to ring, first one on screen wins. Nothing on screen means no ring. */
@@ -88,6 +90,21 @@ export const TOUR_STEPS = [
     icon: "bible",
     title: "Welcome to Capstone Bible",
     body: "Here is a quick look at what you can do and where to find it. Skip it whenever you like.",
+  },
+  {
+    id: "account",
+    icon: "people",
+    title: "Read freely. Save with a free account.",
+    body: "The Bible, the map, the timeline, the seasonal walks and the start of every article are open to everyone, no account needed. A free account keeps your notes, highlights and place on every device, and adds reading plans, prayer lists, sermon notes, games and friends.",
+    guestOnly: true,
+    phone: { path: [MENU_CHIP, { icon: "people", label: "Create a free account" }], hint: "at the bottom right, or Sign in at the top" },
+    desktop: { path: [{ icon: "people", label: "Sign in" }], hint: "at the top right" },
+    anchors: { phone: ["menu"], desktop: ["account"] },
+    names: [
+      { file: "components/MobileNavMenu.tsx", text: "Create a free account" },
+      { file: "components/AuthButton.tsx", text: '<span className="auth-trigger-label">Sign in</span>' },
+      { file: "lib/accountPrompt.ts", text: "Create a free account to save this note." },
+    ],
   },
   {
     id: "bible",

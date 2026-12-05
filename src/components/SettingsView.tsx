@@ -5,9 +5,12 @@ import BackButton from "./BackButton";
 import MyReportsSheet from "./MyReportsSheet";
 import ReportIssueSheet from "./ReportIssueSheet";
 import type { ReportSurface } from "../lib/reportContext";
+import { GuestPromptCard } from "./GuestPrompt";
+import { GUEST_PROMPTS } from "../lib/accountPrompt";
 
 interface SettingsViewProps {
-  userId: string;
+  /** Null for a guest: device settings and the legal links only (AccountSettingsBody's guest form). */
+  userId: string | null;
   /** Returns to whatever was on screen when Settings was opened. */
   onClose: () => void;
   /** Opens the welcome tour over this page. */
@@ -32,14 +35,15 @@ export default function SettingsView({ userId, onClose, onOpenTour, reportSurfac
       </header>
       <div className="myprofile-body">
         <div className="myprofile-body-inner">
-          <AccountSettingsBody userId={userId} onOpenTour={onOpenTour} onOpenMyReports={() => setSheet("myReports")} />
+          <AccountSettingsBody userId={userId} onOpenTour={onOpenTour} onOpenMyReports={userId ? () => setSheet("myReports") : undefined} />
+          {!userId && <GuestPromptCard message={GUEST_PROMPTS.notes} />}
         </div>
       </div>
       {/* Portaled out: these are the same position:fixed sheets the account menu draws, but there they sit
           inside the app header (z-index 65), which is what keeps the header's own controls from being
           drawn over their ← Back. Here they would sit under that header, so they go to <body> with
           .report-portal lifting them above it. */}
-      {sheet &&
+      {sheet && userId &&
         createPortal(
           <div className="report-portal">
             {sheet === "myReports" && (

@@ -1,0 +1,199 @@
+/* Guest prompts (GuestPrompt.tsx). Theme tokens only, so they follow light, dark, every skin and the
+ * reader's text size. */
+
+.guest-prompt-card,
+.guest-prompt-dialog {
+  --tsz: var(--text-scale, 1);
+  font-family: var(--sans);
+  line-height: 1.45;
+  color: var(--text);
+}
+
+.guest-prompt-card {
+  box-sizing: border-box;
+  margin: 18px auto;
+  max-width: 420px;
+  padding: 20px 18px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--panel-bg);
+  text-align: center;
+}
+
+.guest-prompt-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  margin-bottom: 8px;
+  border-radius: 50%;
+  background: var(--accent-bg);
+  color: var(--accent);
+}
+
+.guest-prompt-message {
+  margin: 0 0 6px;
+  font-family: var(--display);
+  font-size: calc(22px * var(--tsz));
+  font-weight: 600;
+  line-height: 1.2;
+  color: var(--text-h);
+}
+
+.guest-prompt-why {
+  margin: 0 0 14px;
+  font-family: var(--serif);
+  font-size: calc(16px * var(--tsz));
+  color: var(--text);
+}
+
+.guest-prompt-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.guest-prompt-card button,
+.guest-prompt-dialog button {
+  box-sizing: border-box;
+  min-height: 44px;
+  font-family: var(--sans);
+  font-size: calc(15px * var(--tsz));
+  line-height: 1.3;
+  border-radius: 10px;
+  cursor: pointer;
+}
+
+.guest-prompt-primary {
+  border: 1px solid var(--accent);
+  background: var(--accent);
+  color: var(--accent-contrast);
+  font-weight: 700;
+}
+
+.guest-prompt-primary:hover {
+  background: var(--accent-hover);
+  border-color: var(--accent-hover);
+}
+
+.guest-prompt-secondary {
+  border: 1px solid var(--border-strong);
+  background: var(--panel-bg);
+  color: var(--text-h);
+  font-weight: 600;
+}
+
+.guest-prompt-secondary:hover {
+  background: var(--accent-bg);
+}
+
+.guest-prompt-later {
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.guest-prompt-dialog {
+  box-sizing: border-box;
+  width: min(420px, calc(100% - 32px));
+  max-height: calc(100dvh - 32px);
+  margin: auto;
+  padding: 0;
+  border: 1px solid var(--border-strong);
+  border-radius: 16px;
+  overflow: auto;
+  background: var(--panel-bg);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+}
+
+.guest-prompt-dialog::backdrop {
+  background: rgba(8, 6, 4, 0.5);
+}
+
+.guest-prompt-dialog-card {
+  position: relative;
+  padding: 26px 20px 18px;
+  text-align: center;
+}
+
+.guest-prompt-dialog .guest-prompt-close {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  width: 44px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: calc(24px * var(--tsz));
+  line-height: 1;
+  border-radius: 50%;
+}
+
+.guest-prompt-dialog .guest-prompt-message {
+  padding: 0 28px;
+}
+
+.guest-prompt-card button:focus-visible,
+.guest-prompt-dialog button:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* The Sign in control a guest sees where an account's avatar would be. */
+.guest-signin-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 0 14px;
+  border: 1px solid var(--accent);
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--accent-contrast);
+  font-family: var(--sans);
+  font-size: calc(14px * var(--tsz, 1));
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.guest-signin-button:hover {
+  background: var(--accent-hover);
+  border-color: var(--accent-hover);
+}
+
+.guest-signin-button:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* The phone Menu's Sign in / Create account block (MobileNavMenu), and the desktop guest menu's
+ * buttons (AuthButton). */
+.mobile-nav-menu-guest {
+  padding: 12px 14px 10px;
+}
+
+.mobile-nav-menu-guest .auth-benefits {
+  margin: 0 0 10px;
+}
+
+.mobile-nav-menu-guest .guest-prompt-actions,
+.auth-guest-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.mobile-nav-menu-guest button,
+.auth-guest-actions button {
+  box-sizing: border-box;
+  min-height: 44px;
+  font-family: var(--sans);
+  font-size: calc(15px * var(--tsz, 1));
+  border-radius: 10px;
+  cursor: pointer;
+}

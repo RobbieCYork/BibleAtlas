@@ -2,6 +2,8 @@ import { useState, type ReactNode } from "react";
 import Icon from "./Icon";
 import type { ArticleBodyState } from "../lib/articleBodies";
 import "./ArticleBodyGate.css";
+import { GuestPromptCard } from "./GuestPrompt";
+import { GUEST_PROMPTS } from "../lib/accountPrompt";
 
 /**
  * Everything an article shows where its body would be when the body is not (yet) readable: loading,
@@ -25,6 +27,23 @@ export default function ArticleBodyGate({ state, children }: { state: ArticleBod
         <Lines n={4} />
         <Lines n={3} />
       </div>
+    );
+  }
+  if (state.status === "guest") {
+    // No account: the header above is the free top of the article (the same part the public pages
+    // showed); the rest is one free account away. Shapes only, no article text, as for the paywall.
+    return (
+      <section className="article-locked article-guest">
+        <div className="article-locked-shapes" aria-hidden="true">
+          {SHAPE_SECTIONS.map((t) => (
+            <div key={t} className="article-locked-shape">
+              <span className="article-locked-shape-title">{t}</span>
+              <Lines n={2} />
+            </div>
+          ))}
+        </div>
+        <GuestPromptCard message={GUEST_PROMPTS.article} className="article-guest-card" />
+      </section>
     );
   }
   if (state.status === "locked")

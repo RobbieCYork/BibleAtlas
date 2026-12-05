@@ -1,7 +1,8 @@
 import { Suspense, lazy, useEffect, useRef, useState } from "react";
 import type { Session } from "@supabase/supabase-js";
-import { supabase, setRememberMe } from "../lib/supabase";
-import { availableDisplayName } from "../lib/signupName";
+import { supabase } from "../lib/supabase";
+import { askForAccount, openAccountScreen, GUEST_PROMPTS } from "../lib/accountPrompt";
+import "./GuestPrompt.css";
 import { signOutOnThisDevice } from "../lib/offline/signOut";
 import AccountSettingsBody, { TextSizeControl, NavBarControl } from "./AccountSettings";
 // Admin-only: its own chunk, so the console's internal operations text is not in the public bundle.
@@ -69,7 +70,6 @@ interface AuthButtonProps {
   phoneHidden?: boolean;
 }
 
-type Mode = "login" | "signup" | "reset";
 
 type MenuView = "menu" | "settings" | "admin" | "report" | "myReports" | "reports" | "safety";
 
@@ -77,24 +77,6 @@ type MenuView = "menu" | "settings" | "admin" | "report" | "myReports" | "report
  * it is still a valid report — it just says less. Never left blank: `route`/`page_title` are what a
  * triager reads first. */
 const UNKNOWN_SURFACE: ReportSurface = { route: "app", title: "Capstone Bible", target: null };
-
-/** Shortest password Supabase will accept for a *new* account, checked here so signup can say so
- * instead of making the round trip.
- *
- * WHY THIS IS A CHECK IN handleSubmit AND NOT `minLength` ON THE INPUT. This is the same finding
- * AuthGate.tsx already carries, on the surviving second copy of the same form. There is ONE
- * password field here and all three modes share it, so a `minLength` attribute applied to Log In
- * as well — and a login form has no business enforcing a password policy. The credential either
- * matches what is stored or it does not; a client-side minimum only locks out accounts whose
- * password predates the rule, which is exactly what happened to a real account on this site (a
- * five-character password that had been working stopped being accepted).
- *
- * Worse, `minLength` fails SILENTLY as far as this component is concerned: the browser blocks the
- * submit, handleSubmit never runs, no error state is ever set, and all the reader gets is a native
- * bubble that fades in a few seconds. That is why it went unnoticed here long after the identical
- * bug was fixed in AuthGate. Enforcing it below means the rule applies to signup only, and that
- * failing it produces a message that stays on screen. */
-const MIN_NEW_PASSWORD_LENGTH = 6;
 
 export default function AuthButton({
   session,
@@ -191,20 +173,11 @@ export default function AuthButton({
       onOpenMyProfile();
       return;
     }
-    setOpen(true);
-    setMenuView("settings");
+    // A guest has no profile: the gentle prompt, not a menu (and on a phone this menu is hidden anyway).
+    askForAccount(GUEST_PROMPTS.profile);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [openProfileNonce]);
-  const [mode, setMode] = useState<Mode>("login");
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-  const [showPassword, setShowPassword] = useState(false);
-  const [displayName, setDisplayName] = useState("");
   const [savedDisplayName, setSavedDisplayName] = useState<string | null>(null);
-  const [rememberMe, setRememberMeChecked] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const [info, setInfo] = useState<string | null>(null);
-  const [loading, setLoading] = useState(false);
   const containerRef = useRef<HTMLDivElement | null>(null);
 
   // Fetched once per real session so the avatar/label can show it instead of the raw email. Also
@@ -242,55 +215,6 @@ export default function AuthButton({
     document.addEventListener("mousedown", handleClick);
     return () => document.removeEventListener("mousedown", handleClick);
   }, [open]);
-
-  const resetForm = () => {
-    setError(null);
-    setInfo(null);
-  };
-
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setError(null);
-    setInfo(null);
-    setLoading(true);
-    try {
-      if (mode === "reset") {
-        const { error: err } = await supabase.auth.resetPasswordForEmail(email, {
-          redirectTo: window.location.origin,
-        });
-        if (err) throw err;
-        setInfo("Check your email for a link to reset your password.");
-      } else if (mode === "login") {
-        setRememberMe(rememberMe);
-        const { error: err } = await supabase.auth.signInWithPassword({ email, password });
-        if (err) throw err;
-        setOpen(false);
-        setEmail("");
-        setPassword("");
-      } else {
-        // Checked before signUp so a password Supabase would reject anyway never costs a round trip.
-        // Same order, and the same reasoning, as AuthGate's copy.
-        if (password.length < MIN_NEW_PASSWORD_LENGTH) {
-          setError(`That password is too short — use at least ${MIN_NEW_PASSWORD_LENGTH} characters.`);
-          return;
-        }
-        // A taken name gets a short number added rather than refusing the sign-up (lib/signupName.ts).
-        const trimmedName = await availableDisplayName(displayName);
-        setRememberMe(true);
-        const { error: err } = await supabase.auth.signUp({
-          email,
-          password,
-          options: { emailRedirectTo: window.location.origin, data: { display_name: trimmedName } },
-        });
-        if (err) throw err;
-        setInfo("Account created! Check your email to confirm, then log in.");
-      }
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Something went wrong.");
-    } finally {
-      setLoading(false);
-    }
-  };
 
   // Back out of a sheet. On a phone there is no avatar dropdown to return to (its rows are in the bottom
   // bar's Menu), so the sheet simply closes; elsewhere Back lands on this menu as it always did.
@@ -507,125 +431,71 @@ export default function AuthButton({
     );
   }
 
+  // No account (a guest — the Bible, map and timeline are open to them since 2026-12-04). The trigger is
+  // the desktop "Sign in / Create account" control: a short menu with the two device settings a guest
+  // can use and the two ways in, both of which open the full welcome screen (AuthGate) over the app.
+  // The old inline log-in form that lived here is gone: AuthGate is the one sign-in and sign-up form,
+  // with the 6-digit confirmation code, Google, and the returning-device tab this form never had.
   return (
     <div className={`auth-button${phoneHidden ? " auth-button-phone-hidden" : ""}`} ref={containerRef}>
-      <button type="button" className="auth-trigger auth-trigger-loggedout" onClick={() => setOpen((o) => !o)} aria-label="Settings, log in, or sign up">
+      <button
+        type="button"
+        className="auth-trigger auth-trigger-loggedout"
+        data-menu="guest-signin"
+        data-tour={TOUR_ANCHORS.account}
+        onClick={() => setOpen((o) => !o)}
+        aria-label="Sign in or create a free account"
+        aria-expanded={open}
+      >
         <span className="auth-avatar" aria-hidden="true">
           <Icon name="people" />
         </span>
-        <span className="auth-trigger-label">Log In</span>
+        <span className="auth-trigger-label">Sign in</span>
       </button>
       {open && (
         <div className="auth-dropdown">
-          <TextSizeControl />
-          <NavBarControl />
-          <div className="auth-settings-divider" />
           <p className="auth-benefits">
-            Create a free account to sync your notes, highlights, and tags — and pick up right where you left off on any
-            device.
+            Create a free account to save notes, highlights and your place, follow a reading plan, and connect
+            with friends &mdash; on every device.
           </p>
-          {mode !== "reset" && (
-            <div className="auth-mode-toggle">
-              <button
-                type="button"
-                className={mode === "login" ? "active" : ""}
-                onClick={() => {
-                  setMode("login");
-                  resetForm();
-                }}
-              >
-                Log In
-              </button>
-              <button
-                type="button"
-                className={mode === "signup" ? "active" : ""}
-                onClick={() => {
-                  setMode("signup");
-                  resetForm();
-                }}
-              >
-                Sign Up
-              </button>
-            </div>
-          )}
-          {mode === "reset" && (
+          <div className="guest-prompt-actions auth-guest-actions">
             <button
               type="button"
-              className="auth-back-link"
+              className="guest-prompt-primary"
               onClick={() => {
-                setMode("login");
-                resetForm();
+                setOpen(false);
+                openAccountScreen("signup");
               }}
             >
-              ← Back to Log In
+              Create a free account
+            </button>
+            <button
+              type="button"
+              className="guest-prompt-secondary"
+              onClick={() => {
+                setOpen(false);
+                openAccountScreen("login");
+              }}
+            >
+              Sign in
+            </button>
+          </div>
+          <div className="auth-settings-divider" />
+          <TextSizeControl />
+          <NavBarControl />
+          {onOpenSettings && (
+            <button
+              type="button"
+              data-menu="settings"
+              className="auth-menu-item"
+              onClick={() => {
+                setOpen(false);
+                onOpenSettings();
+              }}
+            >
+              <Icon name="settings" inline /> Settings
             </button>
           )}
-          <form className="auth-form" onSubmit={handleSubmit}>
-            {mode === "signup" && (
-              <input
-                type="text"
-                placeholder="Display Name (what friends see)"
-                value={displayName}
-                onChange={(e) => setDisplayName(e.target.value)}
-                required
-                autoComplete="name"
-              />
-            )}
-            <input
-              type="email"
-              placeholder="Email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              required
-              autoComplete="email"
-            />
-            {mode !== "reset" && (
-              <div className="auth-password-field">
-                <input
-                  type={showPassword ? "text" : "password"}
-                  placeholder="Password"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  required
-                  /* No minLength — see MIN_NEW_PASSWORD_LENGTH at the top of this file. One field
-                     serves Log In and Sign Up, and a length rule on Log In locks out legacy
-                     passwords with no error anyone can see. */
-                  autoComplete={mode === "login" ? "current-password" : "new-password"}
-                />
-                <button
-                  type="button"
-                  className="auth-password-toggle"
-                  onClick={() => setShowPassword((v) => !v)}
-                  aria-label={showPassword ? "Hide password" : "Show password"}
-                >
-                  <Icon name={showPassword ? "eyeOff" : "eye"} />
-                </button>
-              </div>
-            )}
-            {mode === "login" && (
-              <div className="auth-form-extras">
-                <label className="auth-remember-me">
-                  <input type="checkbox" checked={rememberMe} onChange={(e) => setRememberMeChecked(e.target.checked)} />
-                  Remember me
-                </label>
-                <button
-                  type="button"
-                  className="auth-forgot-link"
-                  onClick={() => {
-                    setMode("reset");
-                    resetForm();
-                  }}
-                >
-                  Forgot password?
-                </button>
-              </div>
-            )}
-            <button type="submit" disabled={loading}>
-              {loading ? "…" : mode === "login" ? "Log In" : mode === "signup" ? "Sign Up" : "Send Reset Link"}
-            </button>
-          </form>
-          {error && <p className="auth-status auth-error">{error}</p>}
-          {info && <p className="auth-status">{info}</p>}
         </div>
       )}
     </div>

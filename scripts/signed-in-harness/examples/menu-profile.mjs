@@ -73,10 +73,12 @@ export default async function (h) {
 
   if (h.persona === "signedout") {
     await h.reload(); await h.sleep(1500);
-    h.assert((await h.count(".auth-gate, .auth-card, form")) > 0, "signedout: lands on the sign-in gate");
+    // Guest access (2026-12-04): a guest lands in the app, with a Sign in control and no account menu.
+    h.assert((await h.exists(".app-shell")) && !(await h.exists(".auth-gate")), "signedout: lands in the app, no wall");
+    h.assert(await h.exists('[data-menu="guest-signin"]'), "signedout: a Sign in control");
     const t = await h.evaluate(() => document.body.innerText);
     h.assert(!/Admin Console|admin_users/i.test(t), "signedout: no Admin text");
-    h.assert(!/Friends|Groups|Messages/.test(t) || !OFF, `signedout: no Friends/Groups/Messages on the gate when off`);
+    h.assert(!/Friends|Groups|Messages/.test(t) || !OFF, `signedout: no Friends/Groups/Messages when off`);
     console.log("  screenshot:", await shot("default", "gate"));
     return;
   }

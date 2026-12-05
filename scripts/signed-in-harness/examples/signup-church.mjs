@@ -5,9 +5,12 @@
  *   node scripts/signed-in-harness/run.mjs --persona signedout --viewport 375x812 --script scripts/signed-in-harness/examples/signup-church.mjs
  *   ...also --viewport 1280x800. Run again with --persona member for the profile-copy half.
  */
+import { openWelcomeScreen } from "../lib/app.mjs";
+
 export default async function (h) {
   const ok = (c, m) => console.log(`${c ? "PASS" : "FAIL"}  ${m}`);
   if (h.persona === "signedout") {
+    await openWelcomeScreen(h, "signup");
     await h.evaluate(() => {
       window.__signups = [];
       const f = window.fetch;
@@ -39,7 +42,7 @@ export default async function (h) {
     const a = await submit("  Grace Community Church  ");
     console.log(JSON.stringify(a?.data));
     ok(a?.data?.church === "Grace Community Church", "signUp metadata carries trimmed church");
-    await h.reload(); await h.sleep(1200);
+    await h.reload(); await h.sleep(1200); await openWelcomeScreen(h, "signup");
     await h.evaluate(() => { window.__signups = []; const f = window.fetch; window.fetch = (u, o) => { if (String(u).includes("/auth/v1/signup")) window.__signups.push(JSON.parse(o?.body ?? "{}")); return f(u, o); }; });
     await h.evaluate(() => [...document.querySelectorAll("button")].find((b) => /Sign up/i.test(b.textContent) && b.getAttribute("role") === "tab")?.click());
     await h.sleep(300);

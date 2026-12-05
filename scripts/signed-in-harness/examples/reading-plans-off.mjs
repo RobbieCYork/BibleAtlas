@@ -11,7 +11,10 @@ export default async (h) => {
   await h.sleep(1500);
   const body = await h.evaluate(() => document.body.innerText);
   h.assert(!PLAN.test(body), `page text mentions no plan (${(body.match(PLAN) ?? [""])[0]})`);
-  if (gate) { h.assert(await h.exists(".auth-gate-pitch, form, .auth-gate"), "sign-in gate shows"); }
+  if (gate) {
+    // Guest access (2026-12-04): a guest is in the app; still no plan anywhere.
+    h.assert((await h.exists(".app-shell")) && !(await h.exists(".bible-welcome-plans")), "guest: in the app, no plan cards");
+  }
   else {
     const go = await readGoToMenu(h);
     h.assert(go.length > 0 && !go.some((r) => PLAN.test(r.label)), `main menu: ${go.map((r) => r.label).join(", ")}`);
