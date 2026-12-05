@@ -3,7 +3,7 @@ import Icon from "./Icon";
 import type { ArticleBodyState } from "../lib/articleBodies";
 import "./ArticleBodyGate.css";
 import { GuestPromptCard } from "./GuestPrompt";
-import { GUEST_PROMPTS } from "../lib/accountPrompt";
+import { GUEST_PROMPTS, OPEN_ARTICLES_INDEX_EVENT } from "../lib/accountPrompt";
 
 /**
  * Everything an article shows where its body would be when the body is not (yet) readable: loading,
@@ -35,14 +35,14 @@ export default function ArticleBodyGate({ state, children }: { state: ArticleBod
     return (
       <section className="article-locked article-guest">
         <div className="article-locked-shapes" aria-hidden="true">
-          {SHAPE_SECTIONS.map((t) => (
+          {GUEST_SHAPE_SECTIONS.map((t) => (
             <div key={t} className="article-locked-shape">
               <span className="article-locked-shape-title">{t}</span>
               <Lines n={2} />
             </div>
           ))}
         </div>
-        <GuestPromptCard message={GUEST_PROMPTS.article} why={ARTICLE_GATE_WHY} className="article-guest-card" />
+        <GuestGateCard />
       </section>
     );
   }
@@ -87,7 +87,30 @@ function Lines({ n }: { n: number }) {
 }
 
 /** The article gate is deliberately two lines on a phone (message + this) so the faded sections show behind it. */
-const ARTICLE_GATE_WHY = "Free access to 1,000+ articles, plus notes and highlights.";
+function GuestGateCard() {
+  return (
+    <GuestPromptCard
+      message={GUEST_PROMPTS.article}
+      why={
+        <>
+          Free access to{" "}
+          <button
+            type="button"
+            className="article-guest-link"
+            onClick={() => window.dispatchEvent(new Event(OPEN_ARTICLES_INDEX_EVENT))}
+          >
+            1,000+ articles
+          </button>
+          , plus notes and highlights.
+        </>
+      }
+      className="article-guest-card"
+    />
+  );
+}
+
+/** Guests see more sections than a locked member (the card sits at the foot of the screen over them). */
+const GUEST_SHAPE_SECTIONS = ["Snapshot", "Bible References", "Dig Deeper", "Historical Background", "Archaeology", "Reflection", "Further Reading"];
 
 const SHAPE_SECTIONS = ["Snapshot", "Bible References", "Dig Deeper"];
 

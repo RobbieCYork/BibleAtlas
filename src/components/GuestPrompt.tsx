@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef } from "react";
+import { useLayoutEffect, useRef, type ReactNode } from "react";
 import Icon from "./Icon";
 import { closeAccountPrompt, openAccountScreen, useAccountPrompt } from "../lib/accountPrompt";
 import { track } from "../lib/analytics";
@@ -19,7 +19,7 @@ export function GuestPromptCard({
 }: {
   message: string;
   /** The line under the message. Defaults to the shared WHY sentence. */
-  why?: string;
+  why?: ReactNode;
   className?: string;
 }) {
   return (

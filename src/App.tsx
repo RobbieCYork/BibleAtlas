@@ -50,7 +50,7 @@ import { adoptGoogleDisplayName, isGoogleUser } from "./lib/googleSignIn";
 import ResetPasswordGate from "./components/ResetPasswordGate";
 import AuthGate from "./components/AuthGate";
 import GuestPromptSheet, { GuestPromptCard } from "./components/GuestPrompt";
-import { askForAccount, closeAccountScreen, openAccountScreen, useAccountPrompt, GUEST_PROMPTS } from "./lib/accountPrompt";
+import { OPEN_ARTICLES_INDEX_EVENT, askForAccount, closeAccountScreen, openAccountScreen, useAccountPrompt, GUEST_PROMPTS } from "./lib/accountPrompt";
 import { supabase, storedSession, isRememberMe } from "./lib/supabase";
 import { useDownloadSummary } from "./lib/offline/bibles";
 import { clearSavedAnnotations, syncAnnotations } from "./lib/offline/annotations";
@@ -1700,6 +1700,24 @@ function App() {
     }
     setMobileActivePanel(key);
   };
+
+  // The guest article gate's "1,000+ articles" link (ArticleBodyGate): back out of the open article to
+  // the Articles browse list, the same way the Articles tab does.
+  useEffect(() => {
+    const onOpenIndex = () => {
+      setSelectedId(null);
+      setSelectedPoiId(null);
+      setSelectedPersonId(null);
+      setSelectedTopicId(null);
+      setSelectedTimelineEventId(null);
+      setDetailsHistory([]);
+      setArticlesHomeNonce((n) => n + 1);
+      if (isMobile) setMobileActivePanel("articles");
+      else openPanel("articles");
+    };
+    window.addEventListener(OPEN_ARTICLES_INDEX_EVENT, onOpenIndex);
+    return () => window.removeEventListener(OPEN_ARTICLES_INDEX_EVENT, onOpenIndex);
+  });
 
   const goToMobileDestination = (key: MobileTabKey) => {
     if (key === "timeline" || key === "games") {

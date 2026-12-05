@@ -178,10 +178,17 @@
 }
 
 /* A guest (no account): the same faded shapes, with the free-account card over them. */
+.article-guest .article-locked-shapes {
+  -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 78%, rgba(0, 0, 0, 0.2) 100%);
+  mask-image: linear-gradient(to bottom, #000 0%, #000 78%, rgba(0, 0, 0, 0.2) 100%);
+}
+
 .article-guest .guest-prompt-card.article-guest-card {
-  position: relative;
-  margin: -12px auto 8px;
+  margin: 0 auto;
   padding: 12px 14px;
+  /* Pinned near the foot of the scroll area, over the faded sections. */
+  position: sticky;
+  bottom: 12px;
   border-color: var(--border-strong);
   box-shadow: 0 8px 28px rgba(0, 0, 0, 0.18);
   overflow-wrap: anywhere;
@@ -223,4 +230,19 @@
 .article-guest-card .guest-prompt-actions .guest-prompt-primary {
   flex: 1.5 1 0;
   white-space: nowrap;
+}
+
+/* "1,000+ articles" in the guest gate: a text link to the Articles list. Specificity beats the
+ * card's generic 44px button rule (GuestPrompt.css) so it stays inline in the sentence. */
+.article-guest-card .guest-prompt-why button.article-guest-link {
+  display: inline;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
 }
