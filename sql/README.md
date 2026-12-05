@@ -9,7 +9,7 @@ Last verified against production: **2026-10-24** (read-only catalog queries for 
 
 ---
 
-## The next free number is 066
+## The next free number is 067
 
 (045-050 are claimed on the unmerged `groups-assignments` and `groups-invites` branches; 051 is the
 About page; 052 is report categories / voting off. Check every branch, not this table alone, before taking a number:
@@ -45,7 +45,8 @@ About page; 052 is report categories / voting off. Check every branch, not this 
 | **063** | `063_google_signin_row.sql` — feature_release row for Google sign-in (hidden by default). On main (bfad20a), **APPLIED** (per Rev, 2026-12-01). |
 | **064** | `064_church_member_consent.sql` — `add_church_member()` adds only the caller's accepted friends, never across a block, never a guest (sql/056's rule for groups, applied to 033's churches). Same signature and grants. Requires 033. Branch `infra/064-church-member-consent`, **not applied**. Applied by the migration-window runner (`automation/manager/apply-window/run-window.mjs`) as the step right after 033. |
 | **065** | `065_church_friend_finding.sql` — find friends by church: `church_friend_finding` (per-church opt-in keyed to the `church_members` row, ON DELETE CASCADE; RLS on, no policy, no grants; no rows = everyone OFF), `my_church_friend_finding()` (app probe), `set_church_friend_finding()`, `list_church_people_to_befriend()` (reciprocal: only callers who opted in see others who opted in; block-aware, excludes self, guests and existing friends), `search_churches()` (picker over unverified churches too, returns an opaque `pick_key`, never the church id/invite link to a non-member), `ask_to_join_church()` (always a pending admin request unless the church is verified + listed + open_join; 5 per 24h), and `find_churches()` LIKE-escape fix. Requires 033 + 028. Branch `app/church-friend-finding`, **not applied**. Runner: `automation/manager/apply-065/run-065.mjs` (9 checks). Rehearsal: `automation/manager/apply-065/rehearse-065.mjs` (58 checks, PGlite). The app draws nothing until it is applied. |
-| **066** | Next genuinely free number. |
+| **066** | `066_anon_read_hardening.sql` — signed-out (anon) read hardening: anon loses all privileges on `game_high_scores`, `saving_peter_high_scores`, the `admin_users` view and the dead `admin_users_legacy`; `feature_release` SELECT narrowed to `feature, live, updated_at` for anon and authenticated (drops `updated_by`, the owner's user id). No rows, policies or functions touched. Guests keep feature flags, About page, report categories, moderation reasons. Branch `anon-read-hardening`, **not applied**. Rehearsal: `scripts/sql-rehearsal/066_anon_read_hardening.mjs` (23 checks). Findings: `automation/manager/security-anon-read-2026-12-04.md`. |
+| **067** | Next genuinely free number. |
 
 ### Numbers that are TAKEN but MISSING from this directory
 
