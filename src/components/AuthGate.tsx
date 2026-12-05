@@ -90,7 +90,7 @@ const FEATURES: { title: string; text: string; icon: React.ReactNode }[] = [
 const GALLERY: { title: string; text: string; src: string; height: number; alt: string }[] = [
   {
     title: "Read the Bible in context",
-    text: "Four public-domain versions. Tap a highlighted name to see who they were and where it happened.",
+    text: "Open any book and chapter. Tap a highlighted name to see who they were and where it happened.",
     src: "/landing/landing-phone-reader.webp",
     height: 752,
     alt: "The Bible reader on a phone, showing Matthew 1 with people's names linked.",
@@ -752,7 +752,7 @@ export default function AuthGate({ onIntent, initialMode, onClose, onContinueGue
             <li>
               <span className="auth-gate-step-num" aria-hidden="true">1</span>
               <h3>Open any chapter</h3>
-              <p>Read in the World English Bible, King James Version, American Standard Version or Berean Standard Bible.</p>
+              <p>Open and read God&rsquo;s Word: any book, any chapter.</p>
             </li>
             <li>
               <span className="auth-gate-step-num" aria-hidden="true">2</span>
@@ -859,10 +859,6 @@ export default function AuthGate({ onIntent, initialMode, onClose, onContinueGue
             <details>
               <summary>Is it really free?</summary>
               <p>Yes. The core app is free, creating an account costs nothing, and there are no ads. An optional Capstone Plus membership is coming; it is not required to get started.</p>
-            </details>
-            <details>
-              <summary>Which Bible translations can I read?</summary>
-              <p>The World English Bible, the King James Version, the American Standard Version and the Berean Standard Bible.</p>
             </details>
             <details>
               <summary>Where do you stand theologically?</summary>
