@@ -5080,12 +5080,12 @@ export const CASES = [
 
   // Two of the same shape on the Canaanites article (topic "canaanites"): a modern scholar's
   // given name colliding with a bare-name owner. Pinned so a rewrite cannot reintroduce them.
-  { text: "At Jericho, John Garstang excavated in the 1930s and found collapsed walls he dated " +
+  { text: "At Jericho, John Garstang excavated in the 1930s and dated the city's destruction to " +
           "around 1400 BC.",
     surface: "John", owner: "canaanites", expect: null, status: "guard",
     why: "JOHN GARSTANG, the excavator of Jericho — not the Baptist. No entry to point at." },
-  { text: "Niels Peter Lemche argued from this that \"Canaanite\" is largely a label applied " +
-          "from outside.",
+  { text: "Niels Peter Lemche argued that the ancient texts use \"Canaan\" and \"Canaanite\" " +
+          "in imprecise ways.",
     surface: "Peter", owner: "canaanites", expect: null, status: "guard",
     why: "NIELS PETER LEMCHE, the Danish Old Testament scholar — not the apostle." },
 ];
