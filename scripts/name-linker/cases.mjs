@@ -5077,4 +5077,15 @@ export const CASES = [
   // the two `flagged` cases above (§7.1 and §7.2) and was BACKED OUT, along with ten prose links
   // on book-intro:James and four records quoting the epistle that asserted the same thing.
   // Escalated to Robbie through Bob on 2026-09-10. Do not "fix" those two cases.
+
+  // Two of the same shape on the Canaanites article (topic "canaanites"): a modern scholar's
+  // given name colliding with a bare-name owner. Pinned so a rewrite cannot reintroduce them.
+  { text: "At Jericho, John Garstang excavated in the 1930s and dated the city's destruction to " +
+          "around 1400 BC.",
+    surface: "John", owner: "canaanites", expect: null, status: "guard",
+    why: "JOHN GARSTANG, the excavator of Jericho — not the Baptist. No entry to point at." },
+  { text: "Niels Peter Lemche argued that the ancient texts use \"Canaan\" and \"Canaanite\" " +
+          "in imprecise ways.",
+    surface: "Peter", owner: "canaanites", expect: null, status: "guard",
+    why: "NIELS PETER LEMCHE, the Danish Old Testament scholar — not the apostle." },
 ];
