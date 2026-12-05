@@ -104,6 +104,15 @@ const url = (v, max) => {
   return u.toString();
 };
 
+/** A research note is not a denomination. Strip parentheticals that cite a source; if what is left still
+ * reads like a note, show nothing (the page hides the field and "Claim or correct" covers it). */
+const NOTE_WORDS = /\b(per|source|sources|according to|outreach|hartford|disagree|directories|press|unconfirmed|unclear)\b/i;
+function cleanDenomination(v) {
+  let d = String(v ?? "").replace(/\s*\(([^)]*)\)/g, (whole, inner) => (NOTE_WORDS.test(inner) ? "" : whole)).trim();
+  if (NOTE_WORDS.test(d)) return null;
+  return str(d, 120);
+}
+
 function loadRecords() {
   if (!fs.existsSync(CONTENT)) throw new Error(`content folder not found: ${CONTENT}`);
   const files = fs.readdirSync(CONTENT).filter((f) => /^batch-.+\.json$/.test(f)).sort();
@@ -142,7 +151,7 @@ function loadRecords() {
           name,
           // Research notes sometimes ride along in the value ("Non-denominational (per church's own
           // About page)"); the page shows only the denomination.
-          denomination: str(String(r.denomination ?? "").replace(/\s*\((?:per|source|according to)\b[^)]*\)/gi, ""), 120),
+          denomination: cleanDenomination(r.denomination),
           city: str(r.city, 100),
           region: state,
           address: str(r.address, 200),
