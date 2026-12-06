@@ -26,7 +26,7 @@ import { SOCIAL_CONNECTIONS_ENABLED, READING_PLANS_ENABLED } from "./lib/feature
 import ThenNowToggle, { type MapMode } from "./components/ThenNowToggle";
 import PanelMenu, { type DestinationKey, type PanelKey } from "./components/PanelMenu";
 import type { FriendsView } from "./components/ViewSwitcher";
-import { SocialNavContext } from "./lib/socialNav";
+import { SocialNavContext, useBrowserBack } from "./lib/socialNav";
 import MobileTabBar from "./components/MobileTabBar";
 import ResizeHandle from "./components/ResizeHandle";
 import AuthButton from "./components/AuthButton";
@@ -1358,6 +1358,17 @@ function App() {
   // the map or passage they were looking at. Arriving from the browse list itself leaves
   // detailsReturnPanel untouched (see enterMobileArticle), so that case lands back on the list.
   const closeDetailsPanel = () => {
+    // Mobile, article opened from a map pin: Back returns to the map with that place still pinned
+    // (camera where the pin's fly-to left it), not to the map with every pin back. The tab-bar Map
+    // tap and "Show All Pins" are the ways to clear it. People/topics/events have no pin to keep.
+    if (isMobile && detailsReturnPanel === "map" && (selectedId !== null || selectedPoiId !== null)) {
+      setSelectedPersonId(null);
+      setSelectedTopicId(null);
+      setSelectedTimelineEventId(null);
+      setDetailsHistory([]);
+      setMobileActivePanel("map");
+      return;
+    }
     setSelectedId(null);
     setSelectedPoiId(null);
     setSelectedPersonId(null);
@@ -1485,6 +1496,63 @@ function App() {
   };
   const sideExpand = !panels.map;
   const activeMobilePanel: PanelKey = mobilePanelOf(panels);
+
+  // Browser/hardware Back from a mobile article steps back exactly like the article's own Back
+  // button (cross-link trail first, then the map with the pin kept) instead of walking off the site.
+  useBrowserBack(
+    isMobile && activeMobilePanel === "articles" && hasSelection && !showTimeline && !showGame && !showMyProfile
+      ? goBackInDetails
+      : null,
+  );
+
+  // The selected map place lives in the URL (?place=<id> for a location, ?site=<id> for a site) so a
+  // reload, a shared link, or coming back to the tab restores it. replaceState, never push: selecting
+  // must not add history entries. Held off until the load-time restore below has read the params.
+  const placeUrlIdsRef = useRef({ place: selectedId, site: selectedPoiId });
+  placeUrlIdsRef.current = { place: selectedId, site: selectedPoiId };
+  const initialPlaceParamsRef = useRef<{ place: string | null; site: string | null } | null>(
+    (() => {
+      const q = new URLSearchParams(window.location.search);
+      const place = q.get("place");
+      const site = q.get("site");
+      return place || site ? { place, site } : null;
+    })(),
+  );
+  const syncPlaceUrl = () => {
+    if (initialPlaceParamsRef.current) return;
+    const { place, site } = placeUrlIdsRef.current;
+    const url = new URL(window.location.href);
+    if (place) url.searchParams.set("place", place); else url.searchParams.delete("place");
+    if (site) url.searchParams.set("site", site); else url.searchParams.delete("site");
+    const next = url.pathname + url.search + url.hash;
+    if (next !== window.location.pathname + window.location.search + window.location.hash) {
+      window.history.replaceState(window.history.state, "", next);
+    }
+  };
+  useEffect(syncPlaceUrl, [selectedId, selectedPoiId]);
+  useEffect(() => {
+    // After the browser Back's own entry is consumed the URL can be the previous entry's; re-assert.
+    const onPop = () => { window.setTimeout(syncPlaceUrl, 0); };
+    window.addEventListener("popstate", onPop);
+    return () => window.removeEventListener("popstate", onPop);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  useEffect(() => {
+    if (!authResolved) return;
+    const wanted = initialPlaceParamsRef.current;
+    if (!wanted) return;
+    initialPlaceParamsRef.current = null;
+    deepLinkOpened.current = true;
+    if (wanted.place && locations.some((l) => l.id === wanted.place)) {
+      // Phone: the map with the pin (what Back lands on). Desktop: same as clicking the pin.
+      if (isMobile) focusLocationOnMap(wanted.place); else handleSelect(wanted.place);
+    } else if (wanted.site && pois.some((p) => p.id === wanted.site)) {
+      if (isMobile) handleSelectPoiFromBible(wanted.site); else handleSelectPoi(wanted.site);
+    } else {
+      syncPlaceUrl();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [authResolved]);
 
   // Which tabs the reader has chosen to keep in the bottom bar (Settings → Tab Bar; see
   // lib/mobileTabs.tsx). App needs it for one reason only: rescuing someone who hides the tab they
